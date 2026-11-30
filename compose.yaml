@@ -540,7 +540,7 @@ services:
   # does (infra/functions/gateway.conf.template). make cloud-up writes the id of the distribution it deployed and
   # the paths of the API to infra/functions/.env.cloud. Every request goes through the distribution.
   cloud-gateway:
-    image: nginx:1.31.9-alpine-slim
+    image: nginx:1.31.10-alpine-slim
     profiles: ["cloud"]
     restart: "no"
     mem_limit: 32m
