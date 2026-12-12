@@ -3,14 +3,23 @@
 namespace Tests\Integration\Delivery;
 
 use App\Modules\Billing\Enums\DeliveryStatus;
+use App\Modules\Billing\Enums\DocumentType;
+use App\Modules\Billing\Enums\ElectronicStatus;
 use App\Modules\Delivery\Enums\DocumentFileKind;
 use App\Modules\Delivery\Enums\EmailOutcome;
 use App\Modules\Delivery\Mail\DeliverySubject;
 use App\Modules\Delivery\Models\DeliveryAttempt;
+use App\Modules\Delivery\Pdf\DocumentRenderer;
+use App\Modules\Delivery\Pdf\InvoiceRepresentation;
+use App\Modules\Delivery\Pdf\InvoiceRepresentationBuilder;
 use App\Modules\Delivery\Pipeline\SendDeliveryEmail;
 use App\Modules\Delivery\Services\DocumentFiles;
 use App\Modules\Dian\Ubl\XsdValidator;
+use App\Modules\Reference\Enums\PaymentForm;
+use App\Modules\Reference\Enums\PaymentMeans;
+use App\Support\Language;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Process;
@@ -72,6 +81,54 @@ final class DeliveryTest extends IntegrationTestCase
         $attachments = $email->getAttachments();
         $this->assertCount(1, $attachments);
         $this->assertSame([$attached->file_name, $pdf->file_name], $this->zipEntries($attachments[0]->getBody()));
+    }
+
+    public function test_every_label_and_value_of_the_details_box_takes_one_line_in_both_languages_and_every_document_type(): void
+    {
+        foreach (Language::cases() as $language) {
+            $company = $this->company();
+            $company->company->update(['document_language' => $language]);
+
+            // The longest value of each row: the bank debit transfer, a credit invoice's payment form and a cash
+            // invoice's due date, written in words. Notes have no due date.
+            $longest = ['payment_means_code' => PaymentMeans::BankTransfer->value];
+            $invoice = $this->acceptedInvoice($company, header: [...$longest, 'payment_form' => PaymentForm::Credit->value, 'due_date' => Carbon::now('America/Bogota')->addDays(30)->toDateString()]);
+            $documents = [
+                $invoice,
+                $this->acceptedInvoice($company, header: [...$longest, 'payment_form' => PaymentForm::Cash->value]),
+                $this->runChain($this->issue($company, $this->draftNote($company, DocumentType::CreditNote, $invoice, '10000'))),
+                $this->runChain($this->issue($company, $this->draftNote($company, DocumentType::DebitNote, $invoice, '10000'))),
+            ];
+
+            foreach ($documents as $document) {
+                $this->assertSame(ElectronicStatus::Accepted, $document->electronic_status);
+                $this->assertNotNull(app(DocumentFiles::class)->find($document, DocumentFileKind::Pdf));
+                $this->actingIn($company);
+                // Drawn again as the delivery draws it (InvoicePdfs), with the widest date and time of issue the
+                // product writes, whatever the day the tests run: "28 May 2026, 23:59:59 (UTC-05:00)" in English.
+                $document->issue_date = Carbon::parse('2026-05-28');
+                $document->issue_time = '23:59:59-05:00';
+                $representation = $language->run(fn (): InvoiceRepresentation => app(InvoiceRepresentationBuilder::class)->build($document));
+                $details = $representation->details;
+                $this->assertCount($document->isNote() ? 3 : 4, $details);
+                $lines = $this->firstPageLines($language->run(fn (): string => app(DocumentRenderer::class)->render($representation)->contents));
+
+                foreach ($details as $row) {
+                    foreach ([$row['label'], $row['value']] as $text) {
+                        $first = $this->compact(strtok($text, ' ') ?: $text);
+                        $this->assertNotSame([], array_filter($lines, fn (string $line): bool => str_contains($line, $this->compact($text))), sprintf(
+                            '%s %s, in %s: "%s" takes more than one line of the details box. Lines with "%s": %s',
+                            $document->type->value,
+                            $document->full_number,
+                            $language->value,
+                            $text,
+                            $first,
+                            implode(' | ', array_filter($lines, fn (string $line): bool => str_contains($line, $first))),
+                        ));
+                    }
+                }
+            }
+        }
     }
 
     public function test_a_customer_without_email_gets_the_files_but_no_email(): void
@@ -160,17 +217,62 @@ final class DeliveryTest extends IntegrationTestCase
     /** The text of a PDF, read by poppler, a tool independent of the one that wrote it. */
     private function pdfText(string $pdf): string
     {
+        return $this->withPdfFile($pdf, function (string $file): string {
+            $info = Process::run(['pdfinfo', $file]);
+            $this->assertTrue($info->successful(), 'pdfinfo cannot read the PDF: '.$info->errorOutput());
+            $this->assertMatchesRegularExpression('/^Pages:\s+[1-9]/m', $info->output());
+
+            return Process::run(['pdftotext', '-layout', $file, '-'])->throw()->output();
+        });
+    }
+
+    /**
+     * The lines poppler reads on the first page of a PDF, each as its words run together in lower case
+     * (pdftotext -tsv gives every word with the number of its line): a text that wraps is whole in none of them.
+     *
+     * @return list<string>
+     */
+    private function firstPageLines(string $pdf): array
+    {
+        $tsv = $this->withPdfFile($pdf, fn (string $file): string => Process::run(['pdftotext', '-f', '1', '-l', '1', '-tsv', $file, '-'])->throw()->output());
+        $lines = [];
+
+        foreach (preg_split('/\R/', $tsv) ?: [] as $row) {
+            // Level, page, paragraph, block, line, word, left, top, width, height, confidence and text; level 5 is a word.
+            $cells = explode("\t", $row);
+
+            if (count($cells) === 12 && $cells[0] === '5') {
+                $line = implode('.', array_slice($cells, 1, 4));
+                $lines[$line] = ($lines[$line] ?? '').$this->compact($cells[11]);
+            }
+        }
+
+        return array_values($lines);
+    }
+
+    /** A text without its spaces, in lower case: the PDF writes the labels in capitals. */
+    private function compact(string $text): string
+    {
+        return mb_strtolower(preg_replace('/\s+/u', '', $text) ?? $text);
+    }
+
+    /**
+     * Runs the callback on a temporary copy of the PDF, removed afterwards.
+     *
+     * @template T
+     *
+     * @param  callable(string): T  $callback
+     * @return T
+     */
+    private function withPdfFile(string $pdf, callable $callback): mixed
+    {
         $this->assertStringStartsWith('%PDF-', $pdf);
         $file = storage_path('framework/testing/'.bin2hex(random_bytes(6)).'.pdf');
         File::ensureDirectoryExists(dirname($file));
         file_put_contents($file, $pdf);
 
         try {
-            $info = Process::run(['pdfinfo', $file]);
-            $this->assertTrue($info->successful(), 'pdfinfo cannot read the PDF: '.$info->errorOutput());
-            $this->assertMatchesRegularExpression('/^Pages:\s+[1-9]/m', $info->output());
-
-            return Process::run(['pdftotext', '-layout', $file, '-'])->throw()->output();
+            return $callback($file);
         } finally {
             File::delete($file);
         }

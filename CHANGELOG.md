@@ -6,7 +6,7 @@ All notable changes to dian-einvoice are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
-The dependencies brought up to date, with every high and critical advisory closed. The emulated cloud no longer leaves a Docker image behind on every build, and `make clean-images` removes what earlier builds left. `make cloud-check` waits for every webhook before it counts them. No new features: the API and its reference are the same.
+The dependencies brought up to date, with every high and critical advisory closed. The emulated cloud no longer leaves a Docker image behind on every build, and `make clean-images` removes what earlier builds left. `make cloud-check` waits for every webhook before it counts them. The Spanish PDF writes its due date label on one line. No new features: the API and its reference are the same.
 
 ### Security and dependencies
 
@@ -30,10 +30,15 @@ The dependencies brought up to date, with every high and critical advisory close
 - `make nuke` removes every image built for this project, as it says. Before, it missed the images compose.yaml names (the CDK app, the functions' tooling, the functions and cfn-lint), the simulator's development image and the images pushed to the emulator.
 - A test runs `scripts/images.sh` against a stand-in for Docker: what each target removes and keeps, an image that a container uses, and no prune or force. `make cdk-check` and `make test` run it.
 
+### Fixes
+
+- On the Spanish PDF, the label "Fecha de vencimiento" took two lines. The labels' column in the box of dates and payment is wider now: 38 % of the box instead of 34 %. Each label of the box fits on one line in both languages, and the values keep room for the longest one, an English issue date in May. Nothing else on the first page moves. The one exception is a Spanish invoice whose box of dates and payment is taller than the customer's: the rest of the page moves up by the line the label no longer takes.
+
 ### Checks
 
 - `make cloud-check` failed in CI on main: its final count found 122 webhook events for 123 source events. Its chaos step kills the functions mid-process. A webhooks function killed before its commit leaves its message hidden in the queue for the local stage's 60 s visibility timeout. The invoices finished sooner, and the count ran before the message came back. The missing webhook event was written a minute after the functions died, and its webhook went out on the first attempt. The check's wait now also waits until every event that owes a webhook has its webhook event, within its 300 s limit, as `make cloud-drill` already does.
 - The rotation step now checks that every webhook owed so far arrived, not only that the ones written succeeded. Before this fix, it found 4 of the 6 webhooks that each pair of invoices is owed, and passed: the wait had ended before the last two were written. A wait that stops before every webhook owed has arrived now fails this step.
+- A delivery test reads the first page of four PDFs in each language with poppler: an invoice on credit, an invoice in cash, a credit note and a debit note. It draws each one with the widest date and time of issue the product writes, 28 May at 23:59:59 in English, whatever the day the tests run. Each label and each value of the box of dates and payment must take one line. On 1.1.1 the test finds the Spanish due date label on two lines. With the labels' column at 40 %, it finds that English issue date on two lines.
 
 ### Documentation
 

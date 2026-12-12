@@ -2,13 +2,13 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 bf3a059e2c6169cbb8e4a9d2c0b4554c00bfcac43adac51fe5da127a17a69329. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 4faec94747c73489ab55495441a778d6d693bc8fe9e5e9b8d070692af3474d81. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
 ## [Sin publicar]
 
-Las dependencias al día, con todos los avisos altos y críticos cerrados. La nube emulada ya no deja una imagen de Docker en cada compilación, y `make clean-images` borra lo que dejaron las compilaciones anteriores. `make cloud-check` espera cada webhook antes de contarlos. Ninguna funcionalidad nueva: la API y su referencia son las mismas.
+Las dependencias al día, con todos los avisos altos y críticos cerrados. La nube emulada ya no deja una imagen de Docker en cada compilación, y `make clean-images` borra lo que dejaron las compilaciones anteriores. `make cloud-check` espera cada webhook antes de contarlos. El PDF en español escribe en una línea la etiqueta de la fecha de vencimiento. Ninguna funcionalidad nueva: la API y su referencia son las mismas.
 
 ### Seguridad y dependencias
 
@@ -32,10 +32,15 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La nu
 - `make nuke` borra todas las imágenes construidas para este proyecto, como dice. Antes no alcanzaba las imágenes que nombra compose.yaml (la app de CDK, las herramientas de las funciones, las funciones y cfn-lint), la imagen de desarrollo del simulador ni las imágenes subidas al emulador.
 - Una prueba corre `scripts/images.sh` contra un sustituto de Docker: lo que cada comando borra y conserva, una imagen que usa un contenedor, y ningún prune ni force. La corren `make cdk-check` y `make test`.
 
+### Correcciones
+
+- En el PDF en español, la etiqueta "Fecha de vencimiento" ocupaba dos líneas. La columna de las etiquetas en la caja de las fechas y el pago ahora es más ancha: el 38 % de la caja en vez del 34 %. Cada etiqueta de la caja cabe en una línea en los dos idiomas, y los valores conservan espacio para el más largo, una fecha de emisión en inglés en mayo. Nada más se mueve en la primera página. La única excepción es una factura en español cuya caja de las fechas y el pago es más alta que la del adquiriente: el resto de la página sube la línea que la etiqueta ya no ocupa.
+
 ### Revisiones
 
 - `make cloud-check` falló en el CI de main: su conteo final encontró 122 eventos de webhook para 123 eventos de origen. Su paso de caos mata las funciones a mitad de trabajo. Si una función de webhooks muere antes de su commit, su mensaje queda oculto en la cola durante el tiempo de visibilidad de la etapa local, 60 s. Las facturas terminaron antes, y el conteo corrió antes de que el mensaje volviera. El evento de webhook que faltaba se escribió un minuto después de que murieran las funciones, y su webhook salió en el primer intento. La espera de la revisión ahora también espera a que cada evento que debe un webhook tenga su evento de webhook, dentro de su límite de 300 s, como ya hace `make cloud-drill`.
 - El paso de la rotación ahora revisa que llegaron todos los webhooks debidos hasta ese momento, no solo que salieron bien los que ya estaban escritos. Antes de este arreglo encontraba 4 de los 6 webhooks que se le deben a cada par de facturas, y pasaba: la espera ya había terminado antes de que se escribieran los dos últimos. Una espera que termine antes de que lleguen todos los webhooks debidos ahora hace fallar este paso.
+- Una prueba de la entrega lee con poppler la primera página de cuatro PDF en cada idioma: una factura a crédito, una de contado, una nota crédito y una nota débito. Dibuja cada uno con la fecha y la hora de emisión más anchas que escribe el producto, el 28 de mayo a las 23:59:59 en inglés, sea cual sea el día en que corran las pruebas. Cada etiqueta y cada valor de la caja de las fechas y el pago deben ocupar una línea. En la 1.1.1 la prueba encuentra en dos líneas la etiqueta de la fecha de vencimiento en español. Con la columna de las etiquetas al 40 %, encuentra en dos líneas esa fecha de emisión en inglés.
 
 ### Documentación
 

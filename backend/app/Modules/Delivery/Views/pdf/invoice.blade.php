@@ -49,10 +49,11 @@
                 @endforeach
             </td>
             <td class="facts" style="width: 50%;">
+                {{-- 38 % holds the longest label, Spanish "Fecha de vencimiento", on one line, and leaves the values room for the longest one, an English issue date in May. --}}
                 <table>
                     @foreach ($r->details as $detail)
                         <tr>
-                            <td class="fact-label" style="width: 34%;"><span class="label">{{ $detail['label'] }}</span></td>
+                            <td class="fact-label" style="width: 38%;"><span class="label">{{ $detail['label'] }}</span></td>
                             <td class="fact-value">{{ $detail['value'] }}</td>
                         </tr>
                     @endforeach
