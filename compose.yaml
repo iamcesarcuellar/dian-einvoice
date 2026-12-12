@@ -274,7 +274,7 @@ services:
   # web console (floci-aws-dian-einvoice-console, started by http://localhost:8604/_floci/ui, on
   # 127.0.0.1:8605). It never removes anything else.
   floci:
-    image: floci/floci:2.5.0
+    image: floci/floci:2.6.0
     profiles: ["cloud"]
     restart: "no"
     mem_limit: 768m
