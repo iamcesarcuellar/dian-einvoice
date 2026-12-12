@@ -722,7 +722,7 @@ In the console function, it also checks:
 - list links that name the public origin;
 - that the limits do not count an address the client writes.
 
-`make cloud-e2e` runs in Chromium against 8601, on the production build under its policy. It covers the journey of `make e2e`, its layout check (`e2e/tests/layout.spec.ts`), the API reference in both languages, and a tour of the whole web app (`e2e/tests/tour.spec.ts`). The tour reads every route the router declares from the running app, and loads each one as a deep link with the demo data. It opens each route's main dialogs, menus and lists, the command palette, every theme and a chart's hover card. The test fails on the first policy violation the browser reports, in any frame.
+`make cloud-e2e` runs in Chromium against 8601, on the production build under its policy. It covers the journey of `make e2e`, its layout check (`e2e/tests/layout.spec.ts`), its test of the invoice editor's unsaved changes warning (`e2e/tests/unsaved-changes.spec.ts`), the API reference in both languages, and a tour of the whole web app (`e2e/tests/tour.spec.ts`). The tour reads every route the router declares from the running app, and loads each one as a deep link with the demo data. It opens each route's main dialogs, menus and lists, the command palette, every theme and a chart's hover card. The test fails on the first policy violation the browser reports, in any frame.
 
 ### Edge design decisions
 

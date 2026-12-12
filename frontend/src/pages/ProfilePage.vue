@@ -19,10 +19,17 @@ const { t } = useI18n()
 const queryClient = useQueryClient()
 const { user } = useSession()
 
+const NO_PASSWORD = { current_password: '', password: '', password_confirmation: '' }
+
 const name = ref(user.value?.name ?? '')
-const password = reactive({ current_password: '', password: '', password_confirmation: '' })
+const password = reactive({ ...NO_PASSWORD })
 
 const { isDirty, reset } = useUnsavedChanges(() => ({ name: name.value, ...password }))
+
+/** The page as saved: the stored name, and no password typed. Each form's save leaves what the other holds as a change. */
+function stored(storedName: string) {
+  return { name: storedName, ...NO_PASSWORD }
+}
 
 watch(
   () => user.value?.name,
@@ -40,7 +47,7 @@ const profile = useFormMutation({
   onSuccess: (me) => {
     queryClient.setQueryData(queryKeys.me, me)
     name.value = me.name
-    reset()
+    reset(stored(me.name))
   },
 })
 
@@ -48,8 +55,8 @@ const passwordChange = useFormMutation({
   mutationFn: () => authApi.changePassword({ ...password }),
   success: t('profile.password.changed'),
   onSuccess: () => {
-    Object.assign(password, { current_password: '', password: '', password_confirmation: '' })
-    reset()
+    Object.assign(password, NO_PASSWORD)
+    reset(stored(user.value?.name ?? ''))
   },
 })
 
@@ -65,7 +72,14 @@ const nameChanged = computed(() => name.value.trim() !== (user.value?.name ?? ''
         <div class="grid gap-4 sm:grid-cols-2">
           <FormError :error="profile.error.value" class="sm:col-span-2" />
           <FormField id="profile-name" :label="t('fields.name')" :error="profile.errors.value.name?.[0]">
-            <Input id="profile-name" v-model="name" autocomplete="name" required :aria-invalid="!!profile.errors.value.name" />
+            <Input
+              id="profile-name"
+              v-model="name"
+              autocomplete="name"
+              required
+              :disabled="profile.isPending.value"
+              :aria-invalid="!!profile.errors.value.name"
+            />
           </FormField>
           <FormField id="profile-email" :label="t('fields.email')" :hint="t('profile.details.emailHint')">
             <Input id="profile-email" :model-value="user?.email ?? ''" type="email" disabled />
@@ -95,6 +109,7 @@ const nameChanged = computed(() => name.value.trim() !== (user.value?.name ?? ''
               type="password"
               autocomplete="current-password"
               required
+              :disabled="passwordChange.isPending.value"
               :aria-invalid="!!passwordChange.errors.value.current_password"
             />
           </FormField>
@@ -110,6 +125,7 @@ const nameChanged = computed(() => name.value.trim() !== (user.value?.name ?? ''
               type="password"
               autocomplete="new-password"
               required
+              :disabled="passwordChange.isPending.value"
               :aria-invalid="!!passwordChange.errors.value.password"
             />
           </FormField>
@@ -120,6 +136,7 @@ const nameChanged = computed(() => name.value.trim() !== (user.value?.name ?? ''
               type="password"
               autocomplete="new-password"
               required
+              :disabled="passwordChange.isPending.value"
               :aria-invalid="!!passwordChange.errors.value.password_confirmation"
             />
           </FormField>

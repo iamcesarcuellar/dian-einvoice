@@ -355,13 +355,13 @@ The network and database stacks exist in the prod stage only, and are never depl
 
 - Keyboard use, screen readers and contrast have not been reviewed.
 - The theme is kept in localStorage, and the sidebar state in a cookie. The demo account button exists only on the development server.
-- Ctrl+K is taken everywhere. Search requests are not canceled as the user types. The guard against leaving unsaved changes has gaps.
+- Ctrl+K is taken everywhere. Search requests are not canceled as the user types. The "Leave without saving?" question does not cover switching companies. On the company settings and the DIAN settings, the other company's data replaces the form without asking. On a document, a payment or a contact, the switch goes back to the list, and the question asks first, but with the company already switched. The simulator card on the DIAN settings is outside the question too: what it holds takes effect only with its Apply button.
 
 ## Tests and tooling
 
 - The integration tests run the chain inline (InlineChain) and send email to Laravel's array mailer. The relay, the queue workers and the SMTP leg to the local mailbox are exercised by make checks, make e2e and CI's stack job.
 - Each make e2e and make cloud-e2e run adds two invoices to Demo Comercial SAS, one of them with its payment. Each make docs-examples run adds four invoices, two contacts and two items: an invoice for each README, and a contact, an item and an invoice for each API guide.
-- The make cloud-e2e tour visits every route and opens the main dialogs without sending them. Only the invoice journey covers the actions the tour does not take (sending a form, issuing from the editor).
+- The make cloud-e2e tour visits every route and opens the main dialogs without sending them. Only the invoice journey and the unsaved changes warning's test cover the actions the tour does not take: both send a form, and the journey issues from the editor.
 - The end-to-end test opens the app at http://localhost:8601 inside its container, the origin the API accepts for sessions. Its files follow the web app's Prettier configuration, but no linter runs over them.
 - The simulator tests use synthetic demo documents as fixtures, with the clock fixed inside their test certificate's validity.
 - Not covered by a test: the 64 KB cap on webhook responses, and the limits on the preview and the search. The PDF's QR code is tested as the text it encodes (QrContentTest), not read back from the image, which would take a QR decoder.

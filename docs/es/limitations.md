@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 e24c734ea75a6c27a9a558cdfe9be37ae281243d11874f83d6cb18ae2dd936a9. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 d999be7a363d741a43bcac77f63eaa2d35bfa947c360f6ff3c8907056f2203e3. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -357,13 +357,13 @@ Los stacks network y database solo existen en la etapa de producción, y nunca s
 
 - No se han revisado el uso con teclado, los lectores de pantalla ni el contraste.
 - El tema se guarda en localStorage, y el estado de la barra lateral en una cookie. El botón de la cuenta de ejemplo solo existe en el servidor de desarrollo.
-- Ctrl+K se captura en todas partes. Las peticiones de búsqueda no se cancelan mientras el usuario escribe. La protección contra salir con cambios sin guardar tiene huecos.
+- Ctrl+K se captura en todas partes. Las peticiones de búsqueda no se cancelan mientras el usuario escribe. La pregunta "¿Salir sin guardar?" no cubre el cambio de empresa. En la configuración de la empresa y en la de la DIAN, los datos de la otra empresa reemplazan el formulario sin preguntar. En un documento, un pago o un contacto, el cambio vuelve a la lista, y la pregunta sale antes, pero con la empresa ya cambiada. La tarjeta del simulador en la configuración de la DIAN también queda fuera de la pregunta: lo que tiene solo surte efecto con su botón Aplicar.
 
 ## Pruebas y herramientas
 
 - Las pruebas de integración corren la cadena en el mismo proceso (InlineChain) y mandan el correo al mailer array de Laravel. El relay, los workers de la cola y el tramo SMTP hasta el buzón local los prueban make checks, make e2e y el trabajo stack de la integración continua.
 - Cada ejecución de make e2e y de make cloud-e2e agrega dos facturas a Demo Comercial SAS, una de ellas con su pago. Cada ejecución de make docs-examples agrega cuatro facturas, dos contactos y dos ítems: una factura por cada README, y un contacto, un ítem y una factura por cada guía de la API.
-- La visita de make cloud-e2e pasa por cada ruta y abre los diálogos principales sin enviarlos. Solo el recorrido de la factura cubre las acciones que la visita no hace (enviar un formulario, emitir desde el editor).
+- La visita de make cloud-e2e pasa por cada ruta y abre los diálogos principales sin enviarlos. Solo el recorrido de la factura y la prueba del aviso de cambios sin guardar cubren las acciones que la visita no hace: los dos envían un formulario, y el recorrido emite desde el editor.
 - La prueba de punta a punta abre la aplicación en http://localhost:8601 dentro de su contenedor, el origen que la API acepta para las sesiones. Sus archivos siguen la configuración de Prettier de la aplicación web, pero ningún linter corre sobre ellos.
 - Las pruebas del simulador usan documentos sintéticos de la demo como fixtures, con el reloj fijo dentro de la vigencia de su certificado de prueba.
 - Ninguna prueba cubre el tope de 64 KB de las respuestas de los webhooks, ni los límites de la vista previa y de la búsqueda. El código QR del PDF se prueba como el texto que codifica (QrContentTest), no leyéndolo de vuelta desde la imagen, lo que necesitaría un decodificador de QR.

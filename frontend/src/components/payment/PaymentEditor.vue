@@ -49,9 +49,11 @@ const reference = ref('')
 const notes = ref('')
 const amounts = ref<Record<string, string>>({})
 
-// What the user typed; amounts set by Pay in full or the ?invoice= preset count too.
+// What the user typed or picked, the date and the means included; amounts set by Pay in full or the ?invoice= preset count too.
 const unsaved = useUnsavedChanges(() => ({
   contact: contact.value?.id ?? null,
+  date: paymentDate.value,
+  means: means.value,
   reference: reference.value,
   notes: notes.value,
   amounts: Object.values(amounts.value).filter((value) => value.trim() !== ''),
@@ -167,6 +169,9 @@ const recording = useMutation({
   },
 })
 
+/** A recorded payment opens on its own page: while it is being recorded, the form takes no typing. */
+const locked = recording.isPending
+
 const errors = computed(() => fieldErrors(recording.error.value))
 
 /** The API answers line by line in the order the allocations were sent. */
@@ -200,6 +205,7 @@ function apiRowError(invoice: OpenInvoice): string | undefined {
               :label="(option) => option.legal_name"
               :placeholder="t('payments.editor.customerPlaceholder')"
               :empty-text="t('payments.editor.noCustomers')"
+              :disabled="locked"
               :invalid="!!errors.contact_id"
               list-class="min-w-80"
             >
@@ -242,6 +248,7 @@ function apiRowError(invoice: OpenInvoice): string | undefined {
                     :id="`apply-${row.id}`"
                     :model-value="amounts[row.id] ?? ''"
                     :scale="2"
+                    :disabled="locked"
                     :invalid="!!rowError(row) || !!apiRowError(row)"
                     :aria-label="t('payments.editor.amountFor', { number: row.number })"
                     @update:model-value="(value: string) => (amounts = { ...amounts, [row.id]: value })"
@@ -250,9 +257,14 @@ function apiRowError(invoice: OpenInvoice): string | undefined {
                 </div>
               </template>
               <template #cell-pay="{ row }">
-                <Button variant="outline" size="sm" :aria-label="t('payments.editor.payInFullFor', { number: row.number })" @click="payInFull(row)">{{
-                  t('payments.editor.payInFull')
-                }}</Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  :disabled="locked"
+                  :aria-label="t('payments.editor.payInFullFor', { number: row.number })"
+                  @click="payInFull(row)"
+                  >{{ t('payments.editor.payInFull') }}</Button
+                >
               </template>
             </DataTable>
             <p v-if="credits.length > 0" class="text-xs text-muted-foreground">
@@ -265,10 +277,10 @@ function apiRowError(invoice: OpenInvoice): string | undefined {
           <div class="grid gap-4">
             <div class="grid gap-4 sm:grid-cols-2">
               <FormField id="payment-date" :label="t('payments.editor.date')" :error="errors.payment_date?.[0]">
-                <Input id="payment-date" v-model="paymentDate" type="date" :max="todayInColombia()" :aria-invalid="!!errors.payment_date" />
+                <Input id="payment-date" v-model="paymentDate" type="date" :max="todayInColombia()" :disabled="locked" :aria-invalid="!!errors.payment_date" />
               </FormField>
               <FormField id="payment-means" :label="t('payments.editor.means')" :error="errors.payment_means_code?.[0]">
-                <SelectInput id="payment-means" v-model="means" :options="paymentMeans" :invalid="!!errors.payment_means_code" />
+                <SelectInput id="payment-means" v-model="means" :options="paymentMeans" :disabled="locked" :invalid="!!errors.payment_means_code" />
               </FormField>
             </div>
             <FormField
@@ -278,10 +290,10 @@ function apiRowError(invoice: OpenInvoice): string | undefined {
               :error="errors.reference?.[0]"
               optional
             >
-              <Input id="payment-reference" v-model="reference" maxlength="100" autocomplete="off" />
+              <Input id="payment-reference" v-model="reference" maxlength="100" autocomplete="off" :disabled="locked" />
             </FormField>
             <FormField id="payment-notes" :label="t('payments.editor.notes')" :error="errors.notes?.[0]" optional>
-              <Textarea id="payment-notes" v-model="notes" rows="2" maxlength="2000" />
+              <Textarea id="payment-notes" v-model="notes" rows="2" maxlength="2000" :disabled="locked" />
             </FormField>
           </div>
         </FormSection>

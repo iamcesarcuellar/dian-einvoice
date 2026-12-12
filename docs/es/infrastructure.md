@@ -2,7 +2,7 @@
 
 [English](../infrastructure.md) · **Español**
 
-<!-- Traducción de docs/infrastructure.md con SHA-256 2f3b577a07ce31394d449c8c85ff0bf4a5776190c735e1a06d180415593011a8. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/infrastructure.md con SHA-256 9977f7bcf0d26ee2b81559a08ac54cbef078b32332e29848421f2ba08f3b6cb5. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página describe la arquitectura de nube de producción de la plataforma, escrita como código y probada en local. No hay nada desplegado en una cuenta real de AWS. Los servicios de AWS corren en un emulador local, [Floci](https://github.com/floci-io/floci) (de código abierto, MIT, sin cuenta ni token).
 
@@ -724,7 +724,7 @@ En la función de consola, también comprueba:
 - enlaces de listas que nombran el origen público;
 - que los límites no cuenten una dirección que escribe el cliente.
 
-`make cloud-e2e` corre en Chromium contra 8601, sobre la compilación de producción y bajo su política. Cubre el recorrido de `make e2e`, su revisión de la disposición (`e2e/tests/layout.spec.ts`), la referencia de la API en los dos idiomas y una visita a toda la aplicación web (`e2e/tests/tour.spec.ts`). La visita lee de la aplicación en marcha cada ruta que declara el router, y carga cada una como enlace profundo con los datos de ejemplo. Abre los diálogos, menús y listas principales de cada ruta, la paleta de comandos, cada tema y la tarjeta emergente de un gráfico. La prueba falla con la primera violación de la política que reporte el navegador, en cualquier marco.
+`make cloud-e2e` corre en Chromium contra 8601, sobre la compilación de producción y bajo su política. Cubre el recorrido de `make e2e`, su revisión de la disposición (`e2e/tests/layout.spec.ts`), su prueba del aviso de cambios sin guardar del editor de facturas (`e2e/tests/unsaved-changes.spec.ts`), la referencia de la API en los dos idiomas y una visita a toda la aplicación web (`e2e/tests/tour.spec.ts`). La visita lee de la aplicación en marcha cada ruta que declara el router, y carga cada una como enlace profundo con los datos de ejemplo. Abre los diálogos, menús y listas principales de cada ruta, la paleta de comandos, cada tema y la tarjeta emergente de un gráfico. La prueba falla con la primera violación de la política que reporte el navegador, en cualquier marco.
 
 ### Decisiones de diseño del borde
 

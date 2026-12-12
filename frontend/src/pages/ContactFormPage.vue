@@ -94,6 +94,9 @@ const { submit, isPending, error, errors } = useFormMutation({
     await router.push({ name: 'contacts' })
   },
 })
+
+/** A saved contact goes back to the list: while its save is on its way, the form takes no typing. */
+const locked = computed(() => readOnly.value || isPending.value)
 </script>
 
 <template>
@@ -126,7 +129,7 @@ const { submit, isPending, error, errors } = useFormMutation({
                 id="contact-organization-type"
                 v-model="form.organization_type"
                 :options="organizationTypes"
-                :disabled="readOnly"
+                :disabled="locked"
                 :invalid="!!errors.organization_type"
               />
             </FormField>
@@ -135,7 +138,7 @@ const { submit, isPending, error, errors } = useFormMutation({
                 id="contact-identification-type"
                 v-model="form.identification_type"
                 :options="identificationTypes"
-                :disabled="readOnly"
+                :disabled="locked"
                 :invalid="!!errors.identification_type"
               />
             </FormField>
@@ -154,7 +157,7 @@ const { submit, isPending, error, errors } = useFormMutation({
                 autocomplete="off"
                 class="tabular-nums"
                 :inputmode="isNit ? 'numeric' : 'text'"
-                :disabled="readOnly"
+                :disabled="locked"
                 :aria-invalid="!!errors.identification_number"
               />
             </FormField>
@@ -170,11 +173,11 @@ const { submit, isPending, error, errors } = useFormMutation({
           </div>
 
           <FormField id="contact-legal-name" :label="isPerson ? t('fields.fullName') : t('fields.legalName')" :error="errors.legal_name?.[0]">
-            <Input id="contact-legal-name" v-model="form.legal_name" autocomplete="off" :disabled="readOnly" :aria-invalid="!!errors.legal_name" />
+            <Input id="contact-legal-name" v-model="form.legal_name" autocomplete="off" :disabled="locked" :aria-invalid="!!errors.legal_name" />
           </FormField>
 
           <FormField id="contact-trade-name" :label="t('fields.tradeName')" :error="errors.trade_name?.[0]" optional>
-            <Input id="contact-trade-name" v-model="form.trade_name" autocomplete="off" :disabled="readOnly" :aria-invalid="!!errors.trade_name" />
+            <Input id="contact-trade-name" v-model="form.trade_name" autocomplete="off" :disabled="locked" :aria-invalid="!!errors.trade_name" />
           </FormField>
         </div>
       </FormSection>
@@ -183,7 +186,7 @@ const { submit, isPending, error, errors } = useFormMutation({
         <div class="grid gap-4">
           <div class="grid gap-4 sm:grid-cols-2">
             <FormField id="contact-tax-scheme" :label="t('fields.taxScheme')" :error="errors.tax_scheme?.[0]">
-              <SelectInput id="contact-tax-scheme" v-model="form.tax_scheme" :options="taxSchemes" :disabled="readOnly" :invalid="!!errors.tax_scheme" />
+              <SelectInput id="contact-tax-scheme" v-model="form.tax_scheme" :options="taxSchemes" :disabled="locked" :invalid="!!errors.tax_scheme" />
             </FormField>
           </div>
           <FormField id="contact-fiscal" :label="t('fields.fiscalResponsibilities')" :error="errors.fiscal_responsibilities?.[0]">
@@ -191,7 +194,7 @@ const { submit, isPending, error, errors } = useFormMutation({
               v-model="form.fiscal_responsibilities"
               :options="fiscalResponsibilities"
               id-prefix="contact-fiscal"
-              :disabled="readOnly"
+              :disabled="locked"
             />
           </FormField>
         </div>
@@ -201,10 +204,10 @@ const { submit, isPending, error, errors } = useFormMutation({
         <div class="grid gap-4">
           <div class="grid gap-4 sm:grid-cols-2">
             <FormField id="contact-email" :label="t('fields.email')" :hint="t('contacts.form.emailHint')" :error="errors.email?.[0]">
-              <Input id="contact-email" v-model="form.email" type="email" autocomplete="off" :disabled="readOnly" :aria-invalid="!!errors.email" />
+              <Input id="contact-email" v-model="form.email" type="email" autocomplete="off" :disabled="locked" :aria-invalid="!!errors.email" />
             </FormField>
             <FormField id="contact-phone" :label="t('fields.phone')" :error="errors.phone?.[0]" optional>
-              <Input id="contact-phone" v-model="form.phone" type="tel" autocomplete="off" :disabled="readOnly" :aria-invalid="!!errors.phone" />
+              <Input id="contact-phone" v-model="form.phone" type="tel" autocomplete="off" :disabled="locked" :aria-invalid="!!errors.phone" />
             </FormField>
           </div>
 
@@ -216,7 +219,7 @@ const { submit, isPending, error, errors } = useFormMutation({
                 maxlength="2"
                 autocomplete="off"
                 class="uppercase"
-                :disabled="readOnly"
+                :disabled="locked"
                 :aria-invalid="!!errors.country_code"
               />
             </FormField>
@@ -228,16 +231,16 @@ const { submit, isPending, error, errors } = useFormMutation({
             :initial="contact?.municipality ?? null"
             :error="errors.municipality_code?.[0]"
             id-prefix="contact"
-            :disabled="readOnly"
+            :disabled="locked"
           />
 
           <FormField id="contact-address" :label="t('fields.address')" :error="errors.address?.[0]" optional>
-            <Input id="contact-address" v-model="form.address" autocomplete="off" :disabled="readOnly" :aria-invalid="!!errors.address" />
+            <Input id="contact-address" v-model="form.address" autocomplete="off" :disabled="locked" :aria-invalid="!!errors.address" />
           </FormField>
 
           <div class="grid gap-4 sm:grid-cols-2">
             <FormField id="contact-postal-code" :label="t('fields.postalCode')" :error="errors.postal_code?.[0]" optional>
-              <Input id="contact-postal-code" v-model="form.postal_code" autocomplete="off" :disabled="readOnly" :aria-invalid="!!errors.postal_code" />
+              <Input id="contact-postal-code" v-model="form.postal_code" autocomplete="off" :disabled="locked" :aria-invalid="!!errors.postal_code" />
             </FormField>
           </div>
 
@@ -246,7 +249,7 @@ const { submit, isPending, error, errors } = useFormMutation({
             v-model="form.is_active"
             :label="t('fields.active')"
             :description="t('contacts.form.activeHint')"
-            :disabled="readOnly"
+            :disabled="locked"
           />
         </div>
 

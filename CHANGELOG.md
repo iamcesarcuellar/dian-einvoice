@@ -6,7 +6,7 @@ All notable changes to dian-einvoice are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
-The dependencies brought up to date, with every high and critical advisory closed. The emulated cloud no longer leaves a Docker image behind on every build, and `make clean-images` removes what earlier builds left. `make cloud-check` waits for every webhook before it counts them. The Spanish PDF writes its due date label on one line, and the Spanish texts no longer say "salud" for a service's health. No new features: the API and its reference are the same.
+The dependencies brought up to date, with every high and critical advisory closed. The emulated cloud no longer leaves a Docker image behind on every build, and `make clean-images` removes what earlier builds left. `make cloud-check` waits for every webhook before it counts them. The Spanish PDF writes its due date label on one line, and the Spanish texts no longer say "salud" for a service's health. A form no longer takes text as saved before it is sent, or loses it without the "Leave without saving?" question. No new features: the API and its reference are the same.
 
 ### Security and dependencies
 
@@ -34,6 +34,8 @@ The dependencies brought up to date, with every high and critical advisory close
 
 - On the Spanish PDF, the label "Fecha de vencimiento" took two lines. The labels' column in the box of dates and payment is wider now: 38 % of the box instead of 34 %. Each label of the box fits on one line in both languages, and the values keep room for the longest one, an English issue date in May. Nothing else on the first page moves. The one exception is a Spanish invoice whose box of dates and payment is taller than the customer's: the rest of the page moves up by the line the label no longer takes.
 - The Spanish texts said "salud" for a service's health in six places: README.es.md twice, docs/es/deployment.md, docs/es/infrastructure.md twice, and the summary of the API reference's health check. They say "estado" now, as the reference's Health group has since 1.1.1. The demo's "Curso de seguridad y salud en el trabajo" keeps the word in its own sense. docs/es/limitations.md also left a service's health check in English, as "healthcheck", and now says "revisión de estado", as the glossary does.
+- The invoice editor took some text as saved before sending it, and leaving it asked nothing. Text written before the numbering ranges, taxes and withholdings were in counted as saved once they arrived. Text written in a saved draft while its save was on its way counted as saved once the save came back. In a new draft, that text was lost when the draft opened at its own address. Now text written before the options arrive counts as a change, in a new draft and in a saved one: the editor compares the form with the document as it opened, plus the defaults the options bring. After a saved draft's save, it compares the form with what that save sent. A new draft takes no typing while it is being saved, since it then opens at its own address: its fields are disabled, and the button says "Saving…".
+- The other pages with the "Leave without saving?" question follow the same rule when they load and when they save. The payment editor and a contact's form open another page once saved, so their fields are disabled while the save is on its way. The payment editor now also counts a new date or payment means as a change. On the profile page, each of the two forms disables its fields while it is being saved, and saving one no longer takes what was typed in the other as saved. The company settings and the DIAN settings already disabled their fields while saving, and show their form only once its data is in. The question does not cover switching companies yet, and docs/limitations.md says what it leaves out.
 
 ### Checks
 
@@ -41,12 +43,15 @@ The dependencies brought up to date, with every high and critical advisory close
 - The rotation step now checks that every webhook owed so far arrived, not only that the ones written succeeded. Before this fix, it found 4 of the 6 webhooks that each pair of invoices is owed, and passed: the wait had ended before the last two were written. A wait that stops before every webhook owed has arrived now fails this step.
 - A delivery test reads the first page of four PDFs in each language with poppler: an invoice on credit, an invoice in cash, a credit note and a debit note. It draws each one with the widest date and time of issue the product writes, 28 May at 23:59:59 in English, whatever the day the tests run. Each label and each value of the box of dates and payment must take one line. On 1.1.1 the test finds the Spanish due date label on two lines. With the labels' column at 40 %, it finds that English issue date on two lines.
 - The glossary in docs/README.md gives "estado" for a service's health, and lists "salud" among the variants the Spanish texts do not use. So `make docs-check` fails when a Spanish document or the Spanish API reference says "salud". On 1.1.1 it finds the six places above.
+- Four web app tests hold back the invoice editor's options or its save, in a new draft and in a saved one. Three of them write while a response is held back, and that text must count as a change. The fourth checks that a new draft's fields take no typing while it is saved. Two tests write in both of the profile page's forms and save one: its fields take no typing during the save, and the other form's text still counts as a change. Two tests cover the payment editor: a new date alone counts as a change, and the fields take no typing while a payment is recorded. One more checks the same for a new contact's save. Before this fix, the nine fail.
+- `make e2e` and `make cloud-e2e` run a new browser test of the same four cases in the invoice editor. It holds back the API's responses to the options and to the saves until it lets them go, and deletes its draft at the end. Before this fix, it fails at its first case. docs/infrastructure.md, the README and the Makefile's comments name it with the other browser tests, and docs/limitations.md counts it among the tests that send a form.
 
 ### Documentation
 
 - The README and docs/infrastructure.md name osls 4.10.0, the version the functions run.
 - The README and docs/infrastructure.md name `make clean-images`. docs/infrastructure.md and docs/deployment.md say what each `make cloud-up` removes, and docs/limitations.md says that the registry behind the emulator's ECR keeps every image pushed until `make cloud-clean`.
 - The README counts the new tests: 740 in all, 206 of them for the CDK app and the functions.
+- The README's row for `make e2e`, and `make help`, name the browser test of the unsaved changes warning.
 
 ## [1.1.1] - 2026-11-25
 

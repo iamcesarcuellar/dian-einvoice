@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Contact, DocumentType, Invoice, InvoiceInput, Item, ItemOption, NotePrefill } from '@/api/types'
-import type { LineForm } from '@/components/invoice/invoiceForm'
+import type { InvoiceForm, LineForm } from '@/components/invoice/invoiceForm'
 import type { Option } from '@/lib/options'
 import { ArrowUpRightIcon, CircleAlertIcon, PlusIcon, Trash2Icon } from '@lucide/vue'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/vue-query'
@@ -192,14 +192,31 @@ const submittedKeys = ref<string[]>([])
 // Leaving with changes asks first.
 const unsaved = useUnsavedChanges(form)
 
+/** The document as it opened, before the user wrote anything. */
+const opened = unsaved.snapshot()
+
 /**
  * The editor is ready once its options are in (numbering, taxes and withholdings) and the document
  * has taken its defaults from them: a new one takes the default numbering of its type, and every
  * line written meanwhile takes the default tax. Until then it saves and issues nothing, since what
- * it sent would not be what the screen shows a moment later. The defaults are not changes: the
- * baseline of the unsaved changes is taken with them in. From then on, only the user changes the form.
+ * it sent would not be what the screen shows a moment later. The defaults are not changes, but what
+ * the user wrote meanwhile is: the document as it opened takes the defaults too, and becomes the
+ * baseline of the unsaved changes. From then on, only the user changes the form.
  */
 const ready = ref(false)
+
+/** The defaults of the options: the numbering when there is none, and the tax of each line without one. */
+function takeDefaults(document: InvoiceForm, numbering: string | null): void {
+  if (document.number_template_id === null) {
+    document.number_template_id = numbering
+  }
+
+  for (const line of document.lines) {
+    if (line.tax_id === null) {
+      line.tax_id = defaultTaxId.value
+    }
+  }
+}
 
 watch(
   [templates, taxes, withholdingPage],
@@ -208,18 +225,11 @@ watch(
       return
     }
 
-    if (form.value.number_template_id === null) {
-      form.value.number_template_id =
-        loadedTemplates.data.find((template) => template.document_type === type.value && template.is_default && template.is_active)?.id ?? null
-    }
+    const numbering = loadedTemplates.data.find((template) => template.document_type === type.value && template.is_default && template.is_active)?.id ?? null
 
-    for (const line of form.value.lines) {
-      if (line.tax_id === null) {
-        line.tax_id = defaultTaxId.value
-      }
-    }
-
-    unsaved.reset()
+    takeDefaults(form.value, numbering)
+    takeDefaults(opened, numbering)
+    unsaved.reset(opened)
     ready.value = true
   },
   { immediate: true },
@@ -240,15 +250,20 @@ async function persist(): Promise<Invoice> {
 }
 
 const saving = useMutation({
-  mutationFn: persist,
-  onSuccess: async (invoice) => {
+  mutationFn: async () => {
+    // What is sent is what the save takes as saved: what is written while it is on its way still counts as a change.
+    const sent = unsaved.snapshot()
+
+    return { invoice: await persist(), sent }
+  },
+  onSuccess: async ({ invoice, sent }) => {
     // A new draft gets its own address and opens there again: this editor is done with it.
     const moves = props.invoice === null
 
     if (moves) {
       unsaved.release()
     } else {
-      unsaved.reset()
+      unsaved.reset(sent)
     }
 
     await invalidateTenant(...ALL_DOCUMENT_RESOURCES)
@@ -259,6 +274,9 @@ const saving = useMutation({
     }
   },
 })
+
+/** A new draft opens at its own address once saved: while its save is on its way, the form takes no typing. */
+const locked = computed(() => props.invoice === null && saving.isPending.value)
 
 const issueOpen = ref(false)
 
@@ -467,6 +485,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                 v-model="form.reason_code"
                 :options="conceptOptions"
                 :placeholder="t('notes.correction.conceptPlaceholder')"
+                :disabled="locked"
                 :invalid="!!errors.reason_code"
               />
             </FormField>
@@ -478,7 +497,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
               :hint="t('notes.correction.reasonHint', { count: reasonLength })"
               :error="errors.reason_text?.[0]"
             >
-              <Textarea id="note-reason" v-model="form.reason_text" rows="2" maxlength="5000" :aria-invalid="!!errors.reason_text" />
+              <Textarea id="note-reason" v-model="form.reason_text" rows="2" maxlength="5000" :disabled="locked" :aria-invalid="!!errors.reason_text" />
             </FormField>
           </div>
         </FormSection>
@@ -495,6 +514,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                 :label="(contact) => contact.legal_name"
                 :placeholder="t('invoices.editor.customerPlaceholder')"
                 :empty-text="t('invoices.editor.noCustomers')"
+                :disabled="locked"
                 :invalid="!!errors.contact_id"
                 list-class="min-w-80"
               >
@@ -538,10 +558,22 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                 />
               </FormField>
               <FormField v-if="!isNote" id="invoice-payment-form" :label="t('invoices.editor.paymentForm')" :error="errors.payment_form?.[0]">
-                <SelectInput id="invoice-payment-form" v-model="form.payment_form" :options="paymentForms" :invalid="!!errors.payment_form" />
+                <SelectInput
+                  id="invoice-payment-form"
+                  v-model="form.payment_form"
+                  :options="paymentForms"
+                  :disabled="locked"
+                  :invalid="!!errors.payment_form"
+                />
               </FormField>
               <FormField v-if="!isNote" id="invoice-payment-means" :label="t('invoices.editor.paymentMeans')" :error="errors.payment_means_code?.[0]">
-                <SelectInput id="invoice-payment-means" v-model="form.payment_means_code" :options="paymentMeans" :invalid="!!errors.payment_means_code" />
+                <SelectInput
+                  id="invoice-payment-means"
+                  v-model="form.payment_means_code"
+                  :options="paymentMeans"
+                  :disabled="locked"
+                  :invalid="!!errors.payment_means_code"
+                />
               </FormField>
               <FormField
                 v-if="!isNote"
@@ -551,7 +583,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                 :error="errors.due_date?.[0]"
                 :optional="form.payment_form !== CREDIT"
               >
-                <Input id="invoice-due-date" v-model="form.due_date" type="date" :min="today" :aria-invalid="!!errors.due_date" />
+                <Input id="invoice-due-date" v-model="form.due_date" type="date" :min="today" :disabled="locked" :aria-invalid="!!errors.due_date" />
               </FormField>
               <FormField
                 id="invoice-numbering"
@@ -559,12 +591,18 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                 :hint="t('invoices.editor.numberingHint')"
                 :error="errors.number_template_id?.[0]"
               >
-                <SelectInput id="invoice-numbering" v-model="form.number_template_id" :options="numberingOptions" :invalid="!!errors.number_template_id" />
+                <SelectInput
+                  id="invoice-numbering"
+                  v-model="form.number_template_id"
+                  :options="numberingOptions"
+                  :disabled="locked"
+                  :invalid="!!errors.number_template_id"
+                />
               </FormField>
             </div>
 
             <FormField id="invoice-notes" :label="t('invoices.editor.notes')" :hint="t('invoices.editor.notesHint')" :error="errors.notes?.[0]" optional>
-              <Textarea id="invoice-notes" v-model="form.notes" rows="2" />
+              <Textarea id="invoice-notes" v-model="form.notes" rows="2" :disabled="locked" />
             </FormField>
           </div>
         </FormSection>
@@ -585,6 +623,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                     :label="(option) => option.name"
                     :placeholder="t('invoices.editor.itemPlaceholder')"
                     :empty-text="t('invoices.editor.noItems')"
+                    :disabled="locked"
                     list-class="min-w-80"
                     @update:model-value="(option) => chooseItem(line, option)"
                   >
@@ -602,12 +641,13 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                     :id="`${line.key}-description`"
                     v-model="line.description"
                     autocomplete="off"
+                    :disabled="locked"
                     :aria-invalid="!!lineError(line.key, 'description')"
                     @keydown.enter.prevent="addLine(index)"
                   />
                 </FormField>
 
-                <Button variant="ghost" size="icon" class="sm:mt-6" :aria-label="t('invoices.editor.removeLine')" @click="removeLine(index)">
+                <Button variant="ghost" size="icon" class="sm:mt-6" :disabled="locked" :aria-label="t('invoices.editor.removeLine')" @click="removeLine(index)">
                   <Trash2Icon />
                 </Button>
               </div>
@@ -618,17 +658,19 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                     :id="`${line.key}-quantity`"
                     v-model="line.quantity"
                     :scale="6"
+                    :disabled="locked"
                     :invalid="!!lineError(line.key, 'quantity')"
                     @keydown.enter.prevent="addLine(index)"
                   />
                 </FormField>
                 <FormField :id="`${line.key}-unit`" :label="t('invoices.editor.unit')" :error="lineError(line.key, 'unit_code')">
-                  <SelectInput :id="`${line.key}-unit`" v-model="line.unit_code" :options="units" />
+                  <SelectInput :id="`${line.key}-unit`" v-model="line.unit_code" :options="units" :disabled="locked" />
                 </FormField>
                 <FormField :id="`${line.key}-price`" :label="t('invoices.editor.unitPrice')" :error="lineError(line.key, 'unit_price')">
                   <MoneyInput
                     :id="`${line.key}-price`"
                     v-model="line.unit_price"
+                    :disabled="locked"
                     :invalid="!!lineError(line.key, 'unit_price')"
                     @keydown.enter.prevent="addLine(index)"
                   />
@@ -639,12 +681,13 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                     v-model="line.discount_rate"
                     :scale="4"
                     suffix="%"
+                    :disabled="locked"
                     :invalid="!!lineError(line.key, 'discount_rate')"
                     @keydown.enter.prevent="addLine(index)"
                   />
                 </FormField>
                 <FormField :id="`${line.key}-tax`" :label="t('invoices.editor.tax')" :error="lineError(line.key, 'tax_id')">
-                  <SelectInput :id="`${line.key}-tax`" v-model="line.tax_id" :options="taxOptions" />
+                  <SelectInput :id="`${line.key}-tax`" v-model="line.tax_id" :options="taxOptions" :disabled="locked" />
                 </FormField>
               </div>
 
@@ -655,7 +698,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
             </div>
 
             <div>
-              <Button variant="outline" size="sm" @click="addLine()">
+              <Button variant="outline" size="sm" :disabled="locked" @click="addLine()">
                 <PlusIcon />
                 {{ t('invoices.editor.addLine') }}
               </Button>
@@ -675,6 +718,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
               <Checkbox
                 :id="`withholding-${withholding.id}`"
                 :model-value="form.withholding_ids.includes(withholding.id)"
+                :disabled="locked"
                 @update:model-value="(checked) => toggleWithholding(withholding.id, checked === true)"
               />
               {{ withholding.name }}

@@ -1,6 +1,6 @@
 import type { Calculation, Invoice, InvoiceInput, NumberTemplate, Paginated, Reference, Tax } from '@/api/types'
 import type { VueWrapper } from '@vue/test-utils'
-import type { Router } from 'vue-router'
+import type { RouteRecordRaw, Router } from 'vue-router'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
@@ -86,13 +86,18 @@ const fake = vi.hoisted(() => {
     departments: [],
   }
 
-  // The numbering and the taxes answer at once, unless a test holds them back, as a cold function would.
-  const late = { numbering: Promise.resolve(), taxes: Promise.resolve() }
+  /** The draft the API answers with once it is saved. */
+  function draft(id: string): Invoice {
+    return { id, status: 'draft', full_number: null } as Invoice
+  }
 
-  /** Holds back the numbering or the taxes until the returned function is called. */
-  function hold(options: keyof typeof late): () => void {
+  // The numbering, the taxes and the save answer at once, unless a test holds them back, as a cold function would.
+  const late = { numbering: Promise.resolve(), taxes: Promise.resolve(), save: Promise.resolve() }
+
+  /** Holds back the numbering, the taxes or the save until the returned function is called. */
+  function hold(response: keyof typeof late): () => void {
     let release!: () => void
-    late[options] = new Promise<void>((resolve) => {
+    late[response] = new Promise<void>((resolve) => {
       release = resolve
     })
 
@@ -108,7 +113,8 @@ const fake = vi.hoisted(() => {
     late,
     hold,
     preview: vi.fn((input: InvoiceInput) => Promise.resolve(calculation(input))),
-    create: vi.fn<(input: InvoiceInput) => Promise<Invoice>>(() => Promise.resolve({ id: 'invoice-draft', status: 'draft', full_number: null } as Invoice)),
+    create: vi.fn<(input: InvoiceInput) => Promise<Invoice>>(() => late.save.then(() => draft('invoice-draft'))),
+    update: vi.fn<(id: string, input: InvoiceInput) => Promise<Invoice>>((id) => late.save.then(() => draft(id))),
     issue: vi.fn((id: string) => Promise.resolve({ id, status: 'issued', full_number: 'SETP990000046' } as Invoice)),
   }
 })
@@ -119,7 +125,7 @@ vi.mock('@/api/resources', () => ({
   numberTemplatesApi: { list: () => fake.late.numbering.then(() => fake.page([fake.template])) },
   taxesApi: { list: () => fake.late.taxes.then(() => fake.page(fake.taxes)) },
   withholdingsApi: { list: () => Promise.resolve(fake.page([])) },
-  documentsApi: () => ({ preview: fake.preview, create: fake.create, update: vi.fn(), issue: fake.issue, remove: vi.fn() }),
+  documentsApi: () => ({ preview: fake.preview, create: fake.create, update: fake.update, issue: fake.issue, remove: vi.fn() }),
 }))
 
 vi.mock('@/api/reference', () => ({
@@ -140,6 +146,7 @@ afterEach(() => {
   queryClient.clear()
   fake.late.numbering = Promise.resolve()
   fake.late.taxes = Promise.resolve()
+  fake.late.save = Promise.resolve()
   useConfirmState().settle(false)
 })
 
@@ -158,21 +165,72 @@ async function settle(): Promise<void> {
   await flushPromises()
 }
 
+/** A saved draft of one line, with its numbering and its tax. */
+const savedDraft = {
+  id: 'invoice-saved',
+  type: 'invoice',
+  status: 'draft',
+  full_number: null,
+  number_template_id: 'template-setp',
+  contact: null,
+  payment_form: '1',
+  payment_means_code: '10',
+  due_date: null,
+  notes: null,
+  lines: [
+    {
+      id: 'line-saved',
+      position: 1,
+      item_id: null,
+      item: null,
+      code: null,
+      description: 'Consulting, November',
+      unit_code: '94',
+      quantity: '1.000000',
+      unit_price: '1000.00',
+      discount_rate: '0.0000',
+      discount_amount: '0.00',
+      line_extension_amount: '1000.00',
+      tax_id: 'tax-iva-19',
+      tax_code: '01',
+      tax_name: 'IVA 19 %',
+      tax_rate: '19.0000',
+      tax_amount: '190.00',
+    },
+  ],
+  withholdings: [],
+  related_document_id: null,
+  related_document: null,
+  reason_code: null,
+  reason_text: null,
+} as unknown as Invoice
+
 /** The editor of a new invoice at its route, with the plugins of the app. */
-async function openNewInvoice(): Promise<{ wrapper: VueWrapper; router: Router }> {
+function openNewInvoice(): Promise<{ wrapper: VueWrapper; router: Router }> {
+  return openEditor(null)
+}
+
+/**
+ * The editor at its route, with the plugins of the app: of a new invoice, or of a saved draft. A new invoice, once
+ * saved, opens at its own address, where nothing is mounted.
+ */
+async function openEditor(saved: Invoice | null): Promise<{ wrapper: VueWrapper; router: Router }> {
   const Elsewhere = defineComponent({ render: () => null })
+  const detail: RouteRecordRaw = saved
+    ? { path: '/invoices/:id', name: 'invoice', component: InvoiceEditor, props: { invoice: saved } }
+    : { path: '/invoices/:id', name: 'invoice', component: Elsewhere }
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/invoices', name: 'invoices', component: Elsewhere },
       { path: '/invoices/new', name: 'invoice-new', component: InvoiceEditor, props: { invoice: null } },
-      { path: '/invoices/:id', name: 'invoice', component: Elsewhere },
+      detail,
     ],
   })
   const pinia = createPinia()
 
   useSessionStore(pinia).selectCompany('company-demo-comercial')
-  await router.push('/invoices/new')
+  await router.push(saved ? `/invoices/${saved.id}` : '/invoices/new')
 
   // Attached to the document, where the dialogs open.
   const wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router, pinia, i18n, [VueQueryPlugin, { queryClient }]] } })
@@ -273,6 +331,22 @@ function subtotal(wrapper: VueWrapper): string | undefined {
     .find((candidate) => candidate.get('dt').text() === 'Subtotal')
 
   return row?.get('dd').text()
+}
+
+/** Leaves the editor for the list of invoices: true when it asks "Leave without saving?" first. The question stays open. */
+async function asksToLeave(router: Router): Promise<boolean> {
+  void router.push('/invoices')
+  await flushPromises()
+
+  return useConfirmState().state.open
+}
+
+/** The fields and buttons of the editor that are not disabled, by id, name or text. */
+function enabledFields(wrapper: VueWrapper): string[] {
+  return wrapper
+    .findAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('input, textarea, button')
+    .filter((field) => !field.element.disabled)
+    .map((field) => field.element.id || field.attributes('aria-label') || field.text())
 }
 
 describe('InvoiceEditor lines', () => {
@@ -376,5 +450,80 @@ describe('InvoiceEditor while its numbering and taxes load', () => {
 
     expect(useConfirmState().state.open).toBe(false)
     expect(router.currentRoute.value.fullPath).toBe('/invoices')
+  })
+})
+
+// What the user writes when it could slip past the unsaved changes warning: before the numbering and the taxes are in,
+// and while a save is on its way, which the tests hold until they let it go. Nothing written is lost without the
+// question, or taken as saved without being sent.
+describe('InvoiceEditor unsaved changes', () => {
+  it('counts what is written in a new draft before its numbering and taxes are in', async () => {
+    const late = { numbering: fake.hold('numbering'), taxes: fake.hold('taxes') }
+    const { wrapper, router } = await openNewInvoice()
+
+    await typeDescription(wrapper, 1, 'Consulting, November')
+    late.numbering()
+    late.taxes()
+    await settle()
+
+    expect(headerButton(wrapper, 'Save draft').disabled, 'Save draft, once the editor is ready').toBe(false)
+    expect(descriptions(wrapper)).toEqual(['Consulting, November'])
+    expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(true)
+    expect(router.currentRoute.value.fullPath).toBe('/invoices/new')
+  })
+
+  it('counts what is written in a saved draft before its numbering and taxes are in', async () => {
+    const late = { numbering: fake.hold('numbering'), taxes: fake.hold('taxes') }
+    const { wrapper, router } = await openEditor(savedDraft)
+
+    await typeDescription(wrapper, 1, 'Consulting, December')
+    late.numbering()
+    late.taxes()
+    await settle()
+
+    expect(headerButton(wrapper, 'Save draft').disabled, 'Save draft, once the editor is ready').toBe(false)
+    expect(descriptions(wrapper)).toEqual(['Consulting, December'])
+    expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(true)
+    expect(router.currentRoute.value.fullPath).toBe('/invoices/invoice-saved')
+  })
+
+  it('takes no typing in a new draft while it is saved, then opens the draft with what was sent, without asking', async () => {
+    const { wrapper, router } = await openNewInvoice()
+    await typeDescription(wrapper, 1, 'Consulting, November')
+
+    const release = fake.hold('save')
+    headerButton(wrapper, 'Save draft').click()
+    await settle()
+
+    // The draft opens at its own address once saved, so nothing can be written meanwhile, and it shows: the button
+    // says it saves, and every field is disabled.
+    expect(headerButton(wrapper, 'Saving…').disabled).toBe(true)
+    expect(enabledFields(wrapper)).toEqual([])
+
+    release()
+    await settle()
+
+    expect.soft(fake.create).toHaveBeenCalledTimes(1)
+    expect.soft(fake.create.mock.calls[0]?.[0].lines.map((line) => line.description)).toEqual(['Consulting, November'])
+    expect.soft(useConfirmState().state.open, 'the "Leave without saving?" question').toBe(false)
+    expect.soft(router.currentRoute.value.fullPath).toBe('/invoices/invoice-draft')
+  })
+
+  it('counts what is written in a saved draft while it is saved, and takes as saved only what was sent', async () => {
+    const { wrapper, router } = await openEditor(savedDraft)
+    await typeDescription(wrapper, 1, 'Consulting, December')
+
+    const release = fake.hold('save')
+    headerButton(wrapper, 'Save draft').click()
+    await settle()
+    await typeDescription(wrapper, 1, 'Consulting, December and January')
+    release()
+    await settle()
+
+    expect(fake.update).toHaveBeenCalledTimes(1)
+    expect(fake.update.mock.calls[0]?.[1].lines.map((line) => line.description)).toEqual(['Consulting, December'])
+    expect(descriptions(wrapper)).toEqual(['Consulting, December and January'])
+    expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(true)
+    expect(router.currentRoute.value.fullPath).toBe('/invoices/invoice-saved')
   })
 })
