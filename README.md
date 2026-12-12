@@ -251,7 +251,7 @@ Known gaps are written down, not hidden: [docs/limitations.md](docs/limitations.
 | Web app | Vue 3, TypeScript 6, Vite 8, Pinia, Vue Router, Tailwind CSS 4, shadcn-vue on Reka UI, Unovis |
 | Data and messaging | MySQL 8.4, Redis 8; in the cloud SNS, SQS and DynamoDB; Aurora MySQL Serverless v2 in prod |
 | DIAN simulator | Node.js and TypeScript, SOAP 1.2, the DIAN toolbox's official XSDs |
-| Infrastructure as code | AWS CDK in TypeScript with cdk-nag, osls 4.8.1, cfn-lint, actionlint, Floci as the emulator |
+| Infrastructure as code | AWS CDK in TypeScript with cdk-nag, osls 4.10.0, cfn-lint, actionlint, Floci as the emulator |
 | Tests and checks | PHPUnit, Vitest, node:test, Playwright, PHPStan with Larastan, Laravel Pint, ESLint, Prettier, vue-tsc, gitleaks |
 | Local runtime | Docker Compose and make; Mailpit as the local mailbox |
 

@@ -4,6 +4,29 @@
 
 All notable changes to dian-einvoice are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+The dependencies brought up to date, with every high and critical advisory closed. No new features: the API and its reference are the same.
+
+### Security and dependencies
+
+- `make security` passes again: none of its six audits finds a high or critical advisory.
+- The backend takes laravel/framework 13.46.0, which closes GHSA-c25c-x5r7-2v5m (high), and symfony/http-kernel 8.1.12, which closes CVE-2026-133743 (high).
+- The backend also takes symfony/http-foundation, symfony/mailer and symfony/routing 8.1.12, guzzlehttp/guzzle 8.6.4, guzzlehttp/psr7 3.6.1, league/commonmark 2.10.9 and nesbot/carbon 3.15.2. With them, `composer audit` finds none of the 22 moderate and low advisories it reported.
+- The backend takes aws/aws-sdk-php 3.411.1, and its tests phpunit/phpunit 13.5.1.
+- cross-spawn 7.1.2 closes GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (high) in the web app, the simulator, the CDK app and the functions. ESLint brings it to the first three, and osls to the functions.
+- minimatch 11.0.12 closes GHSA-3924-r96c-gp9w (low) in the web app and the simulator. In the CDK app, the copy that aws-cdk-lib 2.278.0 carries inside it stays at 11.0.9, so npm audit still reports that low advisory there until the CDK app takes a later aws-cdk-lib.
+- dompurify 3.5.1 closes GHSA-hrxw-jjj6-2g2j (high) in the browser tooling, which takes it through Mermaid.
+- The web app takes @lucide/vue 1.87.0, @tanstack/vue-query 5.108.4, @vueuse/core 15.1.0, reka-ui 2.12.0, vue 3.5.47, vue-i18n 11.4.25 and vue-router 5.6.1.
+- Its tooling takes @types/node 26.6.11, @vitejs/plugin-vue 6.1.1, ESLint 10.16.0, eslint-config-prettier 10.1.9, eslint-plugin-vue 10.13.0, Prettier 3.10.2, Vite 8.4.1 and Vitest 5.1.2.
+- The simulator takes ESLint 10.16.0 and @types/node 26.6.11. The CDK app takes cdk-nag 3.1.0, ESLint 10.16.0, typescript-eslint 8.74.0 and @types/node 26.6.11.
+- The functions take osls 4.10.0 and the AWS SDK for JavaScript 3.1184.0, and their tooling @types/node 26.6.11.
+- The local mailbox runs Mailpit v1.34.1, and the emulated cloud's proxy runs nginx 1.31.10.
+
+### Documentation
+
+- The README and docs/infrastructure.md name osls 4.10.0, the version the functions run.
+
 ## [1.1.1] - 2026-11-25
 
 A fix in the invoice editor, the web app's two moderate advisories, and one word of the Spanish API reference. No new features: the API and its reference are the same.
@@ -185,6 +208,7 @@ The first release: electronic invoicing for Colombian small and medium businesse
 - One command starts everything in Docker Compose (`make demo`), and `make help` lists every target.
 - A README in English and in Spanish, the architecture, an API guide whose examples run, the DIAN conformance, a cost estimate, and screenshots and GIFs made by script.
 
+[Unreleased]: https://github.com/iamcesarcuellar/dian-einvoice/compare/v1.1.1...HEAD
 [1.1.1]: https://github.com/iamcesarcuellar/dian-einvoice/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/iamcesarcuellar/dian-einvoice/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/iamcesarcuellar/dian-einvoice/compare/v1.0.0...v1.0.1

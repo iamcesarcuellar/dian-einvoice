@@ -2,9 +2,32 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 7c44a48dbfae14ca0f0b0a057d913d592e36a8b85fb44479dc987a5a545d566f. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 93383ae33a92f9be4bcecb473d358bf157e30718bff121e0d9ce74c4deede241. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
+
+## [Sin publicar]
+
+Las dependencias al día, con todos los avisos altos y críticos cerrados. Ninguna funcionalidad nueva: la API y su referencia son las mismas.
+
+### Seguridad y dependencias
+
+- `make security` vuelve a pasar: ninguna de sus seis auditorías encuentra un aviso alto o crítico.
+- El backend pasa a laravel/framework 13.46.0, que cierra GHSA-c25c-x5r7-2v5m (alto), y a symfony/http-kernel 8.1.12, que cierra CVE-2026-133743 (alto).
+- El backend también pasa a symfony/http-foundation, symfony/mailer y symfony/routing 8.1.12, guzzlehttp/guzzle 8.6.4, guzzlehttp/psr7 3.6.1, league/commonmark 2.10.9 y nesbot/carbon 3.15.2. Con ellos, `composer audit` no encuentra ninguno de los 22 avisos moderados y bajos que reportaba.
+- El backend pasa a aws/aws-sdk-php 3.411.1, y sus pruebas a phpunit/phpunit 13.5.1.
+- cross-spawn 7.1.2 cierra GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f (altos) en la aplicación web, el simulador, la app de CDK y las funciones. Lo trae ESLint en los tres primeros, y osls en las funciones.
+- minimatch 11.0.12 cierra GHSA-3924-r96c-gp9w (bajo) en la aplicación web y el simulador. En la app de CDK, la copia que viene empaquetada dentro de aws-cdk-lib 2.278.0 se queda en la 11.0.9, así que npm audit todavía reporta ahí ese aviso bajo, hasta que la app de CDK pase a una aws-cdk-lib posterior.
+- dompurify 3.5.1 cierra GHSA-hrxw-jjj6-2g2j (alto) en las herramientas de navegador del repositorio, que lo reciben a través de Mermaid.
+- La aplicación web pasa a @lucide/vue 1.87.0, @tanstack/vue-query 5.108.4, @vueuse/core 15.1.0, reka-ui 2.12.0, vue 3.5.47, vue-i18n 11.4.25 y vue-router 5.6.1.
+- Sus herramientas pasan a @types/node 26.6.11, @vitejs/plugin-vue 6.1.1, ESLint 10.16.0, eslint-config-prettier 10.1.9, eslint-plugin-vue 10.13.0, Prettier 3.10.2, Vite 8.4.1 y Vitest 5.1.2.
+- El simulador pasa a ESLint 10.16.0 y @types/node 26.6.11. La app de CDK pasa a cdk-nag 3.1.0, ESLint 10.16.0, typescript-eslint 8.74.0 y @types/node 26.6.11.
+- Las funciones pasan a osls 4.10.0 y al AWS SDK para JavaScript 3.1184.0, y sus herramientas a @types/node 26.6.11.
+- El buzón local pasa a Mailpit v1.34.1, y el proxy de la nube emulada a nginx 1.31.10.
+
+### Documentación
+
+- El README y docs/es/infrastructure.md nombran osls 4.10.0, la versión que corren las funciones.
 
 ## [1.1.1] - 2026-11-25
 
@@ -187,6 +210,7 @@ La primera versión: facturación electrónica para pequeñas y medianas empresa
 - Un solo comando arranca todo en Docker Compose (`make demo`), y `make help` lista todos los objetivos.
 - Un README en inglés y en español, la arquitectura, una guía de la API cuyos ejemplos corren, la conformidad con la DIAN, una estimación de costos, y capturas y GIF que genera un script.
 
+[Sin publicar]: https://github.com/iamcesarcuellar/dian-einvoice/compare/v1.1.1...HEAD
 [1.1.1]: https://github.com/iamcesarcuellar/dian-einvoice/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/iamcesarcuellar/dian-einvoice/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/iamcesarcuellar/dian-einvoice/compare/v1.0.0...v1.0.1

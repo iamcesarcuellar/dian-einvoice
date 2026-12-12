@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<!-- Traducción de README.md con SHA-256 bdb96088cdd4d101d93f7dac1a52225f08c560d0c5949bae22c2f7d1bfdd9554. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de README.md con SHA-256 132a480f856ee4f2fc9fc66d1be8d12a1dfa779ed2898f4201ef4ecbeaacb92e. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Facturación electrónica para pequeñas y medianas empresas colombianas, con la API primero.
 
@@ -253,7 +253,7 @@ Los vacíos conocidos están por escrito, no escondidos: [docs/es/limitations.md
 | Aplicación web | Vue 3, TypeScript 6, Vite 8, Pinia, Vue Router, Tailwind CSS 4, shadcn-vue sobre Reka UI, Unovis, vue-i18n |
 | Datos y mensajería | MySQL 8.4, Redis 8; en la nube SNS, SQS y DynamoDB; Aurora MySQL Serverless v2 en producción |
 | Simulador de la DIAN | Node.js y TypeScript, SOAP 1.2, los XSD oficiales de la caja de herramientas de la DIAN |
-| Infraestructura como código | AWS CDK en TypeScript con cdk-nag, osls 4.8.1, cfn-lint, actionlint, Floci como emulador |
+| Infraestructura como código | AWS CDK en TypeScript con cdk-nag, osls 4.10.0, cfn-lint, actionlint, Floci como emulador |
 | Pruebas y revisiones | PHPUnit, Vitest, node:test, Playwright, PHPStan con Larastan, Laravel Pint, ESLint, Prettier, vue-tsc, gitleaks |
 | Entorno local | Docker Compose y make; Mailpit como buzón local |
 

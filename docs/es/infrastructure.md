@@ -2,7 +2,7 @@
 
 [English](../infrastructure.md) · **Español**
 
-<!-- Traducción de docs/infrastructure.md con SHA-256 21f019f816b52a2b4b39cf88a6cf4188a4a0db608d7de8efb66362b34d07af72. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/infrastructure.md con SHA-256 df680e76ce8631c41c5dc4cb25f30ad2a8f4f790be1cb65f2117bf7e01d8daab. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página describe la arquitectura de nube de producción de la plataforma, escrita como código y probada en local. No hay nada desplegado en una cuenta real de AWS. Los servicios de AWS corren en un emulador local, [Floci](https://github.com/floci-io/floci) (de código abierto, MIT, sin cuenta ni token).
 
@@ -134,7 +134,7 @@ Las razones están junto a cada recurso, y en las secciones de la base de datos 
 
 ## Las funciones
 
-Las funciones viven en `infra/functions`, un servicio serverless que se despliega con [osls](https://github.com/oss-serverless/osls) 4.8.1, en su propio contenedor. osls es el fork libre del Serverless Framework (MIT, sin cuenta, sin telemetría). El servicio se despliega como el stack `dian-einvoice-<stage>-functions`. `make cloud-up` despliega la etapa local en el emulador. La etapa de producción se empaqueta sin red ni credenciales, y la valida `make cdk-check`.
+Las funciones viven en `infra/functions`, un servicio serverless que se despliega con [osls](https://github.com/oss-serverless/osls) 4.10.0, en su propio contenedor. osls es el fork libre del Serverless Framework (MIT, sin cuenta, sin telemetría). El servicio se despliega como el stack `dian-einvoice-<stage>-functions`. `make cloud-up` despliega la etapa local en el emulador. La etapa de producción se empaqueta sin red ni credenciales, y la valida `make cdk-check`.
 
 Todas las funciones de PHP corren una misma imagen de contenedor: el target `lambda` de `backend/Dockerfile`. La imagen tiene:
 

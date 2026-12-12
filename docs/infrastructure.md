@@ -132,7 +132,7 @@ The reasons are next to each resource, and in the database and edge sections bel
 
 ## The functions
 
-The functions live in `infra/functions`, a serverless service deployed with [osls](https://github.com/oss-serverless/osls) 4.8.1, in its own container. osls is the free fork of the Serverless Framework (MIT, no account, no telemetry). The service deploys as the stack `dian-einvoice-<stage>-functions`. `make cloud-up` deploys the local stage to the emulator. The prod stage is packaged without a network or credentials, and validated by `make cdk-check`.
+The functions live in `infra/functions`, a serverless service deployed with [osls](https://github.com/oss-serverless/osls) 4.10.0, in its own container. osls is the free fork of the Serverless Framework (MIT, no account, no telemetry). The service deploys as the stack `dian-einvoice-<stage>-functions`. `make cloud-up` deploys the local stage to the emulator. The prod stage is packaged without a network or credentials, and validated by `make cdk-check`.
 
 Every PHP function runs one container image: the `lambda` target of `backend/Dockerfile`. The image holds:
 
