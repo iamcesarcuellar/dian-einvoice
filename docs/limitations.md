@@ -308,7 +308,7 @@ Limits of the runbooks, the incident drill and the deployment pipeline (docs/run
 - The DIAN's contingency procedure for long outages (invoices issued without its validation and sent later) is not built.
 - A step that gave up starts again when its message comes back, for a document still failed at that step in its run. SQS delivers at least once, so a rare duplicate of such a message, delivered right after the step gave up, starts the step once more. The transmission asks GetStatus first, and a repeated number gets a rule 90 response, so nothing is validated twice.
 - The web app does not show an error's correlation id to its user. An integration reads it from X-Correlation-Id or the problem body; a web app user reads it from the browser's developer tools.
-- make migrations-check reads the column and table drops and renames in up(). A column type change (change()) and a data migration are left to review. A release is a vMAJOR.MINOR.PATCH tag: v1.0.0 and v1.0.1 so far.
+- make migrations-check reads the column and table drops and renames in up(). A column type change (change()) and a data migration are left to review. A release is a vMAJOR.MINOR.PATCH tag, and the changelog (CHANGELOG.md) records each one.
 - There is no status page for the companies, and no on-call rotation. The alarms arrive in the chat and the fallback email.
 
 ## Prod network and database
@@ -371,7 +371,7 @@ The network and database stacks exist in the prod stage only, and are never depl
   - The target stops at once and says to run make cloud-demo. It does not repair this by itself, since that means loading the demo data again.
 - make test-tools tests the make screenshots image encoder (e2e/screenshots/encode.mjs). The tests read its output back with PNG, LZW and GIF decoders written apart from the encoder, in the test file itself. No image library checks the images.
 - PHPStan runs with one worker in the api-analyse container (2 GB), because the AWS SDK's type shapes take about 1.4 GB.
-- PHPUnit runs in a container of its own, api-test (1.5 GB). The concurrency tests fork it into up to 8 processes, and each process copies every page it writes. The container peaks at about 380 MiB, and make test-backend prints the peak and the limit at the end of every run.
+- PHPUnit runs in a container of its own, api-test (1.5 GB). The concurrency tests fork it into up to 8 processes, and each process copies every page it writes. Two full runs peaked at 416 and 428 MiB, and make test-backend prints the peak and the limit at the end of every run.
 - vue-tsc's checkUnknownProps and checkUnknownEvents stay off: 390 attributes and listeners pass through to the shadcn-vue and reka-ui wrappers.
 - The ESLint rules turned off carry their reason in eslint.config.ts.
 - Scramble shows the create rules for the PATCH bodies of taxes and withholdings.

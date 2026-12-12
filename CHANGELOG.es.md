@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 5d2f1913a7c1035d9597e58b37c13f9af639325fc989c79e536c469caf0f160c. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 47791602af4605d6524e6ccb26d5106cbe5314b98c562167348e628551cca6d7. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -52,8 +52,10 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La nu
 
 - El README y docs/es/infrastructure.md nombran osls 4.10.0, la versión que corren las funciones.
 - El README y docs/es/infrastructure.md nombran `make clean-images`. docs/es/infrastructure.md y docs/es/deployment.md dicen lo que borra cada `make cloud-up`, y docs/es/limitations.md dice que el registro de imágenes detrás del ECR del emulador guarda cada imagen subida hasta `make cloud-clean`.
-- El README cuenta las pruebas nuevas: 740 en total, 206 de ellas de la app de CDK y de las funciones.
+- El README cuenta las pruebas nuevas: 750 en total, con 260 del backend, 104 de la aplicación web y 206 de la app de CDK y de las funciones.
 - La fila de `make e2e` del README, y `make help`, nombran la prueba en el navegador del aviso de cambios sin guardar.
+- docs/es/limitations.md listaba las versiones, v1.0.0 y v1.0.1, y le faltaban la 1.1.0 y la 1.1.1. Ahora dice que el registro de cambios recoge cada versión.
+- docs/es/limitations.md decía que el pico de memoria de las pruebas del backend rondaba los 380 MiB, y el comentario del servicio api-test en compose.yaml, que iba de 368 a 381 MiB. Dos ejecuciones completas de `make test-backend` llegaron ahora a picos de 416 y 428 MiB de sus 1.536 MiB, y los dos dan esas cifras. El README daba 427 MiB, y ahora da el pico de la última ejecución, 416 MiB.
 
 ## [1.1.1] - 2026-11-25
 

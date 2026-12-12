@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 d999be7a363d741a43bcac77f63eaa2d35bfa947c360f6ff3c8907056f2203e3. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 c6efdaa9729bce3a0a82dd0035e7b81c88d5e8f122b1ef7cf09a2eecfd1695dc. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -310,7 +310,7 @@ Los límites de los runbooks, del simulacro de incidentes y del pipeline de desp
 - El procedimiento de contingencia de la DIAN para caídas largas (facturas emitidas sin su validación y enviadas después) no está construido.
 - Un paso que se rindió vuelve a empezar cuando su mensaje regresa, si el documento sigue fallido en ese paso de su ejecución. SQS entrega al menos una vez, así que un duplicado poco común de un mensaje así, entregado justo después de que el paso se rindió, arranca el paso una vez más. La transmisión consulta primero GetStatus, y un número repetido recibe una respuesta con la regla 90, así que nada se valida dos veces.
 - La aplicación web no le muestra a su usuario el id de correlación de un error. Una integración lo lee de X-Correlation-Id o del cuerpo del problema; un usuario de la aplicación web lo lee en las herramientas de desarrollo del navegador.
-- make migrations-check lee en up() los borrados y los cambios de nombre de columnas y tablas. Un cambio de tipo de columna (change()) y una migración de datos quedan para la revisión del código. Una versión es una etiqueta vMAJOR.MINOR.PATCH: por ahora, v1.0.0 y v1.0.1.
+- make migrations-check lee en up() los borrados y los cambios de nombre de columnas y tablas. Un cambio de tipo de columna (change()) y una migración de datos quedan para la revisión del código. Una versión es una etiqueta vMAJOR.MINOR.PATCH, y el registro de cambios (CHANGELOG.es.md) recoge cada una.
 - No hay página de estado para las empresas, ni turnos de guardia. Las alarmas llegan al chat y al correo de respaldo.
 
 ## Red y base de datos de producción
@@ -373,7 +373,7 @@ Los stacks network y database solo existen en la etapa de producción, y nunca s
   - El objetivo de make se detiene de inmediato y dice que hay que correr make cloud-demo. No lo repara por su cuenta, porque eso implica volver a cargar los datos de ejemplo.
 - make test-tools prueba el codificador de imágenes de make screenshots (e2e/screenshots/encode.mjs). Las pruebas leen de vuelta su salida con decodificadores de PNG, LZW y GIF escritos aparte del codificador, en el mismo archivo de prueba. Ninguna librería de imágenes la revisa.
 - PHPStan corre con un solo worker en el contenedor api-analyse (2 GB), porque las formas de tipos del AWS SDK ocupan alrededor de 1,4 GB.
-- PHPUnit corre en un contenedor propio, api-test (1,5 GB). Las pruebas de concurrencia lo bifurcan en hasta 8 procesos, y cada proceso copia cada página que escribe. El pico del contenedor ronda los 380 MiB, y make test-backend imprime el pico y el límite al final de cada ejecución.
+- PHPUnit corre en un contenedor propio, api-test (1,5 GB). Las pruebas de concurrencia lo bifurcan en hasta 8 procesos, y cada proceso copia cada página que escribe. En dos ejecuciones completas, el pico del contenedor fue de 416 y 428 MiB, y make test-backend imprime el pico y el límite al final de cada ejecución.
 - checkUnknownProps y checkUnknownEvents de vue-tsc siguen apagados: 390 atributos y listeners pasan directo a los wrappers de shadcn-vue y reka-ui.
 - Las reglas de ESLint que están apagadas llevan su razón en eslint.config.ts.
 - Scramble muestra las reglas de creación para los cuerpos PATCH de los impuestos y las retenciones.

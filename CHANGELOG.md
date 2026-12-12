@@ -50,8 +50,10 @@ The dependencies brought up to date, with every high and critical advisory close
 
 - The README and docs/infrastructure.md name osls 4.10.0, the version the functions run.
 - The README and docs/infrastructure.md name `make clean-images`. docs/infrastructure.md and docs/deployment.md say what each `make cloud-up` removes, and docs/limitations.md says that the registry behind the emulator's ECR keeps every image pushed until `make cloud-clean`.
-- The README counts the new tests: 740 in all, 206 of them for the CDK app and the functions.
+- The README counts the new tests: 750 in all, with 260 for the backend, 104 for the web app, and 206 for the CDK app and the functions.
 - The README's row for `make e2e`, and `make help`, name the browser test of the unsaved changes warning.
+- docs/limitations.md listed the releases, v1.0.0 and v1.0.1, and missed 1.1.0 and 1.1.1. It now says that the changelog records each release.
+- docs/limitations.md gave the backend tests' memory peak as about 380 MiB, and the comment on the api-test service in compose.yaml as 368 to 381 MiB. Two full `make test-backend` runs now peaked at 416 and 428 MiB of their 1,536 MiB, and both give those figures. The README gave 427 MiB, and now gives the last run's peak, 416 MiB.
 
 ## [1.1.1] - 2026-11-25
 
