@@ -29,6 +29,12 @@
       "original": "https://semver.org/spec/v2.0.0.html",
       "value": "https://semver.org/lang/es/spec/v2.0.0.html",
       "reason": "Semantic Versioning publishes the same version of its specification in Spanish, and the Spanish changelog links that page."
+    },
+    {
+      "translation": "CHANGELOG.es.md",
+      "kind": "term",
+      "value": "salud",
+      "reason": "The changelog names the word the Spanish texts used for a service's health before they took \"estado\": the released 1.1.1 entry for the API reference's Health group, and the entry for the places changed later. The demo product it quotes uses the word in its own sense."
     }
   ]
 }

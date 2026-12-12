@@ -72,7 +72,7 @@ La aplicación web abre en el idioma del navegador, inglés o español, y el men
 
 `make down` detiene todo y conserva los datos, y `make clean` también los borra. `make clean-images` borra las imágenes de Docker que dejaron las compilaciones anteriores. `make help` lista todos los comandos.
 
-Si algo no arranca, `make ps` muestra la salud de cada contenedor y `make logs` sigue sus registros. Un puerto ya ocupado en 127.0.0.1 detiene el servicio que lo publica: libera el puerto o detén el otro proyecto que lo tiene. `make seed` vuelve a cargar los datos de ejemplo desde cero en cualquier momento, y `make seed LOCALE=es` los vuelve a cargar en español.
+Si algo no arranca, `make ps` muestra el estado de cada contenedor y `make logs` sigue sus registros. Un puerto ya ocupado en 127.0.0.1 detiene el servicio que lo publica: libera el puerto o detén el otro proyecto que lo tiene. `make seed` vuelve a cargar los datos de ejemplo desde cero en cualquier momento, y `make seed LOCALE=es` los vuelve a cargar en español.
 
 ## Comandos de todos los días
 
@@ -88,7 +88,7 @@ Si algo no arranca, `make ps` muestra la salud de cada contenedor y `make logs` 
 | `make security` | Audita las dependencias, sus licencias y los archivos de terceros, y busca secretos en el historial |
 | `make cloud-demo`, `make cloud-check` | Despliega la arquitectura de AWS en el emulador local y la revisa de punta a punta |
 | `make screenshots` | Vuelve a escribir las capturas y los GIF de esta página, en inglés y en español |
-| `make logs`, `make ps` | Sigue los registros; muestra los contenedores y su salud |
+| `make logs`, `make ps` | Sigue los registros; muestra los contenedores y su estado |
 
 ## Un recorrido de cinco minutos
 

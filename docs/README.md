@@ -312,6 +312,7 @@ The technical terms of the documents, with the one Spanish term each takes in do
 | Technology provider, issuer | Proveedor tecnológico, emisor | |
 | Contingency | Contingencia | |
 | Failure, give up | Falla, rendirse | fallo |
+| Health (of a service), health check | Estado, revisión de estado | salud |
 | Self-signed, certificate authority, revocation | Autofirmado, autoridad de certificación, revocación | |
 | Changelog, release | Registro de cambios, versión | |
 | Branch, tag | Rama, etiqueta | |

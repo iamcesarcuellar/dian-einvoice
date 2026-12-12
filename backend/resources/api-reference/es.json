@@ -140,7 +140,7 @@
     "After the PDF failed, or when it is missing; the delivery then goes on. Otherwise 409.": "Después de que falló el PDF, o cuando falta; luego la entrega sigue. Si no, 409.",
     "Regenerate the PDF": "Regenerar el PDF",
     "200 with the checks when the services the API needs respond, or 503 as a problem that names the one that failed.": "200 con las revisiones cuando responden los servicios que la API necesita, o 503 como un problema que nombra el que falló.",
-    "Check the health of the API": "Revisar la salud de la API",
+    "Check the health of the API": "Revisar el estado de la API",
     "Sorted by name. ?search= matches the code and the name; ?active=1 leaves out inactive items.": "Ordenados por nombre. ?search= busca en el código y el nombre; ?active=1 deja por fuera los ítems inactivos.",
     "List items": "Listar ítems",
     "Paginated set of `ItemResource`": "Lista paginada de `ItemResource`",

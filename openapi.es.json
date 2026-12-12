@@ -12303,7 +12303,7 @@
             "get": {
                 "operationId": "health",
                 "description": "200 con las revisiones cuando responden los servicios que la API necesita, o 503 como un problema que nombra el que fall\u00f3.",
-                "summary": "Revisar la salud de la API",
+                "summary": "Revisar el estado de la API",
                 "tags": [
                     "Estado"
                 ],

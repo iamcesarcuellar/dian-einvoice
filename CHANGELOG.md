@@ -6,7 +6,7 @@ All notable changes to dian-einvoice are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
-The dependencies brought up to date, with every high and critical advisory closed. The emulated cloud no longer leaves a Docker image behind on every build, and `make clean-images` removes what earlier builds left. `make cloud-check` waits for every webhook before it counts them. The Spanish PDF writes its due date label on one line. No new features: the API and its reference are the same.
+The dependencies brought up to date, with every high and critical advisory closed. The emulated cloud no longer leaves a Docker image behind on every build, and `make clean-images` removes what earlier builds left. `make cloud-check` waits for every webhook before it counts them. The Spanish PDF writes its due date label on one line, and the Spanish texts no longer say "salud" for a service's health. No new features: the API and its reference are the same.
 
 ### Security and dependencies
 
@@ -33,12 +33,14 @@ The dependencies brought up to date, with every high and critical advisory close
 ### Fixes
 
 - On the Spanish PDF, the label "Fecha de vencimiento" took two lines. The labels' column in the box of dates and payment is wider now: 38 % of the box instead of 34 %. Each label of the box fits on one line in both languages, and the values keep room for the longest one, an English issue date in May. Nothing else on the first page moves. The one exception is a Spanish invoice whose box of dates and payment is taller than the customer's: the rest of the page moves up by the line the label no longer takes.
+- The Spanish texts said "salud" for a service's health in six places: README.es.md twice, docs/es/deployment.md, docs/es/infrastructure.md twice, and the summary of the API reference's health check. They say "estado" now, as the reference's Health group has since 1.1.1. The demo's "Curso de seguridad y salud en el trabajo" keeps the word in its own sense. docs/es/limitations.md also left a service's health check in English, as "healthcheck", and now says "revisión de estado", as the glossary does.
 
 ### Checks
 
 - `make cloud-check` failed in CI on main: its final count found 122 webhook events for 123 source events. Its chaos step kills the functions mid-process. A webhooks function killed before its commit leaves its message hidden in the queue for the local stage's 60 s visibility timeout. The invoices finished sooner, and the count ran before the message came back. The missing webhook event was written a minute after the functions died, and its webhook went out on the first attempt. The check's wait now also waits until every event that owes a webhook has its webhook event, within its 300 s limit, as `make cloud-drill` already does.
 - The rotation step now checks that every webhook owed so far arrived, not only that the ones written succeeded. Before this fix, it found 4 of the 6 webhooks that each pair of invoices is owed, and passed: the wait had ended before the last two were written. A wait that stops before every webhook owed has arrived now fails this step.
 - A delivery test reads the first page of four PDFs in each language with poppler: an invoice on credit, an invoice in cash, a credit note and a debit note. It draws each one with the widest date and time of issue the product writes, 28 May at 23:59:59 in English, whatever the day the tests run. Each label and each value of the box of dates and payment must take one line. On 1.1.1 the test finds the Spanish due date label on two lines. With the labels' column at 40 %, it finds that English issue date on two lines.
+- The glossary in docs/README.md gives "estado" for a service's health, and lists "salud" among the variants the Spanish texts do not use. So `make docs-check` fails when a Spanish document or the Spanish API reference says "salud". On 1.1.1 it finds the six places above.
 
 ### Documentation
 

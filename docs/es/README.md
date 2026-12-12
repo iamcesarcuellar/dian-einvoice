@@ -2,7 +2,7 @@
 
 [English](../README.md) · **Español**
 
-<!-- Traducción de docs/README.md con SHA-256 44d1af38df77e21a326459e68fc00a5e23f3bff6eaa4a63beff66a4d52b7801e. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/README.md con SHA-256 65730b970a9916d219b1ca7913ad8712b32de0f4a1866ab38bf6f79d35c718a0. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Todos los documentos del repositorio, uno por línea, y un glosario de los términos que comparten con la aplicación web. Empieza por el [README](../../README.es.md): qué es el proyecto, cómo correrlo con `make demo` y un recorrido de cinco minutos.
 
@@ -314,6 +314,7 @@ Los términos técnicos de los documentos, con el único término en español qu
 | Technology provider, issuer | Proveedor tecnológico, emisor | |
 | Contingency | Contingencia | |
 | Failure, give up | Falla, rendirse | fallo |
+| Health (of a service), health check | Estado, revisión de estado | salud |
 | Self-signed, certificate authority, revocation | Autofirmado, autoridad de certificación, revocación | |
 | Changelog, release | Registro de cambios, versión | |
 | Branch, tag | Rama, etiqueta | |

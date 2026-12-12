@@ -29,7 +29,7 @@ Cada herramienta corre en un contenedor de `compose.yaml`:
 | `observability` | `cdk deploy` del stack observability, por separado. SOLO EN EL EMULADOR: luego `observability.mjs reconcile` agrega las métricas de las alarmas con métricas calculadas y las consultas guardadas. | `cdk deploy` del stack observability, por separado. |
 | `panel` | `pnpm build` y luego `panel.mjs upload`. El emulador no guarda nada en caché, así que no hay invalidación. | Lo mismo, más una invalidación de los archivos que no llevan huella. |
 | `gateway` | SOLO EN EL EMULADOR: el proxy delante de la distribución, que el emulador sirve por nombre de host. | Ninguno: el dominio apunta a la distribución. |
-| `smoke` | Revisa la salud de la API a través del borde (el proxy), y que API Gateway rechace una llamada sin secreto y otra con un secreto inventado. | Lo mismo, a través del dominio y de la dirección pública de API Gateway. |
+| `smoke` | Revisa el estado de la API a través del borde (el proxy), y que API Gateway rechace una llamada sin secreto y otra con un secreto inventado. | Lo mismo, a través del dominio y de la dirección pública de API Gateway. |
 | `versions`, `rollback-image`, `rollback-panel`, `diff` | `make cloud-deploy STEP=<step>` | A mano: `sh scripts/deploy.sh prod <step>`, con las credenciales de un operador. `diff` y `versions` también son pasos del flujo de despliegue. |
 
 En las dos etapas, el paso `image` imprime la imagen como `<registry>/dian-einvoice-<stage>-functions@sha256:<digest>`, y cada función se despliega por ese resumen.

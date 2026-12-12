@@ -127,7 +127,7 @@ Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estad
 - Ninguna prueba de carga ha medido la capacidad que necesita la base de datos. [cost.md](cost.md#supuestos) la supone para cada volumen.
 - Cuando se mata un worker en medio de un trabajo, el trabajo espera REDIS_QUEUE_RETRY_AFTER (45 segundos) antes de que otro worker lo tome.
 - Los registros operativos viejos se depuran una vez por hora (config/retention.php). En el stack local los depura el relay; en las funciones, el programador de Laravel de la función scheduler.
-- Cada servicio tiene un healthcheck. El stack local no tiene métricas ni alertas, y conserva el formato de líneas de Laravel. Los registros estructurados, las métricas, las alarmas y las notificaciones son de las funciones (docs/es/observability.md).
+- Cada servicio tiene su revisión de estado. El stack local no tiene métricas ni alertas, y conserva el formato de líneas de Laravel. Los registros estructurados, las métricas, las alarmas y las notificaciones son de las funciones (docs/es/observability.md).
 - El target production de la imagen FrankenPHP del backend no copia código ni instala dependencias: solo sirve al stack local. Las funciones corren la imagen del target lambda, que lleva la aplicación y sus dependencias de producción.
 - Las herramientas de desarrollo (make stress, make chaos y las revisiones) y el seeder de la demo se niegan a correr si APP_ENV no es local ni testing. Una ejecución interrumpida deja su empresa sintética hasta el siguiente make seed.
 
