@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 50efe9275d7266c58fda633c6666db5e5e270a2cba2a801d972b22d12c1c7a56. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 e24c734ea75a6c27a9a558cdfe9be37ae281243d11874f83d6cb18ae2dd936a9. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -146,7 +146,7 @@ Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estad
   - la llave de cifrado del tema
   - los registros de acceso al servidor de los buckets
   - las clases de almacenamiento y las expiraciones de sus reglas de ciclo de vida
-  - la política de ciclo de vida del repositorio de ECR y su escaneo en cada push
+  - la política de ciclo de vida del repositorio de ECR y su escaneo en cada push. Así que el registro de imágenes detrás de él guarda cada imagen subida, y su volumen crece con cada imagen nueva de las funciones hasta que make cloud-clean lo borra.
 - SES guarda cada correo en /_aws/ses y no entrega ninguno. make cloud-check lee ese endpoint del emulador, y make cloud-demo lo vacía. La dirección del remitente queda verificada de inmediato, y DKIM, SPF y DMARC no se emulan.
 - Un entorno a la vez: el stack local y la nube emulada usan los mismos puertos. Comparten el servidor MySQL, cada uno con su propia base de datos. La nube emulada sirve desde su borde la compilación de producción de la aplicación web en lugar del servidor de desarrollo, y cada make cloud-up la vuelve a compilar.
 - Un solo simulador de la DIAN sirve a los dos, y mantiene aparte los registros de cada uno: los contribuyentes, los documentos procesados, los modos de falla, el registro de actividad y el receptor de webhooks. El stack local usa sus rutas raíz (`http://simulator:8602/...`). La nube emulada usa las mismas rutas bajo `/cloud` (`http://simulator:8602/cloud/...`).

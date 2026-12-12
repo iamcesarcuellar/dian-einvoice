@@ -2,7 +2,7 @@
 
 [English](../infrastructure.md) · **Español**
 
-<!-- Traducción de docs/infrastructure.md con SHA-256 df680e76ce8631c41c5dc4cb25f30ad2a8f4f790be1cb65f2117bf7e01d8daab. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/infrastructure.md con SHA-256 2f3b577a07ce31394d449c8c85ff0bf4a5776190c735e1a06d180415593011a8. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página describe la arquitectura de nube de producción de la plataforma, escrita como código y probada en local. No hay nada desplegado en una cuenta real de AWS. Los servicios de AWS corren en un emulador local, [Floci](https://github.com/floci-io/floci) (de código abierto, MIT, sin cuenta ni token).
 
@@ -42,6 +42,7 @@ La aplicación llega a AWS solo a través de sus adaptadores, y la configuració
 | --- | --- | --- |
 | Arrancar | `make up`, `make demo` | `make cloud-up`, `make cloud-demo` |
 | Detener | `make down` | `make cloud-down`; `make cloud-clean` también borra su estado |
+| Imágenes | `make clean-images` borra las imágenes que dejaron las compilaciones anteriores, en los dos entornos | cada `make cloud-up` borra de Docker las imágenes de las funciones que dejaron los despliegues anteriores, y las imágenes sin etiqueta que dejaron sus compilaciones anteriores. El registro de imágenes detrás del ECR del emulador guarda cada imagen subida, para una reversión, hasta `make cloud-clean` |
 | Revisar | `make test`, `make checks`, `make e2e` | `make cloud-check`, `make cloud-e2e`, `make cloud-alarm-check` (la evaluación real de una alarma, [observability.md](observability.md)), `make cloud-drill` (un simulacro de incidente, [runbooks](runbooks/README.md)) |
 | Desplegar | `make up` | `make cloud-up`, a través de `scripts/deploy.sh`, el script de todas las etapas ([deployment.md](deployment.md)); `make cloud-deploy STEP=<step>` corre un solo paso |
 | Registros | el formato de línea de Laravel, en la salida de cada contenedor | un objeto JSON por línea con el esquema de registros de la plataforma, en un grupo de registros por función; `make cloud-follow ID=<correlation-id>` imprime un recorrido |

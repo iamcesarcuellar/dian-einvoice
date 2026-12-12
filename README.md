@@ -22,7 +22,7 @@ A multi-tenant platform for companies and for the software that serves them (acc
 - **The AWS architecture as code, run on an emulator.** A CDK app and a serverless service put the API on Lambda behind API Gateway and CloudFront, with SNS, SQS, S3, DynamoDB, KMS, Secrets Manager, SES and EventBridge Scheduler. `make cloud-check` proves the local stage end to end, and the prod stage, with its VPC, Aurora MySQL and AWS WAF, is validated offline ([infrastructure](docs/infrastructure.md), [cost estimate](docs/cost.md)).
 - **Operated like a service.** One correlation id follows an invoice from its request to its webhooks, through JSON logs, metrics, alarms that each name a runbook, and a notifier that posts to a chat. `make cloud-drill` takes the DIAN down and brings every invoice back once ([runbooks](docs/runbooks/README.md), [observability](docs/observability.md)).
 - **In English and in Spanish.** The web app, the API's messages and its reference, the PDF and the emails come in English or in Colombian Spanish: the interface follows the browser or the user's choice, each request its `Accept-Language`, and each company chooses the language of its documents. `make demo LOCALE=es` loads the demo data in Spanish ([LanguageTest](backend/tests/Integration/Security/LanguageTest.php), [the browser test in Spanish](e2e/tests/spanish.spec.ts)).
-- **Checked from end to end.** 732 tests, PHPStan at level 10 without a baseline, audits of every dependency and the git history, and a browser test under the edge's Content-Security-Policy. cdk-nag and cfn-lint check both stages ([Quality](#quality)).
+- **Checked from end to end.** 740 tests, PHPStan at level 10 without a baseline, audits of every dependency and the git history, and a browser test under the edge's Content-Security-Policy. cdk-nag and cfn-lint check both stages ([Quality](#quality)).
 
 ## Gallery
 
@@ -68,7 +68,7 @@ Sign in as `demo@example.com` with the password `password`: the owner of Demo Co
 
 The web app opens in the browser's language, English or Spanish, and the account menu switches it. `make demo LOCALE=es` loads the same demo data with every text in Spanish, and both demo companies issue their documents in Spanish; without `LOCALE`, the demo stays in English.
 
-`make down` stops everything and keeps the data, `make clean` also deletes it, and `make help` lists every target.
+`make down` stops everything and keeps the data, and `make clean` also deletes it. `make clean-images` removes the Docker images that earlier builds left behind. `make help` lists every target.
 
 If something does not start, `make ps` shows each container's health and `make logs` follows their logs. A port already taken on 127.0.0.1 stops the service that publishes it: free the port, or stop the other project that holds it. `make seed` reloads the demo data from scratch at any time, and `make seed LOCALE=es` reloads it in Spanish.
 
@@ -231,8 +231,8 @@ The results of the runs for this commit, on the quick start's machine. Continuou
 
 | What | Command | Result |
 | --- | --- | --- |
-| Backend: unit tests, and integration tests against MySQL, Redis and the simulator | `make test-backend` | 259 tests and 6,813 assertions, in 66 s; the test container peaked at 417 MiB of its 1,536 MiB |
-| Web app, simulator, infrastructure and tooling tests | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 95 web app tests, 121 simulator tests, 198 tests for the CDK app and the functions, cdk-nag included, and 59 for the tooling: 16 for the screenshots' image encoder, 29 for the translations check and 14 for the check of the Spanish API reference |
+| Backend: unit tests, and integration tests against MySQL, Redis and the simulator | `make test-backend` | 259 tests and 6,813 assertions, in 66 s; the test container peaked at 427 MiB of its 1,536 MiB |
+| Web app, simulator, infrastructure and tooling tests | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 95 web app tests, 121 simulator tests, 206 tests for the CDK app and the functions, cdk-nag included, and 59 for the tooling: 16 for the screenshots' image encoder, 29 for the translations check and 14 for the check of the Spanish API reference |
 | Formatters, linters and the documentation | `make lint` | Laravel Pint over 608 files, ESLint and Prettier: clean; in the docs, in both languages, 640 relative links and 96 anchors resolve, 16 images stay within their size limits, and Mermaid draws 20 diagrams; the 31 Spanish translations follow their originals, with the same code, links, figures and structure; the Spanish API reference describes the English contract, with its 322 blocks translated or declared the same; and both cost estimates match their prices and assumptions |
 | Static analysis | `make analyse` | PHPStan level 10 without a baseline, vue-tsc and tsc for the simulator, the CDK app and the functions: no errors |
 | Dependencies, licenses and secrets | `make security` | No high or critical advisory in the six audits; 472 production dependencies, every license compatible with MIT; the 174 third-party files in 8 groups, as NOTICE lists them; gitleaks finds no secret in the history or the changes |

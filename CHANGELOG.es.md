@@ -2,13 +2,13 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 93383ae33a92f9be4bcecb473d358bf157e30718bff121e0d9ce74c4deede241. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 0cfafdd5a95b82911c6d71a49dacfd069ad4229af22777523aa4b2cf99144b6c. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
 ## [Sin publicar]
 
-Las dependencias al día, con todos los avisos altos y críticos cerrados. Ninguna funcionalidad nueva: la API y su referencia son las mismas.
+Las dependencias al día, con todos los avisos altos y críticos cerrados. La nube emulada ya no deja una imagen de Docker en cada compilación, y `make clean-images` borra lo que dejaron las compilaciones anteriores. Ninguna funcionalidad nueva: la API y su referencia son las mismas.
 
 ### Seguridad y dependencias
 
@@ -25,9 +25,18 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. Ningu
 - Las funciones pasan a osls 4.10.0 y al AWS SDK para JavaScript 3.1184.0, y sus herramientas a @types/node 26.6.11.
 - El buzón local pasa a Mailpit v1.34.1, y el proxy de la nube emulada a nginx 1.31.10.
 
+### Imágenes de Docker
+
+- Cada `make cloud-up` después de un cambio en el backend dejaba en Docker la imagen anterior de las funciones. Una nueva compilación de las herramientas de la app de CDK o de las funciones dejaba la anterior sin etiqueta. Ahora el paso `functions` del despliegue borra las dos cuando todas las funciones ya corren la imagen nueva (`scripts/images.sh`). El registro de imágenes detrás del ECR del emulador guarda cada imagen subida, así que una reversión todavía puede tomar una anterior.
+- `make clean-images` lista las imágenes que dejaron las compilaciones anteriores, cada una con lo que libera, luego las borra y dice cuánto liberó. `LIST=1` solo las lista. Conserva las imágenes `:latest` y la imagen de las funciones que está desplegada, nunca hace prune y nunca fuerza: una imagen que usa un contenedor se queda, y el comando lo dice.
+- `make nuke` borra todas las imágenes construidas para este proyecto, como dice. Antes no alcanzaba las imágenes que nombra compose.yaml (la app de CDK, las herramientas de las funciones, las funciones y cfn-lint), la imagen de desarrollo del simulador ni las imágenes subidas al emulador.
+- Una prueba corre `scripts/images.sh` contra un sustituto de Docker: lo que cada comando borra y conserva, una imagen que usa un contenedor, y ningún prune ni force. La corren `make cdk-check` y `make test`.
+
 ### Documentación
 
 - El README y docs/es/infrastructure.md nombran osls 4.10.0, la versión que corren las funciones.
+- El README y docs/es/infrastructure.md nombran `make clean-images`. docs/es/infrastructure.md y docs/es/deployment.md dicen lo que borra cada `make cloud-up`, y docs/es/limitations.md dice que el registro de imágenes detrás del ECR del emulador guarda cada imagen subida hasta `make cloud-clean`.
+- El README cuenta las pruebas nuevas: 740 en total, 206 de ellas de la app de CDK y de las funciones.
 
 ## [1.1.1] - 2026-11-25
 

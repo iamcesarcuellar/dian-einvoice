@@ -6,7 +6,7 @@ All notable changes to dian-einvoice are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
-The dependencies brought up to date, with every high and critical advisory closed. No new features: the API and its reference are the same.
+The dependencies brought up to date, with every high and critical advisory closed. The emulated cloud no longer leaves a Docker image behind on every build, and `make clean-images` removes what earlier builds left. No new features: the API and its reference are the same.
 
 ### Security and dependencies
 
@@ -23,9 +23,18 @@ The dependencies brought up to date, with every high and critical advisory close
 - The functions take osls 4.10.0 and the AWS SDK for JavaScript 3.1184.0, and their tooling @types/node 26.6.11.
 - The local mailbox runs Mailpit v1.34.1, and the emulated cloud's proxy runs nginx 1.31.10.
 
+### Docker images
+
+- Each `make cloud-up` after a change to the backend left the previous functions image behind in Docker. A rebuild of the CDK app's or the functions' tooling left the previous one untagged. Now the deployment's `functions` step removes both once every function runs the new image (`scripts/images.sh`). The registry behind the emulator's ECR keeps every image pushed, so a rollback can still take an earlier one.
+- `make clean-images` lists the images that earlier builds left behind, each with the size it frees, then removes them and says how much it freed. `LIST=1` only lists them. It keeps the `:latest` images and the functions image deployed, never prunes and never forces: an image that a container uses stays, and the target says so.
+- `make nuke` removes every image built for this project, as it says. Before, it missed the images compose.yaml names (the CDK app, the functions' tooling, the functions and cfn-lint), the simulator's development image and the images pushed to the emulator.
+- A test runs `scripts/images.sh` against a stand-in for Docker: what each target removes and keeps, an image that a container uses, and no prune or force. `make cdk-check` and `make test` run it.
+
 ### Documentation
 
 - The README and docs/infrastructure.md name osls 4.10.0, the version the functions run.
+- The README and docs/infrastructure.md name `make clean-images`. docs/infrastructure.md and docs/deployment.md say what each `make cloud-up` removes, and docs/limitations.md says that the registry behind the emulator's ECR keeps every image pushed until `make cloud-clean`.
+- The README counts the new tests: 740 in all, 206 of them for the CDK app and the functions.
 
 ## [1.1.1] - 2026-11-25
 

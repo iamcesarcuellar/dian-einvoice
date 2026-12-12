@@ -48,7 +48,7 @@ export CLOUD_CHAOS_INVOICES
 # cache and sets BUILD empty, so compose uses them as they are.
 BUILD ?= --build
 
-TARGETS := up down logs ps seed demo stress chaos dian-check dian-toolbox dian-schematron delivery-check clean nuke sh-api sh-web screenshots payments-check api-check docs-examples openapi ui-check lint analyse fix test test-backend test-frontend test-simulator test-infra test-tools e2e checks security licenses docs-check docs-stamp cost cloud-up cloud-demo cloud-down cloud-clean cloud-check cloud-alarm-check cloud-follow cloud-alarms cloud-e2e cloud-artisan cdk-check migrations-check cloud-deploy cloud-drill cloud-dead-letters cloud-dead-letters-purge cloud-redrive cloud-errors cloud-functions cloud-rotate
+TARGETS := up down logs ps seed demo stress chaos dian-check dian-toolbox dian-schematron delivery-check clean clean-images nuke sh-api sh-web screenshots payments-check api-check docs-examples openapi ui-check lint analyse fix test test-backend test-frontend test-simulator test-infra test-tools e2e checks security licenses docs-check docs-stamp cost cloud-up cloud-demo cloud-down cloud-clean cloud-check cloud-alarm-check cloud-follow cloud-alarms cloud-e2e cloud-artisan cdk-check migrations-check cloud-deploy cloud-drill cloud-dead-letters cloud-dead-letters-purge cloud-redrive cloud-errors cloud-functions cloud-rotate
 
 .PHONY: env help $(TARGETS)
 
@@ -355,11 +355,12 @@ openapi: ## Local stack | Export the public API reference to openapi.json, and i
 # local to it with scripts/deploy.sh, the same script and steps a real account takes (docs/deployment.md): the stacks
 # before the functions (cdk bootstrap and cdk deploy), the image of the functions pushed to its ECR, the migrations with
 # the console function on the new image first (its own database and migrations identity first), the functions, their
-# triggers, the origin verifier and the notifier (osls deploy), the stack edge (the value of the secret of the edge as a
-# parameter, piped and never printed), the stack observability, the web app built for production and uploaded to the
-# bucket of the edge, the proxy in front of the edge on the ports of the web app and the API, and a smoke test through
-# the edge. The steps marked EMULATOR ONLY in the script are workarounds for the emulator. Nothing of the application
-# runs all the time. make up goes back to the local stack.
+# triggers, the origin verifier and the notifier (osls deploy, after which scripts/images.sh removes the images earlier
+# deployments left in Docker), the stack edge (the value of the secret of the edge as a parameter, piped and never
+# printed), the stack observability, the web app built for production and uploaded to the bucket of the edge, the proxy
+# in front of the edge on the ports of the web app and the API, and a smoke test through the edge. The steps marked
+# EMULATOR ONLY in the script are workarounds for the emulator. Nothing of the application runs all the time. make up
+# goes back to the local stack.
 cloud-up: ## Emulated cloud | Deploy the AWS architecture's local stage to the local emulator, behind the edge
 	$(if $(BUILD),$(CLOUD) build cdk functions)
 	$(COMPOSE) stop api worker relay web
@@ -516,11 +517,20 @@ clean: ## Clean up | Remove this project's containers and volumes: the local dat
 	$(CLOUD) down --volumes --remove-orphans
 	@sh scripts/cloud/containers.sh remove-volumes
 
-# Like clean, and also remove the images built for this project.
+# The images this project's earlier builds left behind (scripts/images.sh): every tag of its repositories except
+# :latest, the functions images the emulated cloud no longer runs, and the untagged images compose built for it. It
+# lists them first, each with the size it frees on its own, then removes them and says how much it freed; LIST=1 only
+# lists them. It keeps the :latest images and the functions image deployed. It never prunes and never forces: an image
+# a container uses stays, and it says so. Every make cloud-up already removes what the one before it left.
+clean-images: ## Clean up | Remove the images earlier builds left behind, keeping the :latest ones and the deployed functions image; LIST=1 only lists them
+	@sh scripts/images.sh $(if $(LIST),list,remove)
+
+# Like clean, and also remove the images built for this project, the :latest ones included (scripts/images.sh).
 nuke: ## Clean up | Like clean, and also remove the images built for this project
 	@sh scripts/cloud/containers.sh remove
 	$(CLOUD) down --volumes --remove-orphans --rmi local
 	@sh scripts/cloud/containers.sh remove-volumes
+	@sh scripts/images.sh remove-all
 
 # Open a shell in the api container.
 sh-api: ## Local stack | Open a shell in the api container

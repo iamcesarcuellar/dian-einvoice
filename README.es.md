@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<!-- Traducción de README.md con SHA-256 132a480f856ee4f2fc9fc66d1be8d12a1dfa779ed2898f4201ef4ecbeaacb92e. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de README.md con SHA-256 e7bb8f4f6a394b2e9f7ac2367646df2461c0225dbdde21bf3956857f389ba6c7. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Facturación electrónica para pequeñas y medianas empresas colombianas, con la API primero.
 
@@ -24,7 +24,7 @@ Una plataforma multiempresa para compañías y para el software que las atiende 
 - **La arquitectura de AWS como código, corriendo en un emulador.** Una app de CDK y un servicio serverless ponen la API en Lambda detrás de API Gateway y CloudFront, con SNS, SQS, S3, DynamoDB, KMS, Secrets Manager, SES y EventBridge Scheduler. `make cloud-check` prueba la etapa local de punta a punta, y la etapa de producción, con su VPC, Aurora MySQL y AWS WAF, se valida sin conexión ([infraestructura](docs/es/infrastructure.md), [estimación de costos](docs/es/cost.md)).
 - **Operada como un servicio.** Un id de correlación sigue a una factura desde su petición hasta sus webhooks, a través de registros en JSON, métricas, alarmas que nombran cada una su runbook y un notificador que publica en un chat. `make cloud-drill` tumba la DIAN y trae de vuelta cada factura una sola vez ([runbooks](docs/es/runbooks/README.md), [observabilidad](docs/es/observability.md)).
 - **En inglés y en español.** La aplicación web, los mensajes de la API y su referencia, el PDF y los correos salen en inglés o en español de Colombia: la interfaz sigue al navegador o a lo que elija cada usuario, cada petición su `Accept-Language`, y cada empresa elige el idioma de sus documentos. `make demo LOCALE=es` carga los datos de ejemplo en español ([LanguageTest](backend/tests/Integration/Security/LanguageTest.php), [la prueba en el navegador en español](e2e/tests/spanish.spec.ts)).
-- **Revisada de punta a punta.** 732 pruebas, PHPStan en el nivel 10 sin línea base, auditorías de cada dependencia y del historial de git, y una prueba en el navegador bajo la Content-Security-Policy del borde. cdk-nag y cfn-lint revisan las dos etapas ([calidad](#calidad)).
+- **Revisada de punta a punta.** 740 pruebas, PHPStan en el nivel 10 sin línea base, auditorías de cada dependencia y del historial de git, y una prueba en el navegador bajo la Content-Security-Policy del borde. cdk-nag y cfn-lint revisan las dos etapas ([calidad](#calidad)).
 
 ## Galería
 
@@ -70,7 +70,7 @@ Inicia sesión como `demo@example.com` con la contraseña `password`: el propiet
 
 La aplicación web abre en el idioma del navegador, inglés o español, y el menú de la cuenta lo cambia. `make demo LOCALE=es` carga los mismos datos de ejemplo con todos sus textos en español, y las dos empresas de la demo emiten sus documentos en español; sin `LOCALE`, la demo queda en inglés.
 
-`make down` detiene todo y conserva los datos, `make clean` también los borra, y `make help` lista todos los comandos.
+`make down` detiene todo y conserva los datos, y `make clean` también los borra. `make clean-images` borra las imágenes de Docker que dejaron las compilaciones anteriores. `make help` lista todos los comandos.
 
 Si algo no arranca, `make ps` muestra la salud de cada contenedor y `make logs` sigue sus registros. Un puerto ya ocupado en 127.0.0.1 detiene el servicio que lo publica: libera el puerto o detén el otro proyecto que lo tiene. `make seed` vuelve a cargar los datos de ejemplo desde cero en cualquier momento, y `make seed LOCALE=es` los vuelve a cargar en español.
 
@@ -233,8 +233,8 @@ Los resultados de las ejecuciones de este commit, en la máquina de la sección 
 
 | Qué | Comando | Resultado |
 | --- | --- | --- |
-| Backend: pruebas unitarias, y de integración contra MySQL, Redis y el simulador | `make test-backend` | 259 pruebas y 6.813 aserciones, en 66 s; el contenedor de las pruebas llegó a un pico de 417 MiB de sus 1.536 MiB |
-| Pruebas de la aplicación web, del simulador, de la infraestructura y de las herramientas | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 95 pruebas de la aplicación web, 121 del simulador, 198 de la app de CDK y de las funciones, cdk-nag incluido, y 59 de las herramientas: 16 del codificador de imágenes de las capturas, 29 de la revisión de las traducciones y 14 de la revisión de la referencia de la API en español |
+| Backend: pruebas unitarias, y de integración contra MySQL, Redis y el simulador | `make test-backend` | 259 pruebas y 6.813 aserciones, en 66 s; el contenedor de las pruebas llegó a un pico de 427 MiB de sus 1.536 MiB |
+| Pruebas de la aplicación web, del simulador, de la infraestructura y de las herramientas | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 95 pruebas de la aplicación web, 121 del simulador, 206 de la app de CDK y de las funciones, cdk-nag incluido, y 59 de las herramientas: 16 del codificador de imágenes de las capturas, 29 de la revisión de las traducciones y 14 de la revisión de la referencia de la API en español |
 | Formateadores, linters y la documentación | `make lint` | Laravel Pint sobre 608 archivos, ESLint y Prettier: limpios; en la documentación, en los dos idiomas, 640 enlaces relativos y 96 anclas resuelven, 16 imágenes respetan su límite de tamaño y Mermaid dibuja 20 diagramas; las 31 traducciones al español siguen a sus originales, con el mismo código, los mismos enlaces, las mismas cifras y la misma estructura; la referencia de la API en español describe el contrato en inglés, con sus 322 bloques traducidos o declarados iguales; y las dos estimaciones de costos coinciden con sus precios y supuestos |
 | Análisis estático | `make analyse` | PHPStan nivel 10 sin línea base, vue-tsc y tsc para el simulador, la app de CDK y las funciones: sin errores |
 | Dependencias, licencias y secretos | `make security` | Ningún aviso alto o crítico en las seis auditorías; 472 dependencias de producción, todas con licencia compatible con MIT; los 174 archivos de terceros en 8 grupos, como los lista NOTICE; gitleaks no encuentra secretos en el historial ni en los cambios |

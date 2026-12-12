@@ -144,7 +144,7 @@ This page lists what the project does not do, or does only in part, as it stands
   - the topic's encryption key
   - the buckets' server access logs
   - the storage classes and expirations of their lifecycle rules
-  - the ECR repository's lifecycle policy and scan on push
+  - the ECR repository's lifecycle policy and scan on push. So the registry behind it keeps every image pushed, and its volume grows with every new functions image until make cloud-clean removes it.
 - SES keeps every email at /_aws/ses and delivers none. make cloud-check reads that emulator endpoint, and make cloud-demo clears it. The sender address is verified at once, and DKIM, SPF and DMARC are not emulated.
 - One environment at a time: the local stack and the emulated cloud use the same ports. They share the MySQL server, each with a database of its own. The emulated cloud serves the production build of the web app from its edge instead of the development server, and every make cloud-up builds it again.
 - One DIAN simulator serves both, and keeps each one's records apart: taxpayers, processed documents, failure modes, the activity log and the webhook receiver. The local stack uses its root paths (`http://simulator:8602/...`). The emulated cloud uses the same paths under `/cloud` (`http://simulator:8602/cloud/...`).

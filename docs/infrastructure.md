@@ -40,6 +40,7 @@ The application reaches AWS only through its adapters, which configuration choos
 | --- | --- | --- |
 | Start | `make up`, `make demo` | `make cloud-up`, `make cloud-demo` |
 | Stop | `make down` | `make cloud-down`; `make cloud-clean` also removes its state |
+| Images | `make clean-images` removes the images earlier builds left behind, in both environments | each `make cloud-up` removes the functions images that earlier deployments left in Docker, and the untagged images that its earlier builds left. The registry behind the emulator's ECR keeps every image pushed, for a rollback, until `make cloud-clean` |
 | Check | `make test`, `make checks`, `make e2e` | `make cloud-check`, `make cloud-e2e`, `make cloud-alarm-check` (a real alarm evaluation, [observability.md](observability.md)), `make cloud-drill` (an incident drill, [runbooks](runbooks/README.md)) |
 | Deploy | `make up` | `make cloud-up`, through `scripts/deploy.sh`, the script for every stage ([deployment.md](deployment.md)); `make cloud-deploy STEP=<step>` runs one step |
 | Logs | Laravel's line format, in each container's output | one JSON object per line in the platform's log schema, in one log group per function; `make cloud-follow ID=<correlation-id>` prints a journey |

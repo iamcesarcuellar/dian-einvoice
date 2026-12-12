@@ -149,6 +149,13 @@ case "$step" in
   functions | rollback-image)
     image="${argument:?the image, by digest}"
     osls_deploy "--param=image=$image"
+
+    if [ "$stage" = local ]; then
+      # EMULATOR ONLY: every function runs this image now, so Docker lets go of the functions images earlier deployments
+      # left behind, and of the untagged images earlier builds of cdk, functions and lambda left (scripts/images.sh). The
+      # registry behind the emulator's ECR keeps every image pushed, for a rollback. A runner of the workflow starts empty.
+      sh scripts/images.sh after-deploy "$image" || echo "The images earlier deployments left behind stay: make clean-images lists them." >&2
+    fi
     ;;
 
   edge)
