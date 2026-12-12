@@ -6,7 +6,7 @@ All notable changes to dian-einvoice are recorded here. The format follows [Keep
 
 ## [Unreleased]
 
-The dependencies brought up to date, with every high and critical advisory closed. The emulated cloud no longer leaves a Docker image behind on every build, and `make clean-images` removes what earlier builds left. No new features: the API and its reference are the same.
+The dependencies brought up to date, with every high and critical advisory closed. The emulated cloud no longer leaves a Docker image behind on every build, and `make clean-images` removes what earlier builds left. `make cloud-check` waits for every webhook before it counts them. No new features: the API and its reference are the same.
 
 ### Security and dependencies
 
@@ -29,6 +29,11 @@ The dependencies brought up to date, with every high and critical advisory close
 - `make clean-images` lists the images that earlier builds left behind, each with the size it frees, then removes them and says how much it freed. `LIST=1` only lists them. It keeps the `:latest` images and the functions image deployed, never prunes and never forces: an image that a container uses stays, and the target says so.
 - `make nuke` removes every image built for this project, as it says. Before, it missed the images compose.yaml names (the CDK app, the functions' tooling, the functions and cfn-lint), the simulator's development image and the images pushed to the emulator.
 - A test runs `scripts/images.sh` against a stand-in for Docker: what each target removes and keeps, an image that a container uses, and no prune or force. `make cdk-check` and `make test` run it.
+
+### Checks
+
+- `make cloud-check` failed in CI on main: its final count found 122 webhook events for 123 source events. Its chaos step kills the functions mid-process. A webhooks function killed before its commit leaves its message hidden in the queue for the local stage's 60 s visibility timeout. The invoices finished sooner, and the count ran before the message came back. The missing webhook event was written a minute after the functions died, and its webhook went out on the first attempt. The check's wait now also waits until every event that owes a webhook has its webhook event, within its 300 s limit, as `make cloud-drill` already does.
+- The rotation step now checks that every webhook owed so far arrived, not only that the ones written succeeded. Before this fix, it found 4 of the 6 webhooks that each pair of invoices is owed, and passed: the wait had ended before the last two were written. A wait that stops before every webhook owed has arrived now fails this step.
 
 ### Documentation
 

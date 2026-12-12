@@ -2,13 +2,13 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 0cfafdd5a95b82911c6d71a49dacfd069ad4229af22777523aa4b2cf99144b6c. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 bf3a059e2c6169cbb8e4a9d2c0b4554c00bfcac43adac51fe5da127a17a69329. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
 ## [Sin publicar]
 
-Las dependencias al día, con todos los avisos altos y críticos cerrados. La nube emulada ya no deja una imagen de Docker en cada compilación, y `make clean-images` borra lo que dejaron las compilaciones anteriores. Ninguna funcionalidad nueva: la API y su referencia son las mismas.
+Las dependencias al día, con todos los avisos altos y críticos cerrados. La nube emulada ya no deja una imagen de Docker en cada compilación, y `make clean-images` borra lo que dejaron las compilaciones anteriores. `make cloud-check` espera cada webhook antes de contarlos. Ninguna funcionalidad nueva: la API y su referencia son las mismas.
 
 ### Seguridad y dependencias
 
@@ -31,6 +31,11 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La nu
 - `make clean-images` lista las imágenes que dejaron las compilaciones anteriores, cada una con lo que libera, luego las borra y dice cuánto liberó. `LIST=1` solo las lista. Conserva las imágenes `:latest` y la imagen de las funciones que está desplegada, nunca hace prune y nunca fuerza: una imagen que usa un contenedor se queda, y el comando lo dice.
 - `make nuke` borra todas las imágenes construidas para este proyecto, como dice. Antes no alcanzaba las imágenes que nombra compose.yaml (la app de CDK, las herramientas de las funciones, las funciones y cfn-lint), la imagen de desarrollo del simulador ni las imágenes subidas al emulador.
 - Una prueba corre `scripts/images.sh` contra un sustituto de Docker: lo que cada comando borra y conserva, una imagen que usa un contenedor, y ningún prune ni force. La corren `make cdk-check` y `make test`.
+
+### Revisiones
+
+- `make cloud-check` falló en el CI de main: su conteo final encontró 122 eventos de webhook para 123 eventos de origen. Su paso de caos mata las funciones a mitad de trabajo. Si una función de webhooks muere antes de su commit, su mensaje queda oculto en la cola durante el tiempo de visibilidad de la etapa local, 60 s. Las facturas terminaron antes, y el conteo corrió antes de que el mensaje volviera. El evento de webhook que faltaba se escribió un minuto después de que murieran las funciones, y su webhook salió en el primer intento. La espera de la revisión ahora también espera a que cada evento que debe un webhook tenga su evento de webhook, dentro de su límite de 300 s, como ya hace `make cloud-drill`.
+- El paso de la rotación ahora revisa que llegaron todos los webhooks debidos hasta ese momento, no solo que salieron bien los que ya estaban escritos. Antes de este arreglo encontraba 4 de los 6 webhooks que se le deben a cada par de facturas, y pasaba: la espera ya había terminado antes de que se escribieran los dos últimos. Una espera que termine antes de que lleguen todos los webhooks debidos ahora hace fallar este paso.
 
 ### Documentación
 

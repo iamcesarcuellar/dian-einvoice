@@ -127,8 +127,9 @@ final class CloudCheckCommand extends Command
     private const string POISON = 'cloud-check-poison-';
 
     /**
-     * Seconds finish waits for the queues to drain: a message a killed function held comes back after the
-     * visibility timeout of its queue (60 s), possibly once every invoice is done, and runs again as a no-op.
+     * Seconds finish waits for the queues to drain: a message a killed function held comes back after its
+     * queue's visibility timeout (60 s). When the function died after its commit, the message may come back
+     * once every invoice is done, and runs again as a no-op. When it died before, waitForChain waits for it.
      */
     private const int DRAIN_SECONDS = 90;
 
@@ -951,17 +952,24 @@ final class CloudCheckCommand extends Command
         $documents = Document::query()->whereKey($ids)->get();
         $done = $documents->filter(fn (Document $document): bool => $document->electronic_status?->value === 'accepted' && $document->delivery_status === DeliveryStatus::Delivered)->count();
         $hooks = WebhookDelivery::query()->get();
+        $arrived = $hooks->where('status', WebhookDeliveryStatus::Succeeded)->count();
+        // The subscription listens to every event: each invoice is owed one webhook per event it went through.
+        $owed = OutboxEvent::query()->where('company_id', $temporary->company->id)->whereIn('type', WebhookEventTypes::SOURCES)->count();
         $errors = array_values(array_filter($statuses, fn (int $status): bool => $status >= 400));
 
         $this->verify(
-            $errors === [] && count($ids) === 2 && $done === 2 && $hooks->every(fn (WebhookDelivery $delivery): bool => $delivery->status === WebhookDeliveryStatus::Succeeded),
-            sprintf('%s: %d requests through the edge returned %s; the 2 invoices issued through the API ended accepted and delivered (%d), and %d webhooks arrived.', $when, count($statuses), $errors === [] ? 'without an error' : 'errors '.implode(', ', $errors), $done, $hooks->where('status', WebhookDeliveryStatus::Succeeded)->count()),
+            $errors === [] && count($ids) === 2 && $done === 2 && $owed > 0 && $hooks->count() === $owed && $arrived === $owed,
+            sprintf('%s: %d requests through the edge returned %s; the 2 invoices issued through the API ended accepted and delivered (%d), and %d of the %d webhooks owed so far arrived.', $when, count($statuses), $errors === [] ? 'without an error' : 'errors '.implode(', ', $errors), $done, $arrived, $owed),
         );
     }
 
     /**
      * Waits until the given invoices (every issued one when null) are accepted or failed for good and
-     * delivered, no webhook is pending and no outbox event of the company is unpublished.
+     * delivered, every event in the company's outbox of a type webhooks come from has its webhook event (here
+     * each owes one: invoices only, and a subscription to every event), no webhook is pending and no outbox
+     * event of the company is unpublished. A webhook event is written after its source event is published: a
+     * webhooks function that dies before its commit leaves it to the message it held, which comes back after
+     * its queue's visibility timeout, when the invoices may be done already.
      *
      * @param  list<string>|null  $ids
      */
@@ -975,10 +983,12 @@ final class CloudCheckCommand extends Command
             $query = Document::query()->where('status', DocumentStatus::Issued);
             $documents = ($ids === null ? $query : $query->whereKey($ids))->get();
             $open = $documents->filter(fn (Document $document): bool => $document->electronic_status?->isFinal() !== true || $document->delivery_status === null || $document->delivery_status === DeliveryStatus::Pending)->count();
+            $sources = OutboxEvent::query()->where('company_id', $companyId)->whereIn('type', WebhookEventTypes::SOURCES)->pluck('id')->all();
+            $withoutWebhook = count($sources) - WebhookEvent::query()->whereIn('source_event_id', $sources)->count();
             $pendingHooks = WebhookDelivery::query()->where('status', WebhookDeliveryStatus::Pending)->count();
             $unpublished = OutboxEvent::query()->where('company_id', $companyId)->whereNull('published_at')->count();
 
-            if ($documents->isNotEmpty() && $open === 0 && $pendingHooks === 0 && $unpublished === 0) {
+            if ($documents->isNotEmpty() && $open === 0 && $withoutWebhook === 0 && $pendingHooks === 0 && $unpublished === 0) {
                 $this->line(sprintf('Done after %.1f s.', microtime(true) - $started));
 
                 return;
@@ -987,7 +997,7 @@ final class CloudCheckCommand extends Command
             usleep(500_000);
         } while (microtime(true) - $started < $timeout);
 
-        $this->line(sprintf('Still open after %d s: %d invoices, %d webhooks, %d unpublished events.', $timeout, $open, $pendingHooks, $unpublished));
+        $this->line(sprintf('Still open after %d s: %d invoices, %d events without their webhook event, %d webhooks, %d unpublished events.', $timeout, $open, $withoutWebhook, $pendingHooks, $unpublished));
     }
 
     /**
