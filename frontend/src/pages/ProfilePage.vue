@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useQueryClient } from '@tanstack/vue-query'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { authApi } from '@/api/auth'
 import FormError from '@/components/FormError.vue'
@@ -24,20 +24,25 @@ const NO_PASSWORD = { current_password: '', password: '', password_confirmation:
 const name = ref(user.value?.name ?? '')
 const password = reactive({ ...NO_PASSWORD })
 
-const { isDirty, reset } = useUnsavedChanges(() => ({ name: name.value, ...password }))
+// The profile is the user's, whatever the company: switching companies keeps the page as it is.
+const { reset, follow } = useUnsavedChanges(() => ({ name: name.value, ...password }), true, { company: false })
 
 /** The page as saved: the stored name, and no password typed. Each form's save leaves what the other holds as a change. */
 function stored(storedName: string) {
   return { name: storedName, ...NO_PASSWORD }
 }
 
-watch(
+/**
+ * The name as the page last took it, from the server or from its own save. A name loaded again
+ * while the page holds unsent text waits, so the password's save leaves this one as saved.
+ */
+let savedName = ''
+
+follow(
   () => user.value?.name,
   (value) => {
-    if (value !== undefined && !isDirty.value) {
-      name.value = value
-      reset()
-    }
+    name.value = value
+    savedName = value
   },
 )
 
@@ -47,6 +52,7 @@ const profile = useFormMutation({
   onSuccess: (me) => {
     queryClient.setQueryData(queryKeys.me, me)
     name.value = me.name
+    savedName = me.name
     reset(stored(me.name))
   },
 })
@@ -56,7 +62,7 @@ const passwordChange = useFormMutation({
   success: t('profile.password.changed'),
   onSuccess: () => {
     Object.assign(password, NO_PASSWORD)
-    reset(stored(user.value?.name ?? ''))
+    reset(stored(savedName))
   },
 })
 

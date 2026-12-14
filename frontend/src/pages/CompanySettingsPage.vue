@@ -54,17 +54,11 @@ const { submit, isPending, error, errors, reset } = useFormMutation({
   },
 })
 
-// The form shows the stored values, including the check digit computed by the API.
-watch(
-  company,
-  (value) => {
-    if (value) {
-      form.value = companyFormFrom(value)
-      unsaved.reset()
-    }
-  },
-  { immediate: true },
-)
+// The form shows the stored values, including the check digit computed by the API. The company as
+// the form shows it gives the municipality the form sends.
+const shown = unsaved.follow(company, (value) => {
+  form.value = companyFormFrom(value)
+})
 
 watch(companyId, () => {
   reset()
@@ -100,7 +94,7 @@ watch(companyId, () => {
           v-model="form"
           section="contact"
           id-prefix="settings"
-          :municipality="company.municipality ?? null"
+          :municipality="shown?.municipality ?? null"
           :errors="errors"
           :disabled="!canEdit || isPending"
         />

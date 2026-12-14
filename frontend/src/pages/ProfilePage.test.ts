@@ -12,13 +12,17 @@ import { i18n } from '@/i18n'
 import { queryClient, queryKeys } from '@/lib/query'
 import ProfilePage from '@/pages/ProfilePage.vue'
 
-// The API of the page, faked: the signed-in user, and the two saves, which answer at once unless a test holds them back.
+// The API of the page, faked: the signed-in user as the API has them now, and the two saves, which answer at once unless
+// a test holds them back.
 const fake = vi.hoisted(() => {
   const me = { id: 'user-demo', name: 'Demo User', email: 'demo@example.com', companies: [] } as unknown as Me
+  const stored = { me }
   let late = Promise.resolve()
 
   return {
     me,
+    /** The signed-in user as the API has them now. */
+    stored,
     /** Holds back the next save until the returned function is called. */
     hold(): () => void {
       let release!: () => void
@@ -30,6 +34,7 @@ const fake = vi.hoisted(() => {
     },
     reset(): void {
       late = Promise.resolve()
+      stored.me = me
     },
     updateProfile: vi.fn((input: { name: string }) => late.then(() => ({ ...me, name: input.name }))),
     changePassword: vi.fn(() => late),
@@ -37,7 +42,7 @@ const fake = vi.hoisted(() => {
 })
 
 vi.mock('@/api/auth', () => ({
-  authApi: { me: () => Promise.resolve(fake.me), updateProfile: fake.updateProfile, changePassword: fake.changePassword },
+  authApi: { me: () => Promise.resolve(fake.stored.me), updateProfile: fake.updateProfile, changePassword: fake.changePassword },
 }))
 
 enableAutoUnmount(afterEach)
@@ -135,5 +140,49 @@ describe('ProfilePage unsaved changes', () => {
     expect(fake.changePassword).toHaveBeenCalledTimes(1)
     expect(wrapper.get<HTMLInputElement>('#profile-new-password').element.value).toBe('')
     expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(true)
+  })
+})
+
+// The page loads the signed-in user again, as after the network comes back, and the name changed elsewhere meanwhile. A
+// new name never replaces one being written: it waits, and fills the field once the page holds nothing unsent.
+describe('ProfilePage when the user loads again', () => {
+  it('keeps the name being written when the user comes back with another name, and takes it once nothing written is unsent', async () => {
+    const { wrapper, router } = await openProfile()
+
+    await wrapper.get('#profile-name').setValue('Demo Owner')
+    fake.stored.me = { ...fake.me, name: 'Demo Administrator' }
+    await queryClient.invalidateQueries({ queryKey: queryKeys.me })
+    await flushPromises()
+
+    expect(wrapper.get<HTMLInputElement>('#profile-name').element.value).toBe('Demo Owner')
+    expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(true)
+    useConfirmState().settle(false)
+    await flushPromises()
+
+    // Written back as it was, the name leaves nothing unsent: the field takes the name as it is now.
+    await wrapper.get('#profile-name').setValue('Demo User')
+    await flushPromises()
+
+    expect(wrapper.get<HTMLInputElement>('#profile-name').element.value).toBe('Demo Administrator')
+    expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(false)
+  })
+
+  it('takes a name changed elsewhere once the password being typed is changed', async () => {
+    const { wrapper, router } = await openProfile()
+
+    await wrapper.get('#profile-current-password').setValue('old one')
+    await wrapper.get('#profile-new-password').setValue('new one')
+    await wrapper.get('#profile-confirm-password').setValue('new one')
+    fake.stored.me = { ...fake.me, name: 'Demo Administrator' }
+    await queryClient.invalidateQueries({ queryKey: queryKeys.me })
+    await flushPromises()
+
+    expect(wrapper.get<HTMLInputElement>('#profile-name').element.value, 'the name, while the password is unsent').toBe('Demo User')
+
+    await submit(wrapper, 'profile-new-password')
+
+    expect(fake.changePassword).toHaveBeenCalledTimes(1)
+    expect(wrapper.get<HTMLInputElement>('#profile-name').element.value).toBe('Demo Administrator')
+    expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(false)
   })
 })

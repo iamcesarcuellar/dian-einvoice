@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useSession } from '@/composables/useSession'
+import { confirmLeave } from '@/composables/useUnsavedChanges'
 import { formatNit } from '@/lib/utils'
 import { useSessionStore } from '@/stores/session'
 
@@ -21,6 +22,20 @@ const session = useSessionStore()
 const { companies, currentCompany } = useSession()
 
 const newCompanyOpen = ref(false)
+
+/** Switches to another company, once a form with unsent text asked first. */
+async function switchTo(id: string): Promise<void> {
+  if (id === session.currentCompanyId) {
+    return
+  }
+
+  const leave = await confirmLeave('company')
+
+  if (leave) {
+    leave()
+    session.selectCompany(id)
+  }
+}
 </script>
 
 <template>
@@ -42,7 +57,7 @@ const newCompanyOpen = ref(false)
 
     <DropdownMenuContent align="start" class="w-72">
       <DropdownMenuLabel>{{ t('companies.switcher.label') }}</DropdownMenuLabel>
-      <DropdownMenuItem v-for="company in companies" :key="company.id" class="gap-3" @select="session.selectCompany(company.id)">
+      <DropdownMenuItem v-for="company in companies" :key="company.id" class="gap-3" @select="switchTo(company.id)">
         <span class="grid min-w-0 flex-1 leading-tight">
           <span class="truncate">{{ company.name }}</span>
           <span v-if="company.role" class="truncate text-xs text-muted-foreground">{{ t(`companies.roles.${company.role}`) }}</span>

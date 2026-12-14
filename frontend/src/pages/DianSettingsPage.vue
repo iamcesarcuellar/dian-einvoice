@@ -85,14 +85,9 @@ const { submit, isPending, error, errors, reset } = useFormMutation({
   },
 })
 
-watch(
-  settings,
-  (value) => {
-    form.value = formFrom(value)
-    unsaved.reset()
-  },
-  { immediate: true },
-)
+unsaved.follow(settings, (value) => {
+  form.value = formFrom(value)
+})
 
 watch(
   () => session.currentCompanyId,

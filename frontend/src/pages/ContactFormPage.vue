@@ -46,16 +46,10 @@ const { data: contact } = useQuery({
 const form = ref(emptyContactForm())
 const unsaved = useUnsavedChanges(form)
 
-watch(
-  contact,
-  (value) => {
-    if (value) {
-      form.value = contactFormFrom(value)
-      unsaved.reset()
-    }
-  },
-  { immediate: true },
-)
+// The contact as the form shows it: its municipality is the one the form sends.
+const shown = unsaved.follow(contact, (value) => {
+  form.value = contactFormFrom(value)
+})
 
 // Another company has other contacts: go back to the list.
 watch(
@@ -228,7 +222,7 @@ const locked = computed(() => readOnly.value || isPending.value)
           <MunicipalityPicker
             v-if="isColombia"
             v-model="form.municipality_code"
-            :initial="contact?.municipality ?? null"
+            :initial="shown?.municipality ?? null"
             :error="errors.municipality_code?.[0]"
             id-prefix="contact"
             :disabled="locked"

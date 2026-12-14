@@ -111,6 +111,8 @@ watch(
     </Alert>
     <template v-else-if="isNote && kind !== 'invoice'">
       <NoteInvoicePicker v-if="sourceInvoiceId === null" :kind="kind" />
+      <!-- Once open, the editor stays: a second read of the draft that fails does not replace it, or what was written in it. -->
+      <InvoiceEditor v-else-if="prefill.data.value" :key="prefillKey" :invoice="null" :kind="kind" :prefill="prefill.data.value" />
       <PageSkeleton v-else-if="prefill.isPending.value" />
       <div v-else-if="prefill.isError.value" class="grid gap-4">
         <Alert variant="destructive">
@@ -123,7 +125,6 @@ watch(
           </Button>
         </div>
       </div>
-      <InvoiceEditor v-else-if="prefill.data.value" :key="prefillKey" :invoice="null" :kind="kind" :prefill="prefill.data.value" />
     </template>
     <InvoiceEditor v-else :invoice="null" />
   </template>

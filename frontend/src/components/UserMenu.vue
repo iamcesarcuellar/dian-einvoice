@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useSession } from '@/composables/useSession'
 import { useTheme } from '@/composables/useTheme'
+import { confirmLeave } from '@/composables/useUnsavedChanges'
 import { LANGUAGES, setLanguage } from '@/i18n'
 import { queryKeys } from '@/lib/query'
 import { useSessionStore } from '@/stores/session'
@@ -72,6 +73,16 @@ const { mutate: logout, isPending } = useMutation({
     await router.replace({ name: 'login' })
   },
 })
+
+/** Signing out leaves every form: one with unsent text asks first, and staying keeps the session. */
+async function signOut(): Promise<void> {
+  const leave = await confirmLeave('all')
+
+  if (leave) {
+    leave()
+    logout()
+  }
+}
 </script>
 
 <template>
@@ -115,7 +126,7 @@ const { mutate: logout, isPending } = useMutation({
         <InfoIcon />
         {{ t('user.about') }}
       </DropdownMenuItem>
-      <DropdownMenuItem :disabled="isPending" @select="logout()">
+      <DropdownMenuItem :disabled="isPending" @select="signOut()">
         <LogOutIcon />
         {{ t('user.logout') }}
       </DropdownMenuItem>

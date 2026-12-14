@@ -32,6 +32,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useSession } from '@/composables/useSession'
 import { useTheme } from '@/composables/useTheme'
+import { confirmLeave } from '@/composables/useUnsavedChanges'
 import { DOCUMENT_ROUTES } from '@/lib/documents'
 import { formatDate, formatInteger, formatMoney } from '@/lib/format'
 import { notify } from '@/lib/notify'
@@ -104,8 +105,16 @@ function go(to: RouteLocationRaw): () => void {
   }
 }
 
-function switchCompany(id: string, name: string): void {
+// The switch opens the dashboard, so it leaves every form: one with unsent text asks first.
+async function switchCompany(id: string, name: string): Promise<void> {
   open.value = false
+  const leave = await confirmLeave('all')
+
+  if (!leave) {
+    return
+  }
+
+  leave()
   session.selectCompany(id)
   notify.success(t('palette.switched', { name }))
   void router.push({ name: 'dashboard' })
@@ -136,7 +145,7 @@ const companyActions = computed<PaletteAction[]>(() =>
       id: `company-${company.id}`,
       label: t('palette.switchTo', { name: company.name }),
       icon: Building2Icon,
-      run: () => switchCompany(company.id, company.name),
+      run: () => void switchCompany(company.id, company.name),
     })),
 )
 
