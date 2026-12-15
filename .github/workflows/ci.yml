@@ -55,11 +55,12 @@ jobs:
         run: make test-backend
 
   # The backend tests' line coverage, with PCOV in the image of api-coverage, which no other job runs (docs/coverage.md).
-  # It fails when a file of backend/app falls in no row, when the thresholds file breaks its rule, when a module of the
-  # core measures below its threshold, or when a figure published in docs/coverage.md or the README is more than half a
-  # point from the measured one. It writes the measured table in the job's summary, and keeps the HTML report as an
-  # artifact, pass or fail, whenever the job wrote one. With PCOV the tests take about half again as long as in
-  # the backend job (98 s against 65 s on the quick start's machine).
+  # It fails when a file of backend/app falls in no row; when the rows file, e2e/docs/coverage-rows.json, leaves a row of
+  # its own without files, names a file that backend/app does not hold, names a file twice or names another row; when
+  # the thresholds file breaks its rule; when a module of the core measures below its threshold; or when a figure
+  # published in docs/coverage.md or the README is more than half a point from the measured one. It writes the measured
+  # table in the job's summary, and keeps the HTML report as an artifact, pass or fail, whenever the job wrote one. With
+  # PCOV the tests take longer than in the backend job.
   coverage:
     name: Coverage
     runs-on: ubuntu-24.04

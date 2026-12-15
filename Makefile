@@ -292,12 +292,15 @@ test-backend: ## Quality | Run the backend's unit and integration tests, against
 # Redis and simulator, in api-coverage, the image of api with PCOV (target coverage of backend/Dockerfile), which make
 # test-backend and the local stack do not run. PHPUnit writes its HTML report to backend/coverage/html and its JSON Lines
 # report to backend/coverage/jsonl, which git ignores, and the container's memory peak is printed as make test-backend
-# prints it. Then e2e/docs/coverage.mjs sums the lines by module, writes the table to docs/coverage.md and the core's
-# figure to the README, in both languages, between their marks, and make docs-stamp's script seals again every Spanish
-# translation that follows its original, as make docs-stamp does. It fails when a file of backend/app falls in no row,
-# when e2e/docs/coverage-thresholds.json breaks its rule, and when a module of the core measures below its threshold.
-# With CHECK=1 it writes nothing, as in CI, and it also fails when a published figure is more than half a point from
-# the measured one.
+# prints it. Then e2e/docs/coverage.mjs sums the lines by row: one row for each module, one for the common code, and two
+# rows of their own, the check commands and the demo data, whose files e2e/docs/coverage-rows.json names one by one. It
+# writes the table to docs/coverage.md and the core's figure to the README, in both languages, between their marks, and
+# make docs-stamp's script seals again every Spanish translation that follows its original, as make docs-stamp does. It
+# fails when a file of backend/app falls in no row; when e2e/docs/coverage-rows.json leaves a row of its own without
+# files, names a file that backend/app does not hold, names a file twice or names another row; when
+# e2e/docs/coverage-thresholds.json breaks its rule; and when a module of the core measures below its threshold. With
+# CHECK=1 it writes nothing, as in CI, and it also fails when a published figure is more than half a point from the
+# measured one.
 coverage: ## Quality | Measure the backend tests' line coverage with PCOV, write it to docs/coverage.md and the README, and check the core's thresholds; with CHECK=1, write nothing and compare the published figures instead
 	$(COMPOSE) up -d $(BUILD) --wait db redis simulator
 	$(COMPOSE) exec -T db sh -c 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -uroot' < backend/tests/database.sql
