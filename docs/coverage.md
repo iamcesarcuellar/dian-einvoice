@@ -17,21 +17,21 @@ Which lines of the backend's code its tests run, module by module. `make coverag
 
 | Module | Covered lines | Lines | Coverage | Threshold |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 1,693 | 2,051 | 82.5 % | 80 % |
+| Billing | 1,967 | 2,051 | 95.9 % | 95 % |
 | Catalog | 487 | 546 | 89.2 % | — |
-| Delivery | 1,391 | 1,573 | 88.4 % | 85 % |
+| Delivery | 1,417 | 1,573 | 90.1 % | 90 % |
 | Developers | 1,069 | 1,246 | 85.8 % | — |
-| Dian | 1,953 | 2,174 | 89.8 % | 85 % |
-| Identity | 1,048 | 1,119 | 93.7 % | — |
-| Payments | 389 | 456 | 85.3 % | 85 % |
+| Dian | 2,035 | 2,174 | 93.6 % | 90 % |
+| Identity | 1,051 | 1,119 | 93.9 % | — |
+| Payments | 441 | 456 | 96.7 % | 95 % |
 | Reference | 78 | 194 | 40.2 % | — |
 | Workspace | 316 | 472 | 66.9 % | — |
-| Common code: Http, Providers, Rules, Support | 1,517 | 1,898 | 79.9 % | — |
+| Common code: Http, Providers, Rules, Support | 1,529 | 1,898 | 80.6 % | — |
 | Check commands | 21 | 1,836 | 1.1 % | — |
 | Demo data | 116 | 404 | 28.7 % | — |
-| Total | 10,078 | 13,969 | 72.1 % | — |
+| Total | 10,527 | 13,969 | 75.4 % | — |
 
-The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 5,426 of 6,254 lines, 86.8 %.
+The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 5,860 of 6,254 lines, 93.7 %.
 
 <!-- make coverage writes up to here -->
 
@@ -41,7 +41,7 @@ The core is the four modules a document goes through. Billing numbers it and cal
 
 Two rows hold code that runs outside the backend's tests. `e2e/docs/coverage-rows.json` names their files one by one, and each of those files counts in its row of its own, not in its module's row or the common code's. `make coverage` fails when that file names a file that `backend/app` does not hold, names a file twice or names another row, and when it leaves either row without files.
 
-**Check commands** holds the nine commands that make runs as checks against the running stack or the emulated cloud. PHPUnit runs only the guard of seven of them, which refuses to run in production (`backend/tests/Integration/Security/ErrorsAndHeadersTest.php`).
+**Check commands** holds the nine commands that make runs as checks against the running stack or the emulated cloud. PHPUnit runs only the guard that keeps seven of them from running in production (`backend/tests/Integration/Security/ErrorsAndHeadersTest.php`).
 
 | Command | File in `backend/app` | Make targets | CI job |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ Two rows hold code that runs outside the backend's tests. `e2e/docs/coverage-row
 | `cloud:check` | `Support/Cloud/CloudCheckCommand.php` | `make cloud-check`, `make cloud-e2e`, `make cloud-rotate SECRET=database-application` | Emulated cloud |
 | `cloud:drill` | `Support/Cloud/CloudDrillCommand.php` | `make cloud-drill` | none |
 
-`make chaos`, `make cloud-check` and `make cloud-drill` run their command through `scripts/chaos.sh`, `scripts/cloud-check.sh` and `scripts/cloud-drill.sh`. The targets of the emulated cloud run it in the console function. The commands the product and its operation use stay in their row. Among them are `chain:status` and `dian:probe`, which `make cloud-drill` runs as steps of a runbook, and `migrations:check`, which runs without the stack. So does the code a check command uses, such as `Support/Cloud/EmulatedCloud.php`.
+`make chaos`, `make cloud-check` and `make cloud-drill` run their command through `scripts/chaos.sh`, `scripts/cloud-check.sh` and `scripts/cloud-drill.sh`. The targets of the emulated cloud run it in the console function. The commands the product and its operation use stay in their row. Among them are `chain:status` and `dian:probe`, which `make cloud-drill` runs as steps of a runbook, `db:application-identity`, which `make cloud-check` runs after the migrations, as the migrate step of `scripts/deploy.sh` does, and `migrations:check`, which runs without the stack. So does the code a check command uses, such as `Support/Cloud/EmulatedCloud.php`.
 
 **Demo data** holds the demo seeders of Billing, Catalog, Developers, Dian and Identity, and the demo texts of four of them, in English and in Spanish: `Lang/en/demo.php` and `Lang/es/demo.php` of Billing, Catalog, Developers and Identity. `make demo`, `make seed`, `make cloud-demo` and `make screenshots` load them. In CI, the End-to-end test and checks job runs `make demo`, and the Emulated cloud job runs `make cloud-demo`. No backend test runs a demo seeder. The texts count as run because the translations' test (`backend/tests/Unit/Support/TranslationFilesTest.php`) loads every translation file of the modules.
 
@@ -63,7 +63,7 @@ Two rows hold code that runs outside the backend's tests. `e2e/docs/coverage-row
 
 The core's thresholds are in `e2e/docs/coverage-thresholds.json`, with their rule at the top. Only the four modules of the core take one. A threshold is what its module measured when it was set, rounded down to a multiple of 5, and never below 80 %. It is raised by hand, and never lowered to make a run pass. `make coverage` fails when a module of the core measures below its threshold, and when the file breaks its rule.
 
-Each module of the core has a threshold: Billing 80 %, from the 82.5 % it measured when its threshold was set; Dian 85 %, from 89.8 %; Delivery 85 %, from 88.4 %; and Payments 85 %, from 85.3 %. `make coverage` measured all four with the check commands and the demo data in their rows of their own.
+Each module of the core has a threshold: Billing 95 %, from the 95.9 % it measured when its threshold was last raised; Dian 90 %, from 93.6 %; Delivery 90 %, from 90.1 %; and Payments 95 %, from 96.7 %. They were first set at 80 % for Billing and 85 % for the other three, from what the four measured once the check commands and the demo data had rows of their own: 82.5 %, 89.8 %, 88.4 % and 85.3 %. They rose with tests of the parts of the core's API that no test ran until then.
 
 ## What is not measured
 
@@ -85,4 +85,4 @@ make coverage CHECK=1   # measure and compare with what is published, without wr
 
 With `CHECK=1` it writes nothing, and it also fails when a published figure is more than half a point from the measured one. Continuous integration runs it in its Coverage job, which writes the table in the job's summary and keeps the HTML report as an artifact for 3 days.
 
-The figures carry one decimal: three runs of `make coverage` counted the same covered lines in every row.
+The figures carry one decimal: the two runs of `make coverage` that measured them counted the same covered lines in every row.

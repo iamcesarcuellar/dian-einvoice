@@ -6,11 +6,15 @@ use App\Modules\Billing\Enums\BalanceStatus;
 use App\Modules\Billing\Enums\DocumentStatus;
 use App\Modules\Billing\Enums\DocumentType;
 use App\Modules\Billing\Enums\ElectronicStatus;
+use App\Modules\Billing\Enums\NumberingType;
 use App\Modules\Billing\Models\Document;
+use App\Modules\Billing\Models\NumberTemplate;
 use App\Modules\Billing\Services\InvoiceBalance;
 use App\Modules\Billing\Services\IssueDocument;
 use App\Modules\Billing\Services\NotePrefill;
 use App\Modules\Billing\Tools\TemporaryCompany;
+use App\Modules\Reference\Enums\WithholdingType;
+use Brick\Math\BigDecimal;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Tests\IntegrationTestCase;
@@ -86,6 +90,88 @@ final class NotesTest extends IntegrationTestCase
         $this->assertSame('130900.00', (string) $invoice->receivable_amount);
     }
 
+    public function test_an_unsaved_note_starts_from_what_its_invoice_has_left_and_nothing_is_saved(): void
+    {
+        $company = $this->company();
+        $iva = $company->iva();
+        $hour = ['description' => 'Synthetic consulting hour', 'quantity' => '1', 'unit_price' => '100000', 'tax_id' => $iva];
+        // Four hours with IVA and 50,000 of expenses with no tax: 526,000, with a ReteFuente of 4 %.
+        $invoice = $this->acceptedInvoice($company, [
+            [...$hour, 'quantity' => '4'],
+            ['description' => 'Synthetic travel expenses in Medellín', 'quantity' => '1', 'unit_price' => '50000', 'tax_id' => null],
+        ], ['withholding_ids' => [$this->withholding($company, WithholdingType::ReteFuente, '4')]]);
+
+        // One credit note took an hour and was accepted, another took one more and waits for the
+        // simulator, and an accepted debit note added an extra hour.
+        $this->runChain($this->issue($company, $this->draftNoteWithLines($company, DocumentType::CreditNote, $invoice, [$hour])));
+        $this->issue($company, $this->draftNoteWithLines($company, DocumentType::CreditNote, $invoice, [$hour]));
+        $this->runChain($this->issue($company, $this->draftNoteWithLines($company, DocumentType::DebitNote, $invoice, [['description' => 'Synthetic extra hour', 'quantity' => '1', 'unit_price' => '80000', 'tax_id' => $iva]])));
+        $documents = Document::query()->count();
+        $api = $this->signedIn($company->user, $company);
+        $balance = ['total' => '526000.00', 'credited' => '119000.00', 'debited' => '95200.00', 'balance' => '502200.00', 'pending_credits' => '119000.00', 'remaining_to_credit' => '383200.00', 'can_credit' => true];
+        $creditable = [['Synthetic consulting hour', '2'], ['Synthetic travel expenses in Medellín', '1'], ['Synthetic extra hour', '1']];
+
+        $credit = $api->getJson("/api/v1/credit-notes/prefill?invoice_id={$invoice->id}")
+            ->assertOk()
+            ->assertJsonPath('data.type', 'credit_note')
+            ->assertJsonPath('data.status', 'draft')
+            ->assertJsonPath('data.related_document.full_number', $invoice->full_number)
+            ->assertJsonPath('data.number_template_id', $this->defaultNumbering(NumberingType::CreditNote))
+            ->assertJsonPath('data.reason_code', null)
+            ->assertJsonPath('data.balance', $balance)
+            ->assertJsonPath('data.withholdings.0.dian_code', '06')
+            ->assertJsonPath('data.withholdings.0.base_amount', '450000.00')
+            ->assertJsonPath('data.withholdings.0.amount', '18000.00');
+        $this->assertSame($creditable, $this->lines($credit->json('data.lines')));
+
+        // A void takes the same lines, with its concept and a description of what it credits.
+        $void = $api->getJson("/api/v1/credit-notes/prefill?invoice_id={$invoice->id}&void=1")
+            ->assertOk()
+            ->assertJsonPath('data.reason_code', '2')
+            ->assertJsonPath('data.reason_text', "Void of invoice {$invoice->full_number} of {$invoice->issue_date?->toDateString()}: all that was left to credit, $ 383.200,00, is credited.")
+            ->assertJsonPath('data.balance', $balance);
+        $this->assertSame($creditable, $this->lines($void->json('data.lines')));
+
+        // A debit note starts from the invoice's lines as they are, and is never a void.
+        $debit = $api->getJson("/api/v1/debit-notes/prefill?invoice_id={$invoice->id}&void=1")
+            ->assertOk()
+            ->assertJsonPath('data.type', 'debit_note')
+            ->assertJsonPath('data.number_template_id', $this->defaultNumbering(NumberingType::DebitNote))
+            ->assertJsonPath('data.reason_code', null)
+            ->assertJsonPath('data.reason_text', null)
+            ->assertJsonPath('data.withholdings.0.amount', '18000.00');
+        $this->assertSame([['Synthetic consulting hour', '4'], ['Synthetic travel expenses in Medellín', '1']], $this->lines($debit->json('data.lines')));
+
+        $this->assertSame($documents, Document::query()->count());
+        $this->assertSame([['Synthetic consulting hour', '4'], ['Synthetic travel expenses in Medellín', '1']], $this->lines($invoice->lines()->get()->toArray()));
+    }
+
+    public function test_no_note_is_prefilled_for_an_invoice_the_simulator_has_not_accepted_and_no_credit_note_for_one_with_nothing_left_to_credit(): void
+    {
+        $company = $this->company();
+        $pending = $this->issue($company, $this->draftInvoice($company));
+        $credited = $this->acceptedInvoice($company);
+        $note = $this->acceptedNote($company, DocumentType::CreditNote, $credited, '100000');
+        $api = $this->signedIn($company->user, $company);
+
+        foreach (['credit-notes', 'debit-notes'] as $notes) {
+            $api->getJson("/api/v1/{$notes}/prefill?invoice_id={$pending->id}")
+                ->assertStatus(409)
+                ->assertJsonPath('detail', "Invoice {$pending->full_number} has not been accepted by the local simulator, so no note can correct it yet.");
+        }
+        $api->getJson("/api/v1/credit-notes/prefill?invoice_id={$credited->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('detail', "Nothing is left to credit on invoice {$credited->full_number}.");
+        // A debit note can still correct it.
+        $api->getJson("/api/v1/debit-notes/prefill?invoice_id={$credited->id}")
+            ->assertOk()
+            ->assertJsonPath('data.balance.remaining_to_credit', '0.00');
+
+        // Only an invoice is prefilled from, and only when one is named.
+        $api->getJson("/api/v1/credit-notes/prefill?invoice_id={$note->id}")->assertNotFound();
+        $api->getJson('/api/v1/credit-notes/prefill')->assertStatus(422)->assertJsonValidationErrors(['invoice_id']);
+    }
+
     private function acceptedNote(TemporaryCompany $company, DocumentType $type, Document $invoice, string $base, string $concept = '1'): Document
     {
         $note = $this->runChain($this->issue($company, $this->draftNote($company, $type, $invoice, $base, $concept)));
@@ -112,6 +198,27 @@ final class NotesTest extends IntegrationTestCase
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey($field, $exception->errors());
         }
+    }
+
+    private function defaultNumbering(NumberingType $type): string
+    {
+        return NumberTemplate::query()->where('document_type', $type)->where('is_default', true)->firstOrFail()->id;
+    }
+
+    /**
+     * Description and quantity of each line, the quantity without trailing zeros.
+     *
+     * @return list<array{string, string}>
+     */
+    private function lines(mixed $lines): array
+    {
+        $this->assertIsArray($lines);
+
+        return array_values(array_map(function (mixed $line): array {
+            $this->assertIsArray($line);
+
+            return [$this->text($line['description'] ?? null), (string) BigDecimal::of($this->text($line['quantity'] ?? null))->strippedOfTrailingZeros()];
+        }, $lines));
     }
 
     /**

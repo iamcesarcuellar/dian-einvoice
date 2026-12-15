@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · **Español**
 
-<!-- Traducción de docs/coverage.md con SHA-256 95435aaa883dee1e69b96c1aeb3f253cc15f6b08de07a72ae0063d0a11585fed. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/coverage.md con SHA-256 54ad864191c8efbabba3499d929ce2738c06edc9286915611828ff8b43e62f30. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo. `make coverage` la mide, escribe la tabla de abajo y la cifra del README, y revisa los umbrales del núcleo. Una línea cubierta es una línea que una prueba ejecutó, no una línea que una prueba revisó: una prueba puede ejecutar una línea sin hacer ninguna aserción sobre lo que hizo.
 
@@ -19,21 +19,21 @@ Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo. 
 
 | Módulo | Líneas cubiertas | Líneas | Cobertura | Umbral |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 1.693 | 2.051 | 82,5 % | 80 % |
+| Billing | 1.967 | 2.051 | 95,9 % | 95 % |
 | Catalog | 487 | 546 | 89,2 % | — |
-| Delivery | 1.391 | 1.573 | 88,4 % | 85 % |
+| Delivery | 1.417 | 1.573 | 90,1 % | 90 % |
 | Developers | 1.069 | 1.246 | 85,8 % | — |
-| Dian | 1.953 | 2.174 | 89,8 % | 85 % |
-| Identity | 1.048 | 1.119 | 93,7 % | — |
-| Payments | 389 | 456 | 85,3 % | 85 % |
+| Dian | 2.035 | 2.174 | 93,6 % | 90 % |
+| Identity | 1.051 | 1.119 | 93,9 % | — |
+| Payments | 441 | 456 | 96,7 % | 95 % |
 | Reference | 78 | 194 | 40,2 % | — |
 | Workspace | 316 | 472 | 66,9 % | — |
-| Código común: Http, Providers, Rules, Support | 1.517 | 1.898 | 79,9 % | — |
+| Código común: Http, Providers, Rules, Support | 1.529 | 1.898 | 80,6 % | — |
 | Comandos de revisión | 21 | 1.836 | 1,1 % | — |
 | Datos de ejemplo | 116 | 404 | 28,7 % | — |
-| Total | 10.078 | 13.969 | 72,1 % | — |
+| Total | 10.527 | 13.969 | 75,4 % | — |
 
-El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 5.426 de 6.254 líneas, 86,8 %.
+El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 5.860 de 6.254 líneas, 93,7 %.
 
 <!-- make coverage writes up to here -->
 
@@ -43,7 +43,7 @@ El núcleo son los cuatro módulos por los que pasa un documento. Billing lo num
 
 Dos filas llevan código que corre por fuera de las pruebas del backend. `e2e/docs/coverage-rows.json` nombra sus archivos uno por uno, y cada uno de esos archivos cuenta en su fila propia, no en la de su módulo ni en la del código común. `make coverage` falla cuando ese archivo nombra un archivo que `backend/app` no tiene, nombra un archivo dos veces o nombra otra fila, y cuando deja alguna de las dos filas sin archivos.
 
-**Comandos de revisión** lleva los nueve comandos que make corre como revisiones contra el stack en marcha o contra la nube emulada. PHPUnit solo corre la guarda de siete de ellos, que se niega a correr en producción (`backend/tests/Integration/Security/ErrorsAndHeadersTest.php`).
+**Comandos de revisión** lleva los nueve comandos que make corre como revisiones contra el stack en marcha o contra la nube emulada. PHPUnit solo corre la guarda que impide que siete de ellos corran en producción (`backend/tests/Integration/Security/ErrorsAndHeadersTest.php`).
 
 | Comando | Archivo en `backend/app` | Objetivos de make | Trabajo del CI |
 | --- | --- | --- | --- |
@@ -57,7 +57,7 @@ Dos filas llevan código que corre por fuera de las pruebas del backend. `e2e/do
 | `cloud:check` | `Support/Cloud/CloudCheckCommand.php` | `make cloud-check`, `make cloud-e2e`, `make cloud-rotate SECRET=database-application` | Emulated cloud |
 | `cloud:drill` | `Support/Cloud/CloudDrillCommand.php` | `make cloud-drill` | ninguno |
 
-`make chaos`, `make cloud-check` y `make cloud-drill` corren su comando a través de `scripts/chaos.sh`, `scripts/cloud-check.sh` y `scripts/cloud-drill.sh`. Los objetivos de la nube emulada lo corren en la función de consola. Los comandos que el producto y su operación usan se quedan en su fila. Entre ellos están `chain:status` y `dian:probe`, que `make cloud-drill` corre como pasos de un runbook, y `migrations:check`, que corre sin el stack. Lo mismo pasa con el código que usa un comando de revisión, como `Support/Cloud/EmulatedCloud.php`.
+`make chaos`, `make cloud-check` y `make cloud-drill` corren su comando a través de `scripts/chaos.sh`, `scripts/cloud-check.sh` y `scripts/cloud-drill.sh`. Los objetivos de la nube emulada lo corren en la función de consola. Los comandos que el producto y su operación usan se quedan en su fila. Entre ellos están `chain:status` y `dian:probe`, que `make cloud-drill` corre como pasos de un runbook, `db:application-identity`, que `make cloud-check` corre después de las migraciones, como lo hace el paso migrate de `scripts/deploy.sh`, y `migrations:check`, que corre sin el stack. Lo mismo pasa con el código que usa un comando de revisión, como `Support/Cloud/EmulatedCloud.php`.
 
 **Datos de ejemplo** lleva los seeders de la demo de Billing, Catalog, Developers, Dian e Identity, y los textos de la demo de cuatro de ellos, en inglés y en español: `Lang/en/demo.php` y `Lang/es/demo.php` de Billing, Catalog, Developers e Identity. `make demo`, `make seed`, `make cloud-demo` y `make screenshots` los cargan. En el CI, el trabajo End-to-end test and checks corre `make demo`, y el trabajo Emulated cloud corre `make cloud-demo`. Ninguna prueba del backend corre un seeder de la demo. Los textos cuentan como ejecutados porque la prueba de las traducciones (`backend/tests/Unit/Support/TranslationFilesTest.php`) carga cada archivo de traducciones de los módulos.
 
@@ -65,7 +65,7 @@ Dos filas llevan código que corre por fuera de las pruebas del backend. `e2e/do
 
 Los umbrales del núcleo están en `e2e/docs/coverage-thresholds.json`, con su regla arriba. Solo los cuatro módulos del núcleo llevan uno. Un umbral es lo que su módulo midió cuando se fijó, redondeado hacia abajo a un múltiplo de 5, y nunca menos de 80 %. Se sube a mano, y nunca se baja para que una ejecución pase. `make coverage` falla cuando un módulo del núcleo mide por debajo de su umbral, y cuando el archivo rompe su regla.
 
-Cada módulo del núcleo tiene un umbral: Billing, 80 %, que sale del 82,5 % que midió cuando se fijó; Dian, 85 %, del 89,8 %; Delivery, 85 %, del 88,4 %; y Payments, 85 %, del 85,3 %. `make coverage` midió los cuatro con los comandos de revisión y los datos de ejemplo en sus filas propias.
+Cada módulo del núcleo tiene un umbral: Billing, 95 %, que sale del 95,9 % que midió la última vez que se subió; Dian, 90 %, del 93,6 %; Delivery, 90 %, del 90,1 %; y Payments, 95 %, del 96,7 %. Se fijaron primero en 80 % para Billing y 85 % para los otros tres, con lo que midieron los cuatro cuando los comandos de revisión y los datos de ejemplo ya tenían filas propias: 82,5 %, 89,8 %, 88,4 % y 85,3 %. Subieron con pruebas de las partes de la API del núcleo que ninguna prueba recorría hasta entonces.
 
 ## Qué no se mide
 
@@ -87,4 +87,4 @@ make coverage CHECK=1   # mide y compara con lo publicado, sin escribir
 
 Con `CHECK=1` no escribe nada, y además falla cuando una cifra publicada se aleja más de medio punto de la medida. La integración continua la corre en su trabajo Coverage, que escribe la tabla en el resumen del trabajo y guarda el reporte HTML como artefacto por 3 días.
 
-Las cifras llevan un decimal: tres ejecuciones de `make coverage` contaron las mismas líneas cubiertas en cada fila.
+Las cifras llevan un decimal: las dos ejecuciones de `make coverage` que las midieron contaron las mismas líneas cubiertas en cada fila.

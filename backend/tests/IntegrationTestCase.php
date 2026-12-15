@@ -9,15 +9,19 @@ use App\Modules\Billing\Models\NumberTemplate;
 use App\Modules\Billing\Services\DocumentDrafts;
 use App\Modules\Billing\Services\IssueDocument;
 use App\Modules\Billing\Tools\TemporaryCompany;
+use App\Modules\Catalog\Models\Withholding;
 use App\Modules\Developers\Receiver\LocalWebhookReceiver;
+use App\Modules\Dian\Pipeline\ChainEvents;
 use App\Modules\Dian\Pipeline\InlineChain;
 use App\Modules\Dian\Simulator\DianSimulator;
 use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\Membership;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Tenancy\CurrentCompany;
+use App\Modules\Reference\Enums\WithholdingType;
 use App\Support\Outbox\OutboxEvent;
 use App\Support\Outbox\OutboxSubscribers;
+use Brick\Math\BigDecimal;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -159,6 +163,20 @@ abstract class IntegrationTestCase extends TestCase
      */
     protected function draftNote(TemporaryCompany $company, DocumentType $type, Document $invoice, string $base, string $concept = '1'): Document
     {
+        // The IVA is the company's own, read once the company is the current one.
+        $this->actingIn($company);
+
+        return $this->draftNoteWithLines($company, $type, $invoice, [['description' => 'Synthetic correction', 'quantity' => '1', 'unit_price' => $base, 'tax_id' => $company->iva()]], $concept);
+    }
+
+    /**
+     * A draft credit or debit note of an accepted invoice with the lines given. The company gets its
+     * note numberings the first time.
+     *
+     * @param  list<DraftLine>  $lines
+     */
+    protected function draftNoteWithLines(TemporaryCompany $company, DocumentType $type, Document $invoice, array $lines, string $concept = '1'): Document
+    {
         $this->actingIn($company);
 
         foreach ([NumberingType::CreditNote->value => 'NC', NumberingType::DebitNote->value => 'ND'] as $numbering => $prefix) {
@@ -172,8 +190,29 @@ abstract class IntegrationTestCase extends TestCase
             'related_document_id' => $invoice->id,
             'reason_code' => $concept,
             'reason_text' => 'Synthetic correction of the integration tests',
-            'lines' => [['description' => 'Synthetic correction', 'quantity' => '1', 'unit_price' => $base, 'tax_id' => $company->iva()]],
+            'lines' => $lines,
         ], $company->user);
+    }
+
+    /** The id of one of the withholdings every company starts with, by its type and rate: the company's own. */
+    protected function withholding(TemporaryCompany $company, WithholdingType $type, string $rate): string
+    {
+        $this->actingIn($company);
+        $withholding = Withholding::query()->where('dian_code', $type)->get()->first(fn (Withholding $withholding): bool => BigDecimal::of((string) $withholding->rate)->isEqualTo($rate));
+        $this->assertNotNull($withholding, "No {$type->name} withholding at {$rate} %.");
+
+        return $withholding->id;
+    }
+
+    /** The events that register the company again with the local DIAN simulator (dian.taxpayer_changed). */
+    protected function taxpayerChanges(TemporaryCompany $company): int
+    {
+        return OutboxEvent::query()
+            ->where('company_id', $company->company->id)
+            ->where('aggregate_type', 'company')
+            ->where('aggregate_id', $company->company->id)
+            ->where('type', ChainEvents::TAXPAYER_CHANGED)
+            ->count();
     }
 
     /** Issues the draft as the owner of the company. */
