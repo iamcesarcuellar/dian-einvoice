@@ -17,10 +17,10 @@ use Dedoc\Scramble\Support\RouteInfo;
 use Illuminate\Support\Str;
 
 /**
- * What the middleware of the public API adds to every operation, which Scramble cannot infer from
- * the controllers: the X-Company-Id and Idempotency-Key headers, the X-Correlation-Id a request may
- * send and every response carries, and the 401, 403, 409, 422 and 429 responses of authentication, key
- * levels, idempotency and the rate limit, all problem+json.
+ * What the middleware of the public API adds to its operations, each only where it applies, which
+ * Scramble cannot infer from the controllers: the X-Company-Id and Idempotency-Key headers, the
+ * X-Correlation-Id a request may send and every response carries, and the 401, 403, 409, 422 and 429
+ * responses of authentication, key levels, idempotency and the rate limit, all problem+json.
  */
 final class ApiConventionsExtension extends OperationExtension
 {

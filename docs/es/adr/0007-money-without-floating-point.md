@@ -2,7 +2,7 @@
 
 [English](../../adr/0007-money-without-floating-point.md) · **Español**
 
-<!-- Traducción de docs/adr/0007-money-without-floating-point.md con SHA-256 048b90f313fc9acfae83e654667afd695ca954551db379320bf7d9ccfdb99bec. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/adr/0007-money-without-floating-point.md con SHA-256 dab421c7cdd204b41aa881392aa8fb2219311776e3867a65dd51a572457ec4e0. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 - Estado: aceptada
 - Fecha: 2026-12-14
@@ -24,7 +24,7 @@ La opción 1. Los valores son columnas `decimal(18,2)`, y las cantidades y los p
 
 ## Consecuencias
 
-Lo que se gana: los totales siempre cuadran, y las reglas de la DIAN sobre ellos se cumplen con exactitud. El punto flotante se desvía, y los centavos enteros no alcanzan para precios de seis decimales. Lo que cuesta: cada cálculo pasa por una librería, no por los operadores del lenguaje. Un subtotal de impuesto puede diferir de su base por su tarifa en medio centavo por línea, y un documento tiene como máximo 200 líneas: dentro de la tolerancia de dos pesos del anexo.
+Lo que se gana: los totales siempre cuadran, y las reglas de la DIAN sobre ellos se cumplen con exactitud. El punto flotante se desvía, y los centavos enteros no alcanzan para precios de seis decimales. Lo que cuesta: los cálculos del backend pasan por una librería, no por los operadores del lenguaje, salvo el tablero, que suma en SQL. Un subtotal de impuesto puede diferir de su base por su tarifa en medio centavo por línea, y un documento tiene como máximo 200 líneas: dentro de la tolerancia de dos pesos del anexo.
 
 ## Confirmación
 

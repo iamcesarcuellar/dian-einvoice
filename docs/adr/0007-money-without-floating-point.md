@@ -22,7 +22,7 @@ Option 1. Amounts are `decimal(18,2)` columns, and quantities and unit prices `d
 
 ## Consequences
 
-The gain: the totals always add up, and the DIAN's rules on them hold exactly. Floating point drifts, and whole cents cannot hold six-decimal prices. The cost: every calculation goes through a library, not the language's operators. A tax subtotal may differ from its base times its rate by half a cent per line, and a document has at most 200 lines: inside the annex's tolerance of two pesos.
+The gain: the totals always add up, and the DIAN's rules on them hold exactly. Floating point drifts, and whole cents cannot hold six-decimal prices. The cost: the backend's calculations go through a library, not the language's operators, except for the dashboard, which sums in SQL. A tax subtotal may differ from its base times its rate by half a cent per line, and a document has at most 200 lines: inside the annex's tolerance of two pesos.
 
 ## Confirmation
 

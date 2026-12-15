@@ -2,7 +2,7 @@
 
 [English](../../adr/0001-modular-monolith.md) · **Español**
 
-<!-- Traducción de docs/adr/0001-modular-monolith.md con SHA-256 9ad17caa7e049595e16a450059208eea28371836ae514cec82d2a4a07d49f6b9. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/adr/0001-modular-monolith.md con SHA-256 aeefb24455e8273f8153cda07dcdbf3280deb9c05fa11bcb26561f2724c76432. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 - Estado: aceptada
 - Fecha: 2026-12-14
@@ -19,7 +19,7 @@ El backend cubre la facturación, la cadena de la DIAN, la entrega, los pagos, l
 
 ## Decisión
 
-La opción 1. Una aplicación de Laravel sobre una base de datos MySQL, con nueve módulos en [`app/Modules`](../../../backend/app/Modules). Las rutas de cada módulo van bajo `/api/v1` ([`routes/api.php`](../../../backend/routes/api.php)). Ocho módulos tienen tablas propias, y Workspace solo lee. Un cambio que cruza módulos es una sola transacción, como lo es una emisión en [`IssueDocument.php`](../../../backend/app/Modules/Billing/Services/IssueDocument.php). Payments registra los pagos contra las facturas de Billing solo a través de dos puertos que Billing implementa, [`InvoiceLedger.php`](../../../backend/app/Modules/Payments/Ports/InvoiceLedger.php) y [`ReceiptNumbering.php`](../../../backend/app/Modules/Payments/Ports/ReceiptNumbering.php), sin llave foránea entre sus tablas. [Módulos](../architecture.md#módulos) da el detalle.
+La opción 1. Una aplicación de Laravel sobre una base de datos MySQL, con nueve módulos en [`app/Modules`](../../../backend/app/Modules). Las rutas de cada módulo van bajo `/api/v1` ([`routes/api.php`](../../../backend/routes/api.php)). Ocho módulos tienen tablas propias, y Workspace solo lee. Un cambio que cruza módulos es una sola transacción, como lo es una emisión en [`IssueDocument.php`](../../../backend/app/Modules/Billing/Services/IssueDocument.php). Payments registra los pagos contra las facturas de Billing a través de dos puertos que Billing implementa, [`InvoiceLedger.php`](../../../backend/app/Modules/Payments/Ports/InvoiceLedger.php) y [`ReceiptNumbering.php`](../../../backend/app/Modules/Payments/Ports/ReceiptNumbering.php), sin llave foránea entre sus tablas. [Módulos](../architecture.md#módulos) da el detalle.
 
 ## Consecuencias
 

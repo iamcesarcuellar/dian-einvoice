@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 d85ccc77564f0d1a0d12f60dafdf3b85b29d821a5f2994679ac66002c3642f12. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 931ea1e1afd153dda18db4b285bcbe891ecbfff5baaea602f8672e24188efcd5. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -85,6 +85,9 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
   - Los comentarios de compose.yaml y de `tests/run.sh`: las pruebas de concurrencia bifurcan hasta 12 procesos, no 8.
   - El comentario de las pruebas de la calculadora ya no la llama el único lugar donde se hace la aritmética de un documento: calcula las líneas, los impuestos, las retenciones y los totales de un documento. El comentario del panel de totales ya no dice que la aplicación web no hace aritmética.
   - Los comentarios del módulo Payments, de su puerto del libro de facturas y del módulo Workspace, y el de `document_payments` en la migración de los documentos, ya no dicen que Payments va a pasar a un servicio propio. El comentario del módulo nombra sus usos de Billing por fuera de los puertos, y el del puerto ya no dice que Payments nunca lee las tablas de Billing.
+  - El registro 1 ya no dice que Payments registra los pagos contra las facturas de Billing solo a través de sus dos puertos. Payments también usa la zona horaria de `NumberTemplate` en la petición que registra un pago, y el código de Billing en el comando `payments:check`.
+  - Registro 7: los cálculos del backend pasan por una librería, salvo el tablero, que suma en SQL. El registro decía que cada cálculo pasa por una librería, y los editores de la aplicación web calculan en centavos enteros, con los operadores de BigInt.
+  - El comentario de `ApiConventionsExtension` dice que añade cada cabecera y cada respuesta a una operación solo donde aplica, no a todas las operaciones.
 - El README nombra los registros de decisión con los detalles de la arquitectura. Cuenta las pruebas nuevas: 781 en total, con 71 de las herramientas. Su fila de `make lint` nombra la revisión de los registros y da los nuevos conteos de enlaces, anclas y traducciones. Su fila de `make test-backend` da el tiempo y el pico de memoria de la última ejecución, 68 s y 487 MiB.
 - Los registros 8, 11, 12 y 14 nombran las pruebas nuevas en su sección Confirmación, y dicen lo que sigue sin prueba. El registro 12 ahora también dice que un cliente cuya dirección de correo no es válida no recibe ningún correo, igual que un cliente sin correo.
 - El README cuenta las pruebas nuevas del backend: 270 del backend, con 7.100 aserciones, y 791 en total. Su fila de `make test-backend` da el tiempo y el pico de memoria de la última ejecución, 64 s y 415 MiB, y su fila de `make lint` cuenta 960 enlaces relativos.

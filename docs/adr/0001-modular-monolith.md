@@ -17,7 +17,7 @@ The backend covers invoicing, the DIAN chain, delivery, payments, the public API
 
 ## Decision
 
-Option 1. One Laravel application on one MySQL database, with nine modules in [`app/Modules`](../../backend/app/Modules). Each module's routes go under `/api/v1` ([`routes/api.php`](../../backend/routes/api.php)). Eight modules own tables, and Workspace only reads. A change that crosses modules is one transaction, as an issue is in [`IssueDocument.php`](../../backend/app/Modules/Billing/Services/IssueDocument.php). Payments records payments against Billing's invoices only through two ports that Billing implements, [`InvoiceLedger.php`](../../backend/app/Modules/Payments/Ports/InvoiceLedger.php) and [`ReceiptNumbering.php`](../../backend/app/Modules/Payments/Ports/ReceiptNumbering.php), with no foreign key between their tables. [Modules](../architecture.md#modules) gives the detail.
+Option 1. One Laravel application on one MySQL database, with nine modules in [`app/Modules`](../../backend/app/Modules). Each module's routes go under `/api/v1` ([`routes/api.php`](../../backend/routes/api.php)). Eight modules own tables, and Workspace only reads. A change that crosses modules is one transaction, as an issue is in [`IssueDocument.php`](../../backend/app/Modules/Billing/Services/IssueDocument.php). Payments records payments against Billing's invoices through two ports that Billing implements, [`InvoiceLedger.php`](../../backend/app/Modules/Payments/Ports/InvoiceLedger.php) and [`ReceiptNumbering.php`](../../backend/app/Modules/Payments/Ports/ReceiptNumbering.php), with no foreign key between their tables. [Modules](../architecture.md#modules) gives the detail.
 
 ## Consequences
 
