@@ -17,9 +17,11 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Throwable;
 
 /**
- * Idempotency-Key on any POST, optional, per company. The first request reserves the key, runs and
- * keeps its answer (status and body) for 24 hours with a fingerprint of the request: method, path
- * and body (JSON compared by content, not by spacing or key order). Then:
+ * Idempotency-Key on any POST that names its company, optional, per company, except for the routes
+ * whose response carries a secret, which opt out of it (the Developers module's routes.php). The
+ * first request reserves the key, runs and keeps its answer (status and body) for 24 hours with a
+ * fingerprint of the request: method, path and body (JSON compared by content, not by spacing or key
+ * order). Then:
  *
  * - the same key with the same request gets the kept answer, with Idempotent-Replayed: true, and
  *   nothing runs again;

@@ -3,11 +3,10 @@
 namespace App\Modules\Payments\Ports;
 
 /**
- * What Payments needs from Billing, and all it may use: the open invoices of a customer, and an
- * invoice locked to apply an amount to it or to give one back. Billing implements it; the payments
- * module never reads the tables of Billing. Apply and release run inside the transaction of the
- * caller and keep the invoice locked until it ends, so the caller locks several invoices always in
- * the same order (by id). When payments move to a service of their own, this becomes its client.
+ * What Payments needs from Billing's invoices: the open invoices of a customer, and an invoice
+ * locked to apply an amount to it or to give one back. Billing implements it. Apply and release run
+ * inside the transaction of the caller and keep the invoice locked until it ends, so the caller
+ * locks several invoices always in the same order (by id).
  */
 interface InvoiceLedger
 {

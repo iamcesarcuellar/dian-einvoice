@@ -77,7 +77,7 @@ services:
     mem_limit: 2g
 
   # Optional (profile tools), only through make test-backend: PHPUnit over the mounted backend, in the image of api
-  # and with a memory budget of its own. The concurrency tests fork the test runner into up to 8 processes
+  # and with a memory budget of its own. The concurrency tests fork the test runner into up to 12 processes
   # (tests/Support/Parallel.php), and each child gets its own copy of every page it writes. Two full runs peaked at
   # 416 and 428 MiB (cgroup memory.peak): the runner hands back its free memory before it forks, and the tests that
   # build the API reference run in processes of their own. Before both, the peak was 524 to 568 MiB: more than the

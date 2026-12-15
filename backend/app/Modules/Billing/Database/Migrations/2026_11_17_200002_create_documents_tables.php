@@ -178,7 +178,7 @@ return new class extends Migration
 
         // The invoice side of the payments: each payment applied to an invoice, written by the payments
         // module through the invoice ledger, so Billing never reads the tables of Payments. payment_id
-        // has no foreign key on purpose: payments will move to a service of their own.
+        // has no foreign key on purpose: the tables of Billing and Payments share none.
         Schema::create('document_payments', function (Blueprint $table) {
             $table->ulid('id')->primary();
             $table->foreignUlid('company_id')->constrained()->cascadeOnDelete();

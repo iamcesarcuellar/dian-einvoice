@@ -27,7 +27,7 @@ Send a company API key in the `Authorization` header: `Authorization: Bearer dei
 
 ## Idempotency
 
-Any `POST` may carry an `Idempotency-Key` header (1 to 255 visible ASCII characters, such as a UUID). Keys are per company. Each one is kept 24 hours with the response and a fingerprint of the request (method, path and body).
+Any `POST` that names its company, through its API key or `X-Company-Id`, may carry an `Idempotency-Key` header (1 to 255 visible ASCII characters, such as a UUID). Keys are per company. Each one is kept 24 hours with the response and a fingerprint of the request (method, path and body).
 
 - The same key with the same request returns the first response, status and body, with `Idempotent-Replayed: true`, and runs nothing.
 - The same key with another request returns **422**; while the first request is still running, **409**.

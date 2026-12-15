@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { formatDeduction, formatMoney, formatPercent } from '@/lib/format'
 
-/** Totals of a document as the API calculated them; the web app does no arithmetic. */
+/** Totals of a document as the API calculated them, which the panel only formats. */
 withDefaults(
   defineProps<{
     totals: DocumentTotals | null

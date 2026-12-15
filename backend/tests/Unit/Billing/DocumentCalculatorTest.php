@@ -11,8 +11,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The only place where document arithmetic happens: every amount the API stores, the XML carries
- * and the DIAN rules FAU02, FAU04, FAU06 and FAU14 check comes from here.
+ * The calculator of a document's lines, taxes, withholdings and totals, which the API stores. The
+ * XML carries them and adds them up with BigDecimal too, and the DIAN rules FAU02, FAU04, FAU06 and
+ * FAU14 check them.
  */
 final class DocumentCalculatorTest extends TestCase
 {

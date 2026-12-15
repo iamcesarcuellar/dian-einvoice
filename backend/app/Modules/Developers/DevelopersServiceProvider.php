@@ -35,9 +35,10 @@ use Laravel\Sanctum\Sanctum;
 /**
  * Developers module: the same API the web app uses, opened to integrations. API keys per company
  * (guard api-key: Authorization: Bearer dei_...), a rate limit per key (in Redis locally, in DynamoDB
- * in the emulated cloud), Idempotency-Key on any POST, and webhooks signed per Standard Webhooks,
- * published from the outbox and delivered at least once with retries, from the webhooks channel. The
- * local webhook receiver, a development tool, lives in the simulator.
+ * in the emulated cloud), Idempotency-Key on any POST that names its company, except for those
+ * whose response carries a secret (routes.php), and webhooks signed per Standard Webhooks, published
+ * from the outbox and delivered at least once with retries, from the webhooks channel. The local
+ * webhook receiver, a development tool, lives in the simulator.
  */
 final class DevelopersServiceProvider extends ServiceProvider
 {
