@@ -8,11 +8,12 @@ use App\Modules\Developers\Models\WebhookAttempt;
 use App\Modules\Developers\Models\WebhookDelivery;
 use App\Modules\Developers\Models\WebhookSubscription;
 use App\Modules\Developers\Receiver\LocalWebhookReceiver;
+use App\Modules\Developers\Webhooks\WebhookRetryPolicy;
 use Tests\IntegrationTestCase;
 
 /**
  * Webhooks to the local receiver of the simulator, which verifies their Standard Webhooks
- * signature: delivery, retries, the switch-off after failures in a row, and sending again.
+ * signature: delivery, retries (after a 4xx too), the switch-off after failures in a row, and sending again.
  */
 final class WebhooksTest extends IntegrationTestCase
 {
@@ -29,6 +30,21 @@ final class WebhooksTest extends IntegrationTestCase
         $this->assertSame([500, 500, 200], WebhookAttempt::query()->where('delivery_id', $delivery)->orderBy('attempt')->pluck('status_code')->all());
         $received = $this->receiver()->status($company->company->id)['received'];
         $this->assertTrue($received[0]['verified'] ?? null, 'The receiver did not verify the signature of the webhook that got through.');
+    }
+
+    public function test_a_4xx_from_an_endpoint_is_retried_like_any_other_failure(): void
+    {
+        $company = $this->company();
+        // The simulator returns 404 for a path it does not serve.
+        $subscription = $this->subscribe($company, ['invoice.issued'], rtrim(config()->string('dian.simulator.url'), '/').'/synthetic-missing-endpoint');
+
+        $delivery = $this->text($this->signedIn($company->user, $company)->postJson("/api/v1/webhooks/{$subscription->id}/test")->assertSuccessful()->json('data.id'));
+        $this->drainOutbox($company);
+
+        $attempts = app(WebhookRetryPolicy::class)->maxAttempts();
+        $this->assertGreaterThan(1, $attempts);
+        $this->assertSame(WebhookDeliveryStatus::Failed, WebhookDelivery::query()->findOrFail($delivery)->status);
+        $this->assertSame(array_fill(0, $attempts, 404), WebhookAttempt::query()->where('delivery_id', $delivery)->orderBy('attempt')->pluck('status_code')->all());
     }
 
     public function test_failed_deliveries_in_a_row_switch_the_subscription_off_and_a_delivery_can_be_sent_again(): void
@@ -71,14 +87,14 @@ final class WebhooksTest extends IntegrationTestCase
     }
 
     /**
-     * A subscription of the company to its own local receiver, through the API.
+     * A subscription of the company to its own local receiver, or to $url, through the API.
      *
      * @param  list<string>  $events
      */
-    private function subscribe(TemporaryCompany $company, array $events): WebhookSubscription
+    private function subscribe(TemporaryCompany $company, array $events, ?string $url = null): WebhookSubscription
     {
         $id = $this->text($this->signedIn($company->user, $company)->postJson('/api/v1/webhooks', [
-            'url' => $this->receiver()->urlFor($company->company->id),
+            'url' => $url ?? $this->receiver()->urlFor($company->company->id),
             'events' => $events,
             'description' => 'Synthetic subscription of the integration tests',
         ])->assertCreated()->json('data.id'));

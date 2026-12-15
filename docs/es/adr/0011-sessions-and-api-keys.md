@@ -2,7 +2,7 @@
 
 [English](../../adr/0011-sessions-and-api-keys.md) · **Español**
 
-<!-- Traducción de docs/adr/0011-sessions-and-api-keys.md con SHA-256 feefe4ce3d9823f0618ac580b2a560ed0c166a3496726129e5d4b0f28766967d. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/adr/0011-sessions-and-api-keys.md con SHA-256 3e065d853ad9bd2c3b1c34ad58300472a611d469348c16e63c0727f8ca894ebc. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 - Estado: aceptada
 - Fecha: 2026-12-14
@@ -27,4 +27,4 @@ Lo que se gana: cerrar sesión o cambiar la contraseña termina una sesión al i
 
 ## Confirmación
 
-[`AccountsTest`](../../../backend/tests/Integration/Identity/AccountsTest.php): `test_sign_in_regenerates_the_session_sign_out_invalidates_it_and_the_cookie_is_http_only` y `test_changing_the_password_ends_the_other_sessions`. [`PublicApiTest`](../../../backend/tests/Integration/Developers/PublicApiTest.php): `test_only_an_active_key_signs_in`, `test_a_read_only_key_reads_and_cannot_write` y `test_above_its_limit_a_key_gets_429_with_retry_after`. `make test-backend` las corre. `make cloud-check` usa una sesión a través del borde. Ninguna prueba lee una llave guardada para revisar que solo quede su hash.
+[`AccountsTest`](../../../backend/tests/Integration/Identity/AccountsTest.php): `test_sign_in_regenerates_the_session_sign_out_invalidates_it_and_the_cookie_is_http_only` y `test_changing_the_password_ends_the_other_sessions`. [`PublicApiTest`](../../../backend/tests/Integration/Developers/PublicApiTest.php): `test_only_an_active_key_signs_in`, `test_a_read_only_key_reads_and_cannot_write` y `test_above_its_limit_a_key_gets_429_with_retry_after`. [`PublicApiTest::test_a_new_key_is_stored_only_as_its_sha_256`](../../../backend/tests/Integration/Developers/PublicApiTest.php) crea una llave con una cabecera `Idempotency-Key`. Encuentra el SHA-256 de la llave en su fila, y no encuentra su secreto en ninguna columna de texto o binaria de la base de datos, ni siquiera en las respuestas que se guardan para la idempotencia. `make test-backend` las corre. `make cloud-check` usa una sesión a través del borde. Ninguna prueba envía un token de Sanctum como token bearer para mostrar que Sanctum no lee ninguno.

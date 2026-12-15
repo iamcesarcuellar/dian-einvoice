@@ -7,14 +7,18 @@ use App\Modules\Billing\Models\Document;
 use App\Modules\Billing\Tools\TemporaryCompany;
 use App\Modules\Developers\Auth\ApiKeys;
 use App\Modules\Developers\Enums\ApiKeyLevel;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\IntegrationTestCase;
 use Tests\Support\Parallel;
 
 /**
- * The public API as an integration sees it: API keys, read-only keys, the rate limit and
- * Idempotency-Key, over HTTP.
+ * The public API as an integration sees it: API keys, stored only as their SHA-256, read-only keys,
+ * the rate limit and Idempotency-Key, over HTTP.
  */
 final class PublicApiTest extends IntegrationTestCase
 {
@@ -33,6 +37,44 @@ final class PublicApiTest extends IntegrationTestCase
         $this->keyed('dei_'.str_repeat('a', 12).'_'.str_repeat('b', 40))->getJson('/api/v1/invoices')->assertUnauthorized();
         // A key never reaches the routes of the web app.
         $this->keyed($valid)->getJson('/api/v1/dashboard')->assertForbidden();
+    }
+
+    public function test_a_new_key_is_stored_only_as_its_sha_256(): void
+    {
+        $company = $this->company();
+        // With an Idempotency-Key, the scan below also covers the responses that layer keeps.
+        $created = $this->signedIn($company->user, $company)
+            ->withHeaders(['Idempotency-Key' => 'synthetic-new-key'])
+            ->postJson('/api/v1/api-keys', ['name' => 'Synthetic stored key', 'level' => 'read_write'])
+            ->assertCreated();
+        $key = $this->text($created->json('data.key'));
+        $secret = Str::afterLast($key, '_');
+        $row = DB::table('api_keys')->where('id', $this->text($created->json('data.id')))->first();
+
+        $this->assertNotNull($row);
+        $this->assertSame(40, strlen($secret));
+        $this->assertSame(hash('sha256', $key), $row->secret_hash);
+
+        // No column of any table of the database holds the secret, the key's row included.
+        $text = ['char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json', 'binary', 'varbinary', 'tinyblob', 'blob', 'mediumblob', 'longblob', 'enum', 'set'];
+        $tables = Schema::getTableListing(DB::getDatabaseName(), false);
+        $this->assertContains('api_keys', $tables);
+
+        foreach ($tables as $table) {
+            $columns = array_column(array_filter(Schema::getColumns($table), fn (array $column): bool => in_array($column['type_name'], $text, true)), 'name');
+
+            if ($columns === []) {
+                continue;
+            }
+
+            $holding = DB::table($table)->where(function (Builder $query) use ($columns, $secret): void {
+                foreach ($columns as $column) {
+                    $query->orWhere($column, 'like', "%{$secret}%");
+                }
+            })->count();
+
+            $this->assertSame(0, $holding, "The key's secret is stored in {$table}.");
+        }
     }
 
     public function test_a_read_only_key_reads_and_cannot_write(): void

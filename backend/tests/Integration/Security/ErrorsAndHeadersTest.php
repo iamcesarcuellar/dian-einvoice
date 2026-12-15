@@ -5,6 +5,7 @@ namespace Tests\Integration\Security;
 use App\Http\Middleware\AssignRequestId;
 use App\Support\Observability\Correlation;
 use App\Support\Observability\LogSchema;
+use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
@@ -17,7 +18,8 @@ use Tests\IntegrationTestCase;
 
 /**
  * What every answer carries, errors included: problem+json without traces or internal details for
- * 404, 405, 419 and 500 (429 in AccountsTest), an X-Request-Id that the logs carry too, and the
+ * 404, 405, 419 and 500 (429 in AccountsTest), for a request that asks for JSON or not, with the
+ * exception named in debug only while APP_DEBUG is on, an X-Request-Id that the logs carry too, and the
  * security headers of resources/http/security-headers.json; HSTS in production. The development tools
  * refuse to run there. The page of the API reference has a policy of its own (EdgeTest).
  */
@@ -51,6 +53,56 @@ final class ErrorsAndHeadersTest extends IntegrationTestCase
 
         $this->assertSame('Something went wrong on our side.', $answers[500]->json('detail'));
         $this->assertSame('CSRF Token Mismatch', $answers[419]->json('title'));
+    }
+
+    public function test_a_request_that_does_not_ask_for_json_gets_a_problem_too(): void
+    {
+        config(['app.debug' => false]);
+        Route::get('api/v1/synthetic-failure', fn () => throw new RuntimeException('Synthetic failure'));
+        Route::post('api/v1/synthetic-validation', fn (Request $request): mixed => $request->validate(['name' => ['required']]));
+        // What a browser asks for. The framework would answer it with an HTML page, or a redirect to a sign-in page or
+        // back to a form.
+        $html = ['Accept' => 'text/html'];
+
+        $answers = [
+            401 => $this->get('/api/v1/invoices', $html),
+            404 => $this->get('/nothing-lives-here', $html),
+            405 => $this->delete('/api/v1/health', [], $html),
+            422 => $this->post('/api/v1/synthetic-validation', [], $html),
+            500 => $this->get('/api/v1/synthetic-failure', $html),
+        ];
+
+        foreach ($answers as $status => $response) {
+            $response->assertStatus($status)->assertHeader('Content-Type', 'application/problem+json');
+            $this->assertSame('about:blank', $response->json('type'), "The {$status} is not a problem.");
+            $this->assertSame($status, $response->json('status'));
+        }
+
+        $answers[422]->assertJsonValidationErrors(['name']);
+    }
+
+    public function test_debug_names_the_exception_only_while_app_debug_is_on(): void
+    {
+        $line = __LINE__ + 1;
+        Route::get('api/v1/synthetic-failure', fn () => throw new RuntimeException('Synthetic failure for the debug member'));
+
+        config(['app.debug' => true]);
+        $on = $this->getJson('/api/v1/synthetic-failure')->assertStatus(500);
+
+        $this->assertSame('Synthetic failure for the debug member', $on->json('detail'));
+        $this->assertSame(['exception' => RuntimeException::class, 'file' => __FILE__, 'line' => $line], $on->json('debug'));
+
+        config(['app.debug' => false]);
+        $off = $this->getJson('/api/v1/synthetic-failure')->assertStatus(500);
+        $problem = $off->json();
+
+        $this->assertIsArray($problem);
+        $this->assertSame(['type', 'title', 'status', 'detail', 'instance', 'request_id', 'correlation_id'], array_keys($problem));
+        $this->assertSame('Something went wrong on our side.', $problem['detail']);
+
+        foreach ([RuntimeException::class, basename(__FILE__), 'Synthetic failure'] as $hidden) {
+            $this->assertStringNotContainsString($hidden, (string) $off->getContent());
+        }
     }
 
     public function test_the_request_id_is_in_the_answer_and_in_the_log_of_the_request(): void

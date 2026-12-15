@@ -184,6 +184,38 @@ final class DeliveryTest extends IntegrationTestCase
         $this->assertCount(2, ScriptedMailTransport::$sent);
     }
 
+    public function test_an_invalid_address_gets_no_email_and_fails_at_once_when_sent_again(): void
+    {
+        $company = $this->company();
+        $api = $this->signedIn($company->user, $company);
+        // RFC 5322 allows a comment in an address, so the API takes this one. The mailer refuses it.
+        $address = 'synthetic.customer(billing)@example.com';
+        $customer = $this->text($api->postJson('/api/v1/contacts', [
+            'organization_type' => '1',
+            'identification_type' => '31',
+            'identification_number' => '900123456',
+            'legal_name' => 'Synthetic Customer SAS',
+            'tax_scheme' => '01',
+            'fiscal_responsibilities' => ['O-48'],
+            'email' => $address,
+            'municipality_code' => '05001',
+        ])->assertCreated()->json('data.id'));
+
+        // Once accepted, the document gets its files, and no email is tried: the customer's address is not one to send to.
+        $invoice = $this->acceptedInvoice($company, header: ['contact_id' => $customer]);
+        $this->assertSame(DeliveryStatus::NotApplicable, $invoice->delivery_status);
+        $this->assertSame([], $this->outcomes($invoice->id));
+
+        // Sent again to it by hand: one attempt, refused, and no retry.
+        $api->postJson("/api/v1/invoices/{$invoice->id}/deliver", ['email' => $address])->assertSuccessful();
+        $invoice = $this->runChain($invoice);
+
+        $this->assertSame(DeliveryStatus::Failed, $invoice->delivery_status);
+        $this->assertSame([EmailOutcome::Rejected], $this->outcomes($invoice->id));
+        $this->assertNull($invoice->delivery_next_attempt_at);
+        $this->assertCount(0, $this->transport()->messages());
+    }
+
     /**
      * The outcome of each email attempt of a document, oldest first.
      *

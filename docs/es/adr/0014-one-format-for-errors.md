@@ -2,7 +2,7 @@
 
 [English](../../adr/0014-one-format-for-errors.md) · **Español**
 
-<!-- Traducción de docs/adr/0014-one-format-for-errors.md con SHA-256 9d9a09b0fde5ec5dbc920e92d6932798b8bc3216679bd082a783e61e804fb445. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/adr/0014-one-format-for-errors.md con SHA-256 e16ef5d6f46a02016ba2a3b824d7c78069b1a87d5065db07980378db66f294bb. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 - Estado: aceptada
 - Fecha: 2026-12-14
@@ -28,4 +28,4 @@ Lo que se gana: un solo analizador para todo error, un tipo de medio estándar, 
 
 ## Confirmación
 
-[`ErrorsAndHeadersTest::test_errors_are_problems_without_internal_details`](../../../backend/tests/Integration/Security/ErrorsAndHeadersTest.php) recibe un problema para un 404 fuera de `/api/v1`, un 405, un 419 y un 500, sin rutas ni secretos. [`LanguageTest::test_a_validation_error_comes_in_spanish_when_asked_and_in_english_otherwise`](../../../backend/tests/Integration/Security/LanguageTest.php) lee los errores de los campos en los dos idiomas. [`ObservabilityTest`](../../../backend/tests/Integration/Operations/ObservabilityTest.php) revisa que la referencia de la API documente `correlation_id` en cada problema. `make test-backend` las corre. Ninguna prueba espera un error sin pedir JSON, ni revisa qué trae `debug`.
+[`ErrorsAndHeadersTest::test_errors_are_problems_without_internal_details`](../../../backend/tests/Integration/Security/ErrorsAndHeadersTest.php) recibe un problema para un 404 fuera de `/api/v1`, un 405, un 419 y un 500, sin rutas ni secretos. [`ErrorsAndHeadersTest::test_a_request_that_does_not_ask_for_json_gets_a_problem_too`](../../../backend/tests/Integration/Security/ErrorsAndHeadersTest.php) recibe un problema para un 401, un 404, un 405, un 422 y un 500 de peticiones que piden HTML. [`ErrorsAndHeadersTest::test_debug_names_the_exception_only_while_app_debug_is_on`](../../../backend/tests/Integration/Security/ErrorsAndHeadersTest.php) encuentra la clase, el archivo y la línea de la excepción en `debug` con `APP_DEBUG` encendido. Con él apagado, el 500 no trae ninguno de los tres. [`LanguageTest::test_a_validation_error_comes_in_spanish_when_asked_and_in_english_otherwise`](../../../backend/tests/Integration/Security/LanguageTest.php) lee los errores de los campos en los dos idiomas. [`ObservabilityTest`](../../../backend/tests/Integration/Operations/ObservabilityTest.php) revisa que la referencia de la API documente `correlation_id` en cada problema. `make test-backend` las corre. Ninguna prueba revisa cómo lee un error la aplicación web.

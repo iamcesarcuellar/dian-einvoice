@@ -8,6 +8,7 @@ use App\Modules\Billing\Models\Document;
 use App\Modules\Billing\Models\DocumentEvent;
 use App\Modules\Dian\Models\DianTransmission;
 use App\Modules\Dian\Pipeline\ElectronicDocumentActions;
+use App\Modules\Dian\Pipeline\ElectronicDocumentPipeline;
 use App\Modules\Dian\Pipeline\StalledChainSweeper;
 use App\Modules\Dian\Pipeline\TransmitDocument;
 use App\Modules\Dian\Services\IssueDateRefresh;
@@ -82,6 +83,69 @@ final class ChainTest extends IntegrationTestCase
 
         $this->assertSame(ElectronicStatus::Accepted, $invoice->electronic_status);
         $this->assertSame(2, $invoice->electronic_run);
+    }
+
+    public function test_each_wait_is_the_configured_one_plus_at_most_its_random_share(): void
+    {
+        $configured = [2, 5, 15, 45, 120];
+        config(['dian.retry_delays' => $configured, 'dian.retry_jitter' => 0.2]);
+        $most = fn (int $wait): int => (int) round($wait * 1.2);
+        $pipeline = app(ElectronicDocumentPipeline::class);
+
+        // The random share comes from mt_rand: a fixed seed draws the same numbers on every run. Across 1,000 draws,
+        // the wait after each attempt reaches both ends of its range and never leaves it.
+        mt_srand(2026);
+
+        try {
+            foreach ($configured as $index => $wait) {
+                $waits = array_map(fn (): int => $pipeline->retryDelay($index + 1), range(1, 1000));
+
+                $this->assertSame([$wait, $most($wait)], [min($waits), max($waits)], 'After attempt '.($index + 1).'.');
+            }
+        } finally {
+            mt_srand();
+        }
+
+        // The chain waits that long after each attempt against a simulator that keeps returning 500, on the test clock.
+        $company = $this->company();
+        $this->simulator()->setMode($company->company->identification_number, ['mode' => 'error_500']);
+        $invoice = $this->acceptedInvoice($company);
+
+        $retries = DocumentEvent::query()
+            ->where('document_id', $invoice->id)
+            ->where('type', DocumentEventType::TransmissionAttempt)
+            ->orderBy('occurred_at')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (DocumentEvent $event): mixed => $event->payload['retry_in'] ?? null)
+            ->filter(fn (mixed $wait): bool => $wait !== null)
+            ->values()
+            ->all();
+
+        $this->assertCount(count($configured), $retries);
+
+        foreach ($retries as $index => $wait) {
+            $this->assertIsInt($wait);
+            $this->assertGreaterThanOrEqual($configured[$index], $wait);
+            $this->assertLessThanOrEqual($most($configured[$index]), $wait);
+        }
+    }
+
+    public function test_a_4xx_from_the_dian_fails_at_once_without_a_retry(): void
+    {
+        // The simulator returns 404 for a path it does not serve, as a service refuses a wrong request.
+        config(['dian.soap_url' => rtrim(config()->string('dian.simulator.url'), '/').'/synthetic-refused-path']);
+        app()->forgetInstance(DianGateway::class);
+        $company = $this->company();
+
+        $invoice = $this->acceptedInvoice($company);
+
+        $this->assertSame(ElectronicStatus::Failed, $invoice->electronic_status);
+        $this->assertSame('transmit', $invoice->electronic_failed_step);
+        $this->assertSame(1, $invoice->electronic_attempt);
+        $this->assertNull($invoice->electronic_next_attempt_at);
+        $this->assertSame([[DianGateway::SEND_BILL_SYNC, TransmissionOutcome::ClientError]], $this->calls($invoice));
+        $this->assertSame(404, DianTransmission::query()->where('document_id', $invoice->id)->value('http_status'));
     }
 
     public function test_the_dead_letter_of_a_transmission_that_gave_up_retries_it_when_an_operator_moves_it_back(): void
