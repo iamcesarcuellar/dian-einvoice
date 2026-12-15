@@ -2,7 +2,7 @@
 
 [English](../README.md) · **Español**
 
-<!-- Traducción de docs/README.md con SHA-256 687231151b8c74f219b23ce24d078190ae5d010a3a9ef7b34ca5c0224d77007d. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/README.md con SHA-256 8ebda5bafd6a981c874c94a576f1ad0e48b0d3c483ada90e55c783d57623b742. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Todos los documentos del repositorio, uno por línea, y un glosario de los términos que comparten con la aplicación web. Empieza por el [README](../../README.es.md): qué es el proyecto, cómo correrlo con `make demo` y un recorrido de cinco minutos.
 
@@ -20,6 +20,7 @@ Cada documento está en inglés y en español, con el mismo nombre: los de docs/
 - [dian-conformance.md](dian-conformance.md): qué partes del anexo técnico 1.9 de la DIAN implementa el proyecto, cómo revisar cada una, qué no está implementado y las fuentes oficiales.
 - [cost.md](cost.md): lo que costaría al mes la etapa de producción en us-east-1. `make cost` genera esta estimación a partir de los precios y los supuestos de `scripts/cost`.
 - [limitations.md](limitations.md): lo que el proyecto no hace, o hace solo en parte: la DIAN, la firma, el XML, la entrega, la API, la nube emulada, el borde, la observabilidad y las pruebas.
+- [coverage.md](coverage.md): la cobertura de líneas de las pruebas del backend por módulo, que `make coverage` mide y escribe, la regla de los umbrales del núcleo, y lo que la medida deja por fuera.
 - [threat-model.md](threat-model.md): los activos, los actores, las fronteras de confianza, las amenazas con sus mitigaciones y los riesgos que quedan.
 - [third-party-licenses.md](third-party-licenses.md): cada dependencia de producción con su licencia, y los archivos de terceros que guarda el repositorio. `make licenses` lo genera y `make security` lo revisa.
 - [NOTICE.es.txt](../../NOTICE.es.txt): los archivos de terceros que guarda el repositorio, como los esquemas oficiales y las fuentes tipográficas, con sus avisos y sus términos. La licencia MIT no los cubre.
@@ -262,6 +263,7 @@ Los términos técnicos de los documentos, con el único término en español qu
 | Check (noun) | Revisión | |
 | Browser test, end-to-end test | Prueba en el navegador, prueba de punta a punta | |
 | Assertion, baseline | Aserción, línea base | |
+| Line coverage, covered line, threshold, core (of the modules) | Cobertura de líneas, línea cubierta, umbral, núcleo | |
 | Offline | Sin conexión | |
 | Layout | Disposición | |
 | Screenshot | Captura | pantallazo |

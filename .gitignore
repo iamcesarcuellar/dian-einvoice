@@ -17,6 +17,9 @@
 /backend/storage/framework/testing/
 /backend/storage/logs/
 
+# The reports of make coverage
+/backend/coverage/
+
 # Frontend build output
 /frontend/dist/
 

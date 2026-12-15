@@ -91,6 +91,20 @@ services:
     mem_limit: 1536m
     init: true
 
+  # Optional (profile tools), only through make coverage: the tests of make test-backend with PCOV, which records the
+  # lines they run. Its image is that of api with PCOV (target coverage of backend/Dockerfile), and neither api nor
+  # api-test runs it. The memory budget of api-test, more than twice the peak of any of three full runs with PCOV:
+  # 527, 441 and 444 MiB, page cache included.
+  api-coverage:
+    <<: *backend
+    build:
+      context: ./backend
+      target: coverage
+    image: dian-einvoice-api-coverage:latest
+    profiles: ["tools"]
+    mem_limit: 1536m
+    init: true
+
   web:
     build:
       context: ./frontend

@@ -48,7 +48,7 @@ export CLOUD_CHAOS_INVOICES
 # cache and sets BUILD empty, so compose uses them as they are.
 BUILD ?= --build
 
-TARGETS := up down logs ps seed demo stress chaos dian-check dian-toolbox dian-schematron delivery-check clean clean-images nuke sh-api sh-web screenshots payments-check api-check docs-examples openapi ui-check lint analyse fix test test-backend test-frontend test-simulator test-infra test-tools e2e checks security licenses docs-check docs-stamp cost cloud-up cloud-demo cloud-down cloud-clean cloud-check cloud-alarm-check cloud-follow cloud-alarms cloud-e2e cloud-artisan cdk-check migrations-check cloud-deploy cloud-drill cloud-dead-letters cloud-dead-letters-purge cloud-redrive cloud-errors cloud-functions cloud-rotate
+TARGETS := up down logs ps seed demo stress chaos dian-check dian-toolbox dian-schematron delivery-check clean clean-images nuke sh-api sh-web screenshots payments-check api-check docs-examples openapi ui-check lint analyse fix test test-backend test-frontend test-simulator test-infra test-tools coverage e2e checks security licenses docs-check docs-stamp cost cloud-up cloud-demo cloud-down cloud-clean cloud-check cloud-alarm-check cloud-follow cloud-alarms cloud-e2e cloud-artisan cdk-check migrations-check cloud-deploy cloud-drill cloud-dead-letters cloud-dead-letters-purge cloud-redrive cloud-errors cloud-functions cloud-rotate
 
 .PHONY: env help $(TARGETS)
 
@@ -288,6 +288,22 @@ test-backend: ## Quality | Run the backend's unit and integration tests, against
 	$(COMPOSE) exec -T db sh -c 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -uroot' < backend/tests/database.sql
 	$(COMPOSE) --profile tools run --rm $(BUILD) --no-deps -T -v $(CURDIR):/repository:ro -e RUNBOOKS_DIR=/repository/docs/runbooks -e OPENAPI_DIR=/repository api-test sh tests/run.sh
 
+# The line coverage of the backend's tests (docs/coverage.md): the tests of make test-backend, against the same MySQL,
+# Redis and simulator, in api-coverage, the image of api with PCOV (target coverage of backend/Dockerfile), which make
+# test-backend and the local stack do not run. PHPUnit writes its HTML report to backend/coverage/html and its JSON Lines
+# report to backend/coverage/jsonl, which git ignores, and the container's memory peak is printed as make test-backend
+# prints it. Then e2e/docs/coverage.mjs sums the lines by module, writes the table to docs/coverage.md and the core's
+# figure to the README, in both languages, between their marks, and make docs-stamp's script seals again every Spanish
+# translation that follows its original, as make docs-stamp does. It fails when a file of backend/app falls in no row,
+# when e2e/docs/coverage-thresholds.json breaks its rule, and when a module of the core measures below its threshold.
+# With CHECK=1 it writes nothing, as in CI, and it also fails when a published figure is more than half a point from
+# the measured one.
+coverage: ## Quality | Measure the backend tests' line coverage with PCOV, write it to docs/coverage.md and the README, and check the core's thresholds; with CHECK=1, write nothing and compare the published figures instead
+	$(COMPOSE) up -d $(BUILD) --wait db redis simulator
+	$(COMPOSE) exec -T db sh -c 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -uroot' < backend/tests/database.sql
+	$(COMPOSE) --profile tools run --rm $(BUILD) --no-deps -T -v $(CURDIR):/repository:ro -e RUNBOOKS_DIR=/repository/docs/runbooks -e OPENAPI_DIR=/repository api-coverage sh tests/run.sh --coverage-html coverage/html --coverage-jsonl coverage/jsonl
+	$(COMPOSE) --profile e2e run --rm --no-deps -T -v $(CURDIR):/repo$(if $(CHECK),:ro) e2e sh -c '$(if $(CHECK),node docs/coverage.mjs --check /repo,node docs/coverage.mjs /repo && node docs/stamp.mjs /repo)'
+
 # Unit tests of the web app (Vitest).
 test-frontend: ## Quality | Run the web app's unit tests (Vitest)
 	$(COMPOSE) run --rm --no-deps -T web pnpm test
@@ -300,9 +316,10 @@ test-simulator: ## Quality | Run the DIAN simulator's tests (node:test)
 # browser tooling. The image encoder of make screenshots (e2e/screenshots/encode.mjs): its PNG, LZW, palette and GIF,
 # read back by decoders written apart from it. The checks of the translations (e2e/docs/translations.mjs), of the API
 # reference in Spanish (e2e/docs/reference.mjs) and of the decision records (e2e/docs/decisions.mjs): what they
-# compare, and the cases they must fail on.
-test-tools: ## Quality | Run the repository tooling's tests (node:test): the screenshots' image encoder, the translation checks and the decision records' check
-	$(COMPOSE) --profile e2e run --rm --no-deps -T e2e node --test screenshots/encode.test.mjs docs/translations.test.mjs docs/reference.test.mjs docs/decisions.test.mjs
+# compare, and the cases they must fail on. The coverage script of make coverage (e2e/docs/coverage.mjs): how it sums
+# each file into one row, writes between its marks, holds the thresholds to their rule and compares what is published.
+test-tools: ## Quality | Run the repository tooling's tests (node:test): the screenshots' image encoder, the translation checks, the decision records' check and the coverage script
+	$(COMPOSE) --profile e2e run --rm --no-deps -T e2e node --test screenshots/encode.test.mjs docs/translations.test.mjs docs/reference.test.mjs docs/decisions.test.mjs docs/coverage.test.mjs
 
 # Tests of the infrastructure as code (node:test), without a network: the origin verifier of the edge, then the CDK
 # app: assertions on the synthesized templates of both stages, on the templates osls packages for the functions

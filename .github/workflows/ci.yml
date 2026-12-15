@@ -1,7 +1,8 @@
 # Continuous integration: every job runs the same make targets as the local stack, in the containers of
 # compose.yaml. No secrets and no paid services: the DIAN is the local simulator, email goes to the local mailbox,
 # the AWS services of the emulated cloud are a local emulator, and the secrets of the stack are random values make
-# env writes to backend/.env on each runner. Artifacts are uploaded only when a job fails, and kept for 3 days.
+# env writes to backend/.env on each runner. Artifacts are kept for 3 days: the Coverage job's HTML report whenever
+# the job wrote one, pass or fail, and the others only when their job fails.
 name: CI
 
 # On every push to main, on every pull request, and by hand. A newer run of the same branch or pull request cancels
@@ -52,6 +53,36 @@ jobs:
           backend: "true"
       - name: Unit and integration tests (make test-backend)
         run: make test-backend
+
+  # The backend tests' line coverage, with PCOV in the image of api-coverage, which no other job runs (docs/coverage.md).
+  # It fails when a file of backend/app falls in no row, when the thresholds file breaks its rule, when a module of the
+  # core measures below its threshold, or when a figure published in docs/coverage.md or the README is more than half a
+  # point from the measured one. It writes the measured table in the job's summary, and keeps the HTML report as an
+  # artifact, pass or fail, whenever the job wrote one. With PCOV the tests take about half again as long as in
+  # the backend job (98 s against 65 s on the quick start's machine).
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/prepare
+        with:
+          images: api api-coverage simulator
+          backend: "true"
+      - name: The backend tests with PCOV, the core's thresholds and the figures published in docs/coverage.md and the README (make coverage CHECK=1)
+        run: make coverage CHECK=1
+      - name: The measured table in the job's summary
+        if: ${{ !cancelled() && hashFiles('backend/coverage/jsonl/meta.json') != '' }}
+        run: docker compose --env-file backend/.env --profile e2e run --rm --no-deps -T -v "$PWD:/repo:ro" e2e node docs/coverage.mjs --summary /repo >> "$GITHUB_STEP_SUMMARY"
+      - name: HTML report of the coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report
+          path: backend/coverage/html
+          if-no-files-found: ignore
+          retention-days: 3
 
   frontend:
     name: Frontend tests

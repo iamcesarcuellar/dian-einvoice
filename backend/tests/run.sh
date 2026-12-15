@@ -1,8 +1,8 @@
 #!/bin/sh
 # Runs the backend's tests (PHPUnit, with the arguments given), then prints the memory peak and limit of the
-# container they ran in, read from its cgroup (v2). make test-backend runs it, so the log of every run shows the
-# margin. The concurrency tests set the peak: they fork the test runner into up to 12 processes
-# (tests/Support/Parallel.php). The exit status is PHPUnit's, 137 included when the kernel ends it for lack of memory.
+# container they ran in, read from its cgroup (v2). make test-backend runs it, and so does make coverage, with the
+# options of its reports, so the log of every run shows the margin. The concurrency tests set the peak: they fork
+# the test runner into up to 12 processes (tests/Support/Parallel.php). The exit status is PHPUnit's, 137 included when the kernel ends it for lack of memory.
 vendor/bin/phpunit "$@"
 status=$?
 

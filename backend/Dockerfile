@@ -5,6 +5,8 @@
 # worker and relay); the code is mounted, nothing is copied. development (the one compose builds) adds
 # php.ini-development and the tools of the local checks.
 #
+# coverage: development with PCOV, the driver that records which lines the tests run, for make coverage only.
+#
 # lambda: the image of the functions of the emulated cloud and of production, on
 # the official image of Bref for the same PHP version, with the application and its production
 # dependencies only. One image for every function: each one chooses its Bref runtime (BREF_RUNTIME) and its
@@ -40,6 +42,14 @@ FROM production AS development
 
 RUN apk add --no-cache xmlsec poppler-utils \
     && cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
+
+# Coverage only (make coverage, compose service api-coverage): PCOV at a fixed version. Neither the image of the
+# local stack nor the one make test-backend runs carries it. It records the lines of /app/app only: the
+# application's code, where compose mounts it.
+FROM development AS coverage
+
+RUN install-php-extensions pcov-1.0.12 \
+    && printf 'pcov.directory = /app/app\n' > "$PHP_INI_DIR/conf.d/zz-coverage.ini"
 
 # The functions, built in two steps: Composer and the build-time artisan commands stay in this one.
 FROM bref/php-85:3.0.12 AS lambda-build

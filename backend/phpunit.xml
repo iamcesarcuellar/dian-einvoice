@@ -22,10 +22,15 @@
             <directory>tests/Integration</directory>
         </testsuite>
     </testsuites>
+    <!-- The code make coverage measures. The Blade templates are left out: PHP runs the copies Blade
+         compiles to storage/framework/views, so no run could count their lines. -->
     <source>
         <include>
             <directory>app</directory>
         </include>
+        <exclude>
+            <directory suffix=".blade.php">app</directory>
+        </exclude>
     </source>
     <php>
         <ini name="memory_limit" value="384M"/>

@@ -1,0 +1,9 @@
+{
+  "$comment": "The line coverage thresholds of the core, the modules a document goes through, which make coverage holds the backend's tests to (e2e/docs/coverage.mjs, docs/coverage.md). The rule: only the core takes a threshold (Billing, Dian, Delivery and Payments), and this file names each of its four modules. A threshold is what its module measured when it was set, rounded down to a multiple of 5, and never below 80; measured keeps that figure. A module that measured less than 80 takes no threshold (null), and measured keeps what it measured. A threshold is raised by hand, with the figure it comes from; it is never lowered to make a run pass. make coverage fails when this file breaks the rule, and when a module measures below its threshold.",
+  "thresholds": {
+    "Billing": { "threshold": null, "measured": 73.2 },
+    "Dian": { "threshold": null, "measured": 77.0 },
+    "Delivery": { "threshold": null, "measured": 78.8 },
+    "Payments": { "threshold": null, "measured": 69.4 }
+  }
+}

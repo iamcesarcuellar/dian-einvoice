@@ -18,6 +18,7 @@ Every document also comes in Spanish, under the same name: those of docs/ in doc
 - [dian-conformance.md](dian-conformance.md): which parts of the DIAN's technical annex 1.9 the project implements, how to check each one, what is not implemented, and the official sources.
 - [cost.md](cost.md): what the prod stage would cost a month in us-east-1. `make cost` generates this estimate from the prices and assumptions in `scripts/cost`.
 - [limitations.md](limitations.md): what the project does not do, or does only in part: the DIAN, the signature, the XML, the delivery, the API, the emulated cloud, the edge, observability and the tests.
+- [coverage.md](coverage.md): the backend tests' line coverage by module, which `make coverage` measures and writes, the rule of the core's thresholds, and what the measure leaves out.
 - [threat-model.md](threat-model.md): the assets, the actors, the trust boundaries, the threats with their mitigations, and the risks that remain.
 - [third-party-licenses.md](third-party-licenses.md): every production dependency with its license, and the third-party files in the repository. `make licenses` generates it and `make security` checks it.
 - [NOTICE](../NOTICE): the third-party files in the repository, such as the official schemas and the fonts, with their notices and terms. The MIT License does not cover them.
@@ -260,6 +261,7 @@ The technical terms of the documents, with the one Spanish term each takes in do
 | Check (noun) | Revisión | |
 | Browser test, end-to-end test | Prueba en el navegador, prueba de punta a punta | |
 | Assertion, baseline | Aserción, línea base | |
+| Line coverage, covered line, threshold, core (of the modules) | Cobertura de líneas, línea cubierta, umbral, núcleo | |
 | Offline | Sin conexión | |
 | Layout | Disposición | |
 | Screenshot | Captura | pantallazo |
