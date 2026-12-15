@@ -7,7 +7,7 @@ Which lines of the backend's code its tests run, module by module. `make coverag
 ## What is measured
 
 - **The tests:** every backend test, the same ones `make test-backend` runs, with the same settings: the unit tests, and the integration tests against MySQL, Redis and the simulator.
-- **The code:** the PHP files of `backend/app`, except for the Blade templates. Each file falls in one row: one of the nine modules of `backend/app/Modules`, or the common code of `backend/app/Http`, `backend/app/Providers`, `backend/app/Rules` and `backend/app/Support`. The rows add up to the total, and `make coverage` fails when a file falls in no row. A module's row holds everything in its folder, its routes, migrations, seeders and translations included. A translation file's lines count as run as soon as the file loads. Files without executable lines, such as interfaces, and enums and exceptions without methods, count no lines.
+- **The code:** the PHP files of `backend/app`, except for the Blade templates. Each file falls in one row: one of the nine modules of `backend/app/Modules`, the common code of `backend/app/Http`, `backend/app/Providers`, `backend/app/Rules` and `backend/app/Support`, or one of two rows of their own, for the check commands and the demo data. The rows add up to the total, and `make coverage` fails when a file falls in no row. A module's row, like the common code's, holds everything in its folder, its routes, migrations and translations included, except for the files of the rows of their own. A translation file's lines count as run as soon as the file loads. Files without executable lines, such as interfaces, and enums and exceptions without methods, count no lines.
 - **The measure:** lines only. A line counts as covered when a test ran it, whichever way its conditions went.
 - **The driver:** PCOV 1.0.12, the PHP extension that records the lines a process runs, on PHP 8.5 (8.5.12 in the runs that measured these figures). It is only in the image of the `coverage` target of `backend/Dockerfile`, which the compose service `api-coverage` runs, and only `make coverage` runs that service. The images of the local stack, of `make test-backend` and of the functions do not carry it.
 
@@ -17,34 +17,58 @@ Which lines of the backend's code its tests run, module by module. `make coverag
 
 | Module | Covered lines | Lines | Coverage | Threshold |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 1,732 | 2,366 | 73.2 % | none |
-| Catalog | 537 | 630 | 85.2 % | — |
-| Delivery | 1,394 | 1,769 | 78.8 % | none |
-| Developers | 1,086 | 1,470 | 73.9 % | — |
-| Dian | 1,959 | 2,545 | 77.0 % | none |
-| Identity | 1,064 | 1,200 | 88.7 % | — |
-| Payments | 392 | 565 | 69.4 % | none |
+| Billing | 1,693 | 2,051 | 82.5 % | 80 % |
+| Catalog | 487 | 546 | 89.2 % | — |
+| Delivery | 1,391 | 1,573 | 88.4 % | 85 % |
+| Developers | 1,069 | 1,246 | 85.8 % | — |
+| Dian | 1,953 | 2,174 | 89.8 % | 85 % |
+| Identity | 1,048 | 1,119 | 93.7 % | — |
+| Payments | 389 | 456 | 85.3 % | 85 % |
 | Reference | 78 | 194 | 40.2 % | — |
-| Workspace | 319 | 577 | 55.3 % | — |
-| Common code: Http, Providers, Rules, Support | 1,517 | 2,653 | 57.2 % | — |
+| Workspace | 316 | 472 | 66.9 % | — |
+| Common code: Http, Providers, Rules, Support | 1,517 | 1,898 | 79.9 % | — |
+| Check commands | 21 | 1,836 | 1.1 % | — |
+| Demo data | 116 | 404 | 28.7 % | — |
 | Total | 10,078 | 13,969 | 72.1 % | — |
 
-The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 5,477 of 7,245 lines, 75.6 %.
+The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 5,426 of 6,254 lines, 86.8 %.
 
 <!-- make coverage writes up to here -->
 
 The core is the four modules a document goes through. Billing numbers it and calculates its totals. Dian builds its XML, signs it and sends it to the DIAN. Delivery draws its PDF and emails it once the DIAN accepts it. Payments records what is paid against it.
 
+## Check commands and demo data
+
+Two rows hold code that runs outside the backend's tests. `e2e/docs/coverage-rows.json` names their files one by one, and each of those files counts in its row of its own, not in its module's row or the common code's. `make coverage` fails when that file names a file that `backend/app` does not hold, names a file twice or names another row, and when it leaves either row without files.
+
+**Check commands** holds the nine commands that make runs as checks against the running stack or the emulated cloud. PHPUnit runs only the guard of seven of them, which refuses to run in production (`backend/tests/Integration/Security/ErrorsAndHeadersTest.php`).
+
+| Command | File in `backend/app` | Make targets | CI job |
+| --- | --- | --- | --- |
+| `dian:check` | `Modules/Dian/Console/DianCheckCommand.php` | `make dian-check`, `make checks` | End-to-end test and checks |
+| `delivery:check` | `Modules/Delivery/Console/DeliveryCheckCommand.php` | `make delivery-check`, `make checks` | none |
+| `billing:stress` | `Modules/Billing/Console/StressNumberingCommand.php` | `make stress`, `make checks` | none |
+| `payments:check` | `Modules/Payments/Console/PaymentsCheckCommand.php` | `make payments-check`, `make checks` | End-to-end test and checks |
+| `dian:chaos` | `Modules/Dian/Console/DianChaosCommand.php` | `make chaos`, `make checks` | none |
+| `api:check` | `Modules/Developers/Console/ApiCheckCommand.php` | `make api-check`, `make checks` | End-to-end test and checks |
+| `ui:check` | `Modules/Workspace/Console/UiCheckCommand.php` | `make ui-check`, `make checks` | none |
+| `cloud:check` | `Support/Cloud/CloudCheckCommand.php` | `make cloud-check`, `make cloud-e2e`, `make cloud-rotate SECRET=database-application` | Emulated cloud |
+| `cloud:drill` | `Support/Cloud/CloudDrillCommand.php` | `make cloud-drill` | none |
+
+`make chaos`, `make cloud-check` and `make cloud-drill` run their command through `scripts/chaos.sh`, `scripts/cloud-check.sh` and `scripts/cloud-drill.sh`. The targets of the emulated cloud run it in the console function. The commands the product and its operation use stay in their row. Among them are `chain:status` and `dian:probe`, which `make cloud-drill` runs as steps of a runbook, and `migrations:check`, which runs without the stack. So does the code a check command uses, such as `Support/Cloud/EmulatedCloud.php`.
+
+**Demo data** holds the demo seeders of Billing, Catalog, Developers, Dian and Identity, and the demo texts of four of them, in English and in Spanish: `Lang/en/demo.php` and `Lang/es/demo.php` of Billing, Catalog, Developers and Identity. `make demo`, `make seed`, `make cloud-demo` and `make screenshots` load them. In CI, the End-to-end test and checks job runs `make demo`, and the Emulated cloud job runs `make cloud-demo`. No backend test runs a demo seeder. The texts count as run because the translations' test (`backend/tests/Unit/Support/TranslationFilesTest.php`) loads every translation file of the modules.
+
 ## Thresholds
 
 The core's thresholds are in `e2e/docs/coverage-thresholds.json`, with their rule at the top. Only the four modules of the core take one. A threshold is what its module measured when it was set, rounded down to a multiple of 5, and never below 80 %. It is raised by hand, and never lowered to make a run pass. `make coverage` fails when a module of the core measures below its threshold, and when the file breaks its rule.
 
-None of the four reached 80 % when the file was written: Billing measured 73.2 %, Dian 77.0 %, Delivery 78.8 % and Payments 69.4 %. So none of them has a threshold, and the file keeps what each one measured. Today no module's figure makes `make coverage` fail.
+Each module of the core has a threshold: Billing 80 %, from the 82.5 % it measured when its threshold was set; Dian 85 %, from 89.8 %; Delivery 85 %, from 88.4 %; and Payments 85 %, from 85.3 %. `make coverage` measured all four with the check commands and the demo data in their rows of their own.
 
 ## What is not measured
 
 - Code that only processes the tests start apart run: those the concurrency tests fork (`backend/tests/Support/Parallel.php`), and the `php artisan scramble:export` of the API reference's test (`backend/tests/Integration/Developers/ApiReferenceTest.php`). Each of those processes ends without handing its lines back to PHPUnit, so a line that only they run counts as not covered.
-- What `make e2e`, `make checks` and the emulated cloud run: the browser tests, the checks against the running stack, the queue workers, the relay and the Lambda functions. The commands `make checks` runs are in the modules, so a line only they run counts in its module's row, as not covered.
+- What `make e2e`, `make checks` and the emulated cloud run: the browser tests, the checks against the running stack, the queue workers, the relay and the Lambda functions. The check commands count in their row of their own. The code they use counts in its module's row or the common code's, where a line that only a check runs counts as not covered.
 - The Blade templates of the PDF and the emails, under `backend/app/Modules/Delivery/Views` and `backend/app/Modules/Identity/Views`. PHP runs the copies Blade compiles to `backend/storage/framework/views`, so no run could count their lines, and `backend/phpunit.xml` leaves them out. The tests render them all the same: the PDF's tests read its text back.
 - Branches and paths: a line with a condition counts as covered once it runs, whichever way the condition goes.
 - The tests of the web app, the simulator, the functions, the CDK app and the repository's tooling (`make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools`).

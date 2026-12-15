@@ -1,7 +1,7 @@
 // The coverage script (coverage.mjs) on a small report and repository written here: how it sums each file of
-// backend/app into one row, writes the table and the sentence between their marks in both languages, holds the
-// thresholds file to its rule and the core to its thresholds, and compares what is published with what is measured
-// without writing. make test-tools runs it.
+// backend/app into one row, a row of its own when the rows file names it, holds the rows file to its rules, writes the
+// table and the sentence between their marks in both languages, holds the thresholds file to its rule and the core to
+// its thresholds, and compares what is published with what is measured without writing. make test-tools runs it.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -29,12 +29,27 @@ const RECORDS = [
   ['Providers/AppServiceProvider.php', 10, 10],
   ['Rules/ValidNit.php', 10, 8],
   ['Support/Money/Decimal.php', 140, 126],
+  // The files the rows file names, which count in a row of their own: two check commands and some demo data.
+  ['Modules/Billing/Console/StressNumberingCommand.php', 120, 3],
+  ['Support/Cloud/CloudCheckCommand.php', 380, 0],
+  ['Modules/Billing/Database/Seeders/DemoSeeder.php', 160, 0],
+  ['Modules/Catalog/Lang/en/demo.php', 20, 20],
+  ['Modules/Catalog/Lang/es/demo.php', 20, 20],
 ]
 
 /** Files of backend/app the report leaves out: an interface, without executable lines, and data that is not PHP. */
 const OTHER_FILES = ['Modules/Billing/Contracts/InvoiceLedger.php', 'Modules/Reference/Data/divipola.json']
 
 const FILES = [...RECORDS.map(([file]) => file), ...OTHER_FILES]
+
+/** The rows file of the sample repository: each row of its own with its files. */
+const ROWS = {
+  $comment: 'The rows of their own of the sample repository.',
+  rows: {
+    'Check commands': ['Modules/Billing/Console/StressNumberingCommand.php', 'Support/Cloud/CloudCheckCommand.php'],
+    'Demo data': ['Modules/Billing/Database/Seeders/DemoSeeder.php', 'Modules/Catalog/Lang/en/demo.php', 'Modules/Catalog/Lang/es/demo.php'],
+  },
+}
 
 const THRESHOLDS = {
   $comment: 'The thresholds of the sample repository.',
@@ -73,7 +88,7 @@ function report(records = RECORDS, totals = {}) {
 }
 
 /** The table of a list of records, with the files of backend/app the report holds and those it leaves out. */
-const tableFor = (records = RECORDS) => tableOf({ ...report(records), files: [...records.map(([file]) => file), ...OTHER_FILES] })
+const tableFor = (records = RECORDS, rows = ROWS) => tableOf({ ...report(records), files: [...records.map(([file]) => file), ...OTHER_FILES], rows })
 
 const write = (root, path, text) => {
   mkdirSync(dirname(join(root, path)), { recursive: true })
@@ -87,7 +102,7 @@ function measure(root, records) {
   write(root, 'backend/coverage/jsonl/coverage.jsonl', list.map((record) => `${JSON.stringify(record)}\n`).join(''))
 }
 
-/** A repository in a temporary folder: the files of backend/app, the report, the thresholds and the four documents. */
+/** A repository in a temporary folder: the files of backend/app, the report, the rows file, the thresholds and the four documents. */
 function repository({ records = RECORDS, files = FILES, texts = {} } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'coverage-'))
 
@@ -96,6 +111,7 @@ function repository({ records = RECORDS, files = FILES, texts = {} } = {}) {
   }
 
   measure(root, records)
+  write(root, 'e2e/docs/coverage-rows.json', `${JSON.stringify(ROWS, null, 2)}\n`)
   write(root, 'e2e/docs/coverage-thresholds.json', `${JSON.stringify(THRESHOLDS, null, 2)}\n`)
 
   for (const [path, text] of Object.entries({ ...DOCS, ...texts })) {
@@ -154,6 +170,8 @@ describe('the table', () => {
         ['Reference', 70, 100],
         ['Workspace', 360, 400],
         ['Common', 180, 200],
+        ['Check commands', 3, 500],
+        ['Demo data', 40, 200],
       ],
     )
     assert.deepEqual(
@@ -161,13 +179,77 @@ describe('the table', () => {
       RECORDS.map(([file]) => file).sort(),
     )
     assert.deepEqual(table.rows.find((row) => row.row === 'Billing').files, ['Modules/Billing/Documents/IssueDocument.php', 'Modules/Billing/Lang/en/billing.php'])
-    assert.deepEqual(table.total, { covered: 5797, lines: 6500 })
+    assert.deepEqual(table.total, { covered: 5840, lines: 7200 })
     assert.deepEqual(table.core, { covered: 3807, lines: 4200 })
+  })
+
+  it('counts each file the rows file names in its row of its own, and not in its module or the common code', () => {
+    const row = (table, name) => table.rows.find((candidate) => candidate.row === name)
+    const table = tableFor()
+
+    assert.deepEqual(row(table, 'Check commands').files, ['Modules/Billing/Console/StressNumberingCommand.php', 'Support/Cloud/CloudCheckCommand.php'])
+    assert.deepEqual(row(table, 'Demo data').files, ['Modules/Billing/Database/Seeders/DemoSeeder.php', 'Modules/Catalog/Lang/en/demo.php', 'Modules/Catalog/Lang/es/demo.php'])
+    assert.deepEqual(row(table, 'Catalog').files, ['Modules/Catalog/Items/ItemController.php'])
+    assert.deepEqual(row(table, 'Common').files, ['Http/Middleware/SecurityHeaders.php', 'Providers/AppServiceProvider.php', 'Rules/ValidNit.php', 'Support/Money/Decimal.php'])
+
+    // Left out of the rows file, the Catalog's demo texts count in Catalog again, and the total stays the same.
+    const unlisted = tableFor(RECORDS, { rows: { ...ROWS.rows, 'Demo data': ['Modules/Billing/Database/Seeders/DemoSeeder.php'] } })
+
+    assert.deepEqual(unlisted.problems, [])
+    assert.deepEqual([row(unlisted, 'Catalog').covered, row(unlisted, 'Catalog').lines], [280, 340])
+    assert.deepEqual([row(unlisted, 'Demo data').covered, row(unlisted, 'Demo data').lines], [0, 160])
+    assert.deepEqual(unlisted.total, table.total)
+
+    // A file the rows file names is held when backend/app holds it, even when the report counts no lines of it, and
+    // even outside the folders of the modules and the common code.
+    const seeder = 'Modules/Dian/Database/Seeders/DemoSeeder.php'
+    const command = 'Console/QuietCheckCommand.php'
+    const quiet = tableOf({
+      ...report(RECORDS),
+      files: [...FILES, seeder, command],
+      rows: { rows: { 'Check commands': [...ROWS.rows['Check commands'], command], 'Demo data': [...ROWS.rows['Demo data'], seeder] } },
+    })
+
+    assert.deepEqual(quiet.problems, [])
+    assert.deepEqual([row(quiet, 'Demo data').covered, row(quiet, 'Demo data').lines], [40, 200])
+  })
+
+  it('fails on a rows file that names a file backend/app does not hold, names a file twice, names a row the table does not have, or gives a row of its own no files, and writes nothing', () => {
+    const at = 'e2e/docs/coverage-rows.json'
+    const none = (name) => `${at}: no list of files for ${name}; name each of its files by its path from backend/app`
+    const wrong = {
+      rows: {
+        'Check commands': ['Modules/Billing/Console/StressNumberingCommand.php', 'Modules/Dian/Console/GoneCommand.php', 'Support/Cloud/CloudCheckCommand.php', 'Support/Cloud/CloudCheckCommand.php'],
+        Reports: ['Modules/Workspace/Dashboard.php'],
+      },
+    }
+    const problems = [
+      `${at}: Check commands names backend/app/Modules/Dian/Console/GoneCommand.php, and backend/app holds no such file`,
+      `${at}: backend/app/Support/Cloud/CloudCheckCommand.php is named twice; a file counts in one row only`,
+      none('Demo data'),
+      `${at}: Reports is not a row of the table; the rows of their own are Check commands and Demo data`,
+    ]
+
+    assert.deepEqual(tableFor(RECORDS, wrong).problems, problems)
+    assert.deepEqual(tableFor(RECORDS, { rows: { ...ROWS.rows, 'Check commands': [...ROWS.rows['Check commands'], 'Modules/Catalog/Lang/en/demo.php'] } }).problems, [
+      `${at}: backend/app/Modules/Catalog/Lang/en/demo.php is named twice; a file counts in one row only`,
+    ])
+    assert.deepEqual(tableFor(RECORDS, { rows: { ...ROWS.rows, 'Demo data': [] } }).problems, [none('Demo data')])
+    assert.deepEqual(tableFor(RECORDS, { rows: { ...ROWS.rows, 'Demo data': [...ROWS.rows['Demo data'], 42] } }).problems, [none('Demo data')])
+    assert.deepEqual(tableOf({ ...report(RECORDS), files: FILES }).problems, [none('Check commands'), none('Demo data')])
+
+    const root = repository()
+    write(root, at, `${JSON.stringify(wrong, null, 2)}\n`)
+    const before = snapshot(root)
+
+    assert.deepEqual(run(root, 'write').problems, problems)
+    assert.deepEqual(run(root, 'check').problems, problems)
+    assert.deepEqual(snapshot(root), before)
   })
 
   it('fails on a file of backend/app in no row, whether the report counts its lines or it has none, and writes nothing', () => {
     const records = [...RECORDS, ['Console/Kernel.php', 30, 20], ['Modules/Reports/Summary.php', 10, 5]]
-    const table = tableOf({ ...report(records), files: [...records.map(([file]) => file), ...OTHER_FILES, 'helpers.php'] })
+    const table = tableOf({ ...report(records), files: [...records.map(([file]) => file), ...OTHER_FILES, 'helpers.php'], rows: ROWS })
 
     assert.deepEqual(table.problems, [`backend/app/Console/Kernel.php: ${NO_ROW}`, `backend/app/Modules/Reports/Summary.php: ${NO_ROW}`, `backend/app/helpers.php: ${NO_ROW}`])
 
@@ -180,17 +262,17 @@ describe('the table', () => {
   })
 
   it('fails on a file the report counts twice, a file backend/app does not hold, and a report whose files do not add up to its total', () => {
-    const twice = tableOf({ ...report(RECORDS), records: report([...RECORDS, RECORDS[6]]).records, files: FILES })
+    const twice = tableOf({ ...report(RECORDS), records: report([...RECORDS, RECORDS[6]]).records, files: FILES, rows: ROWS })
     const removed = [...RECORDS, ['Modules/Billing/Old/Removed.php', 10, 0]]
-    const stale = tableOf({ ...report(removed), files: FILES })
-    const totals = (changes) => tableOf({ ...report(RECORDS, changes), files: FILES }).problems
-    const counts = (covered, lines, files) => `backend/coverage/jsonl: its files add up to 5,797 covered lines of 6,500 in 14 files, and its meta.json counts ${covered} of ${lines} in ${files}`
+    const stale = tableOf({ ...report(removed), files: FILES, rows: ROWS })
+    const totals = (changes) => tableOf({ ...report(RECORDS, changes), files: FILES, rows: ROWS }).problems
+    const counts = (covered, lines, files) => `backend/coverage/jsonl: its files add up to 5,840 covered lines of 7,200 in 19 files, and its meta.json counts ${covered} of ${lines} in ${files}`
 
     assert.deepEqual(twice.problems, ['backend/app/Modules/Dian/Transmission/SendBillSync.php: counted twice in the report'])
     assert.deepEqual(stale.problems, ['backend/app/Modules/Billing/Old/Removed.php: in the report, but not in backend/app; run make coverage again'])
-    assert.deepEqual(totals({ executableLines: 6501 }), [counts('5,797', '6,501', 14)])
-    assert.deepEqual(totals({ executedLines: 5796 }), [counts('5,796', '6,500', 14)])
-    assert.deepEqual(totals({ files: 15 }), [counts('5,797', '6,500', 15)])
+    assert.deepEqual(totals({ executableLines: 7201 }), [counts('5,840', '7,201', 19)])
+    assert.deepEqual(totals({ executedLines: 5839 }), [counts('5,839', '7,200', 19)])
+    assert.deepEqual(totals({ files: 20 }), [counts('5,840', '7,200', 20)])
   })
 })
 
@@ -221,8 +303,8 @@ describe('the marks', () => {
     assert.ok(en.startsWith('| Module | Covered lines | Lines | Coverage | Threshold |\n| --- | ---: | ---: | ---: | ---: |\n| Billing | 1,895 | 2,000 | 94.8 % | 90 % |\n'), en)
     assert.ok(es.startsWith('| Módulo | Líneas cubiertas | Líneas | Cobertura | Umbral |\n| --- | ---: | ---: | ---: | ---: |\n| Billing | 1.895 | 2.000 | 94,8 % | 90 % |\n'), es)
     assert.ok(en.includes('\n| Catalog | 240 | 300 | 80.0 % | — |\n'), en)
-    assert.ok(en.includes('\n| Common code: Http, Providers, Rules, Support | 180 | 200 | 90.0 % | — |\n| Total | 5,797 | 6,500 | 89.2 % | — |\n'), en)
-    assert.ok(es.includes('\n| Código común: Http, Providers, Rules, Support | 180 | 200 | 90,0 % | — |\n| Total | 5.797 | 6.500 | 89,2 % | — |\n'), es)
+    assert.ok(en.includes('\n| Common code: Http, Providers, Rules, Support | 180 | 200 | 90.0 % | — |\n| Check commands | 3 | 500 | 0.6 % | — |\n| Demo data | 40 | 200 | 20.0 % | — |\n| Total | 5,840 | 7,200 | 81.1 % | — |\n'), en)
+    assert.ok(es.includes('\n| Código común: Http, Providers, Rules, Support | 180 | 200 | 90,0 % | — |\n| Comandos de revisión | 3 | 500 | 0,6 % | — |\n| Datos de ejemplo | 40 | 200 | 20,0 % | — |\n| Total | 5.840 | 7.200 | 81,1 % | — |\n'), es)
     assert.ok(en.endsWith('\n\nThe core, the modules a document goes through (Billing, Dian, Delivery and Payments): 3,807 of 4,200 lines, 90.6 %.'), en)
     assert.ok(es.endsWith('\n\nEl núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 3.807 de 4.200 líneas, 90,6 %.'), es)
     assert.equal(sentenceOf(table, 'en'), "Of the code a document goes through, the backend's tests run 90.6 % of the lines. [docs/coverage.md](docs/coverage.md#by-module) gives each module's figure, and says what the measure leaves out.")
@@ -231,7 +313,7 @@ describe('the marks', () => {
     const documents = compare('docs/coverage.md', 'docs/es/coverage.md', DOCS['docs/coverage.md'].replace('Not measured yet.', en), DOCS['docs/es/coverage.md'].replace('Todavía sin medir.', es))
     const readmes = compare('README.md', 'README.es.md', DOCS['README.md'].replace('Not measured yet.', sentenceOf(table, 'en')), DOCS['README.es.md'].replace('Todavía sin medir.', sentenceOf(table, 'es')))
     assert.deepEqual(documents.problems, [])
-    assert.equal(documents.counts.figures, 40)
+    assert.equal(documents.counts.figures, 46)
     assert.deepEqual(readmes.problems, [])
     assert.deepEqual([readmes.counts.figures, readmes.counts.links], [1, 1])
   })
@@ -338,11 +420,19 @@ describe('the comparison', () => {
   it('fails, and writes nothing, when a published figure is more than half a point from the measured one', () => {
     const root = repository()
     assert.deepEqual(run(root, 'write').problems, [])
-    measure(root, billing(1409))
+    // Billing's first file and the first check command both run more lines than when the figures were written.
+    measure(root, billing(1409).map((record) => (record[0] === 'Modules/Billing/Console/StressNumberingCommand.php' ? [record[0], 120, 10] : record)))
     write(root, 'README.es.md', read(root, 'README.es.md').replace('90,6 %', '92,0 %'))
     const before = snapshot(root)
+    const checks = "the check commands' row"
 
-    assert.deepEqual(run(root, 'check').problems, [apart('docs/coverage.md', 'Billing', '94.8', '95.45'), apart('docs/es/coverage.md', 'Billing', '94.8', '95.45'), apart('README.es.md', 'the core', '92.0', '90.98')])
+    assert.deepEqual(run(root, 'check').problems, [
+      apart('docs/coverage.md', 'Billing', '94.8', '95.45'),
+      apart('docs/coverage.md', checks, '0.6', '2.00'),
+      apart('docs/es/coverage.md', 'Billing', '94.8', '95.45'),
+      apart('docs/es/coverage.md', checks, '0.6', '2.00'),
+      apart('README.es.md', 'the core', '92.0', '90.98'),
+    ])
     assert.deepEqual(snapshot(root), before)
   })
 
@@ -350,10 +440,12 @@ describe('the comparison', () => {
     const root = repository()
     assert.deepEqual(run(root, 'write').problems, [])
     write(root, 'docs/coverage.md', read(root, 'docs/coverage.md').replace(/^\| Payments .*\n/m, ''))
+    write(root, 'docs/es/coverage.md', read(root, 'docs/es/coverage.md').replace(/^\| Datos de ejemplo .*\n/m, ''))
     write(root, 'README.md', read(root, 'README.md').replace(END, ''))
 
     assert.deepEqual(run(root, 'check').problems, [
       'docs/coverage.md: no published figure for Payments; run make coverage to publish it again',
+      "docs/es/coverage.md: no published figure for the demo data's row; run make coverage to publish it again",
       `README.md: needs the marks "${START}" and "${END}", once each and in this order`,
     ])
   })

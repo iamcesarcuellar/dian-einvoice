@@ -1,0 +1,31 @@
+{
+  "$comment": "The rows of their own of make coverage's table (e2e/docs/coverage.mjs, docs/coverage.md): code of backend/app that runs outside the backend's tests, each file named by its path from backend/app and counted in its row of its own, not in its module's or the common code's. Check commands: the artisan commands that make's checks run against the running stack or the emulated cloud, through make dian-check, delivery-check, stress, payments-check, chaos, api-check and ui-check, and make cloud-check, cloud-e2e, cloud-rotate and cloud-drill; the commands the product and its operation use stay in their row, and so does the code a check command uses. Demo data: each module's demo seeder and its texts, which make demo, seed, cloud-demo and screenshots load. make coverage fails when a row of its own lists no file, when this file names a file backend/app does not hold or a file twice, and when it names another row.",
+  "rows": {
+    "Check commands": [
+      "Modules/Billing/Console/StressNumberingCommand.php",
+      "Modules/Delivery/Console/DeliveryCheckCommand.php",
+      "Modules/Developers/Console/ApiCheckCommand.php",
+      "Modules/Dian/Console/DianChaosCommand.php",
+      "Modules/Dian/Console/DianCheckCommand.php",
+      "Modules/Payments/Console/PaymentsCheckCommand.php",
+      "Modules/Workspace/Console/UiCheckCommand.php",
+      "Support/Cloud/CloudCheckCommand.php",
+      "Support/Cloud/CloudDrillCommand.php"
+    ],
+    "Demo data": [
+      "Modules/Billing/Database/Seeders/DemoSeeder.php",
+      "Modules/Billing/Lang/en/demo.php",
+      "Modules/Billing/Lang/es/demo.php",
+      "Modules/Catalog/Database/Seeders/DemoSeeder.php",
+      "Modules/Catalog/Lang/en/demo.php",
+      "Modules/Catalog/Lang/es/demo.php",
+      "Modules/Developers/Database/Seeders/DemoSeeder.php",
+      "Modules/Developers/Lang/en/demo.php",
+      "Modules/Developers/Lang/es/demo.php",
+      "Modules/Dian/Database/Seeders/DemoSeeder.php",
+      "Modules/Identity/Database/Seeders/DemoSeeder.php",
+      "Modules/Identity/Lang/en/demo.php",
+      "Modules/Identity/Lang/es/demo.php"
+    ]
+  }
+}

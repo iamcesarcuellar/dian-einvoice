@@ -2,14 +2,14 @@
 
 [English](../coverage.md) · **Español**
 
-<!-- Traducción de docs/coverage.md con SHA-256 fa09e77dd89ba5700e39d12d4d9cfffffa898e11254d2b09338363593576dd79. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/coverage.md con SHA-256 95435aaa883dee1e69b96c1aeb3f253cc15f6b08de07a72ae0063d0a11585fed. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo. `make coverage` la mide, escribe la tabla de abajo y la cifra del README, y revisa los umbrales del núcleo. Una línea cubierta es una línea que una prueba ejecutó, no una línea que una prueba revisó: una prueba puede ejecutar una línea sin hacer ninguna aserción sobre lo que hizo.
 
 ## Qué se mide
 
 - **Las pruebas:** todas las pruebas del backend, las mismas que corre `make test-backend`, con la misma configuración: las unitarias, y las de integración contra MySQL, Redis y el simulador.
-- **El código:** los archivos PHP de `backend/app`, salvo las plantillas de Blade. Cada archivo cae en una fila: uno de los nueve módulos de `backend/app/Modules`, o el código común de `backend/app/Http`, `backend/app/Providers`, `backend/app/Rules` y `backend/app/Support`. Las filas suman el total, y `make coverage` falla cuando un archivo no cae en ninguna fila. La fila de un módulo lleva todo lo de su carpeta, también sus rutas, sus migraciones, sus seeders y sus traducciones. Las líneas de un archivo de traducciones cuentan como ejecutadas en cuanto el archivo se carga. Los archivos sin líneas ejecutables, como las interfaces, y los enums y las excepciones sin métodos, no cuentan líneas.
+- **El código:** los archivos PHP de `backend/app`, salvo las plantillas de Blade. Cada archivo cae en una fila: uno de los nueve módulos de `backend/app/Modules`, el código común de `backend/app/Http`, `backend/app/Providers`, `backend/app/Rules` y `backend/app/Support`, o una de dos filas propias, la de los comandos de revisión y la de los datos de ejemplo. Las filas suman el total, y `make coverage` falla cuando un archivo no cae en ninguna fila. La fila de un módulo, como la del código común, lleva todo lo de su carpeta, también sus rutas, sus migraciones y sus traducciones, salvo los archivos de las filas propias. Las líneas de un archivo de traducciones cuentan como ejecutadas en cuanto el archivo se carga. Los archivos sin líneas ejecutables, como las interfaces, y los enums y las excepciones sin métodos, no cuentan líneas.
 - **La medida:** solo líneas. Una línea cuenta como cubierta cuando una prueba la ejecutó, sin importar qué camino tomaron sus condiciones.
 - **El driver:** PCOV 1.0.12, la extensión de PHP que registra las líneas que ejecuta un proceso, sobre PHP 8.5 (8.5.12 en las ejecuciones que midieron estas cifras). Solo está en la imagen del target `coverage` de `backend/Dockerfile`, que corre el servicio `api-coverage` de compose, y solo `make coverage` corre ese servicio. Las imágenes del stack local, de `make test-backend` y de las funciones no lo llevan.
 
@@ -19,34 +19,58 @@ Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo. 
 
 | Módulo | Líneas cubiertas | Líneas | Cobertura | Umbral |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 1.732 | 2.366 | 73,2 % | ninguno |
-| Catalog | 537 | 630 | 85,2 % | — |
-| Delivery | 1.394 | 1.769 | 78,8 % | ninguno |
-| Developers | 1.086 | 1.470 | 73,9 % | — |
-| Dian | 1.959 | 2.545 | 77,0 % | ninguno |
-| Identity | 1.064 | 1.200 | 88,7 % | — |
-| Payments | 392 | 565 | 69,4 % | ninguno |
+| Billing | 1.693 | 2.051 | 82,5 % | 80 % |
+| Catalog | 487 | 546 | 89,2 % | — |
+| Delivery | 1.391 | 1.573 | 88,4 % | 85 % |
+| Developers | 1.069 | 1.246 | 85,8 % | — |
+| Dian | 1.953 | 2.174 | 89,8 % | 85 % |
+| Identity | 1.048 | 1.119 | 93,7 % | — |
+| Payments | 389 | 456 | 85,3 % | 85 % |
 | Reference | 78 | 194 | 40,2 % | — |
-| Workspace | 319 | 577 | 55,3 % | — |
-| Código común: Http, Providers, Rules, Support | 1.517 | 2.653 | 57,2 % | — |
+| Workspace | 316 | 472 | 66,9 % | — |
+| Código común: Http, Providers, Rules, Support | 1.517 | 1.898 | 79,9 % | — |
+| Comandos de revisión | 21 | 1.836 | 1,1 % | — |
+| Datos de ejemplo | 116 | 404 | 28,7 % | — |
 | Total | 10.078 | 13.969 | 72,1 % | — |
 
-El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 5.477 de 7.245 líneas, 75,6 %.
+El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 5.426 de 6.254 líneas, 86,8 %.
 
 <!-- make coverage writes up to here -->
 
 El núcleo son los cuatro módulos por los que pasa un documento. Billing lo numera y calcula sus totales. Dian arma su XML, lo firma y lo envía a la DIAN. Delivery dibuja su PDF y lo envía por correo cuando la DIAN lo acepta. Payments registra lo que se paga contra él.
 
+## Comandos de revisión y datos de ejemplo
+
+Dos filas llevan código que corre por fuera de las pruebas del backend. `e2e/docs/coverage-rows.json` nombra sus archivos uno por uno, y cada uno de esos archivos cuenta en su fila propia, no en la de su módulo ni en la del código común. `make coverage` falla cuando ese archivo nombra un archivo que `backend/app` no tiene, nombra un archivo dos veces o nombra otra fila, y cuando deja alguna de las dos filas sin archivos.
+
+**Comandos de revisión** lleva los nueve comandos que make corre como revisiones contra el stack en marcha o contra la nube emulada. PHPUnit solo corre la guarda de siete de ellos, que se niega a correr en producción (`backend/tests/Integration/Security/ErrorsAndHeadersTest.php`).
+
+| Comando | Archivo en `backend/app` | Objetivos de make | Trabajo del CI |
+| --- | --- | --- | --- |
+| `dian:check` | `Modules/Dian/Console/DianCheckCommand.php` | `make dian-check`, `make checks` | End-to-end test and checks |
+| `delivery:check` | `Modules/Delivery/Console/DeliveryCheckCommand.php` | `make delivery-check`, `make checks` | ninguno |
+| `billing:stress` | `Modules/Billing/Console/StressNumberingCommand.php` | `make stress`, `make checks` | ninguno |
+| `payments:check` | `Modules/Payments/Console/PaymentsCheckCommand.php` | `make payments-check`, `make checks` | End-to-end test and checks |
+| `dian:chaos` | `Modules/Dian/Console/DianChaosCommand.php` | `make chaos`, `make checks` | ninguno |
+| `api:check` | `Modules/Developers/Console/ApiCheckCommand.php` | `make api-check`, `make checks` | End-to-end test and checks |
+| `ui:check` | `Modules/Workspace/Console/UiCheckCommand.php` | `make ui-check`, `make checks` | ninguno |
+| `cloud:check` | `Support/Cloud/CloudCheckCommand.php` | `make cloud-check`, `make cloud-e2e`, `make cloud-rotate SECRET=database-application` | Emulated cloud |
+| `cloud:drill` | `Support/Cloud/CloudDrillCommand.php` | `make cloud-drill` | ninguno |
+
+`make chaos`, `make cloud-check` y `make cloud-drill` corren su comando a través de `scripts/chaos.sh`, `scripts/cloud-check.sh` y `scripts/cloud-drill.sh`. Los objetivos de la nube emulada lo corren en la función de consola. Los comandos que el producto y su operación usan se quedan en su fila. Entre ellos están `chain:status` y `dian:probe`, que `make cloud-drill` corre como pasos de un runbook, y `migrations:check`, que corre sin el stack. Lo mismo pasa con el código que usa un comando de revisión, como `Support/Cloud/EmulatedCloud.php`.
+
+**Datos de ejemplo** lleva los seeders de la demo de Billing, Catalog, Developers, Dian e Identity, y los textos de la demo de cuatro de ellos, en inglés y en español: `Lang/en/demo.php` y `Lang/es/demo.php` de Billing, Catalog, Developers e Identity. `make demo`, `make seed`, `make cloud-demo` y `make screenshots` los cargan. En el CI, el trabajo End-to-end test and checks corre `make demo`, y el trabajo Emulated cloud corre `make cloud-demo`. Ninguna prueba del backend corre un seeder de la demo. Los textos cuentan como ejecutados porque la prueba de las traducciones (`backend/tests/Unit/Support/TranslationFilesTest.php`) carga cada archivo de traducciones de los módulos.
+
 ## Umbrales
 
 Los umbrales del núcleo están en `e2e/docs/coverage-thresholds.json`, con su regla arriba. Solo los cuatro módulos del núcleo llevan uno. Un umbral es lo que su módulo midió cuando se fijó, redondeado hacia abajo a un múltiplo de 5, y nunca menos de 80 %. Se sube a mano, y nunca se baja para que una ejecución pase. `make coverage` falla cuando un módulo del núcleo mide por debajo de su umbral, y cuando el archivo rompe su regla.
 
-Ninguno de los cuatro llegó a 80 % cuando se escribió el archivo: Billing midió 73,2 %, Dian 77,0 %, Delivery 78,8 % y Payments 69,4 %. Así que ninguno tiene umbral, y el archivo guarda lo que midió cada uno. Hoy la cifra de ningún módulo hace fallar `make coverage`.
+Cada módulo del núcleo tiene un umbral: Billing, 80 %, que sale del 82,5 % que midió cuando se fijó; Dian, 85 %, del 89,8 %; Delivery, 85 %, del 88,4 %; y Payments, 85 %, del 85,3 %. `make coverage` midió los cuatro con los comandos de revisión y los datos de ejemplo en sus filas propias.
 
 ## Qué no se mide
 
 - El código que solo ejecutan procesos que las pruebas arrancan aparte: los que las pruebas de concurrencia bifurcan (`backend/tests/Support/Parallel.php`), y el `php artisan scramble:export` de la prueba de la referencia de la API (`backend/tests/Integration/Developers/ApiReferenceTest.php`). Cada uno de esos procesos termina sin devolverle sus líneas a PHPUnit, así que una línea que solo ellos ejecutan cuenta como no cubierta.
-- Lo que ejecutan `make e2e`, `make checks` y la nube emulada: las pruebas en el navegador, las revisiones contra el stack en marcha, los workers de la cola, el relay y las funciones Lambda. Los comandos que corre `make checks` están en los módulos, así que una línea que solo ellos ejecutan cuenta en la fila de su módulo, como no cubierta.
+- Lo que ejecutan `make e2e`, `make checks` y la nube emulada: las pruebas en el navegador, las revisiones contra el stack en marcha, los workers de la cola, el relay y las funciones Lambda. Los comandos de revisión cuentan en su fila propia. El código que usan cuenta en la fila de su módulo o en la del código común, donde una línea que solo ejecuta una revisión cuenta como no cubierta.
 - Las plantillas de Blade del PDF y de los correos, bajo `backend/app/Modules/Delivery/Views` y `backend/app/Modules/Identity/Views`. PHP ejecuta las copias que Blade compila en `backend/storage/framework/views`, así que ninguna ejecución podría contar sus líneas, y `backend/phpunit.xml` las deja por fuera. Las pruebas las renderizan de todos modos: las pruebas del PDF leen de vuelta su texto.
 - Las ramas y los caminos: una línea con una condición cuenta como cubierta en cuanto se ejecuta, sin importar qué camino tome la condición.
 - Las pruebas de la aplicación web, del simulador, de las funciones, de la app de CDK y de las herramientas del repositorio (`make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools`).

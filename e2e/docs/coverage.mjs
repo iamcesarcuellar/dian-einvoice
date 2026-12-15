@@ -1,14 +1,17 @@
 // make coverage: the line coverage of the backend's tests, measured and published. PHPUnit runs the tests of make
 // test-backend with PCOV and writes its JSON Lines report to backend/coverage/jsonl: meta.json with the report's
 // totals, and coverage.jsonl with one line for each file of backend/app that has executable lines, and how many of them
-// the tests ran. This script sums those lines by row: one row for each of the nine modules of app/Modules, and one for
-// the common code of app/Http, app/Providers, app/Rules and app/Support. Each file of backend/app falls in one row, and
-// the rows add up to the report's total. It writes the table to docs/coverage.md and docs/es/coverage.md, and the
-// figure of the core, the modules a document goes through, to README.md and README.es.md, each between its two marks
-// and in the notation of its language. It fails when the thresholds file breaks its rule (coverage-thresholds.json) or
-// a module of the core measures below its threshold. With --check it writes nothing: it fails when a published figure
-// is more than TOLERANCE points from the measured one, as CI does. With --summary it prints the measured table in
-// Markdown, for the summary of a CI job. No dependencies: make test-tools tests it (coverage.test.mjs).
+// the tests ran. This script sums those lines by row: one row for each of the nine modules of app/Modules, one for the
+// common code of app/Http, app/Providers, app/Rules and app/Support, and two rows of their own for code that runs
+// outside the backend's tests, whose files coverage-rows.json names one by one: the commands make's checks run against
+// the running stack or the emulated cloud, and the demo data. Each file of backend/app falls in one row, and the rows
+// add up to the report's total. It writes the table to docs/coverage.md and docs/es/coverage.md, and the figure of the
+// core, the modules a document goes through, to README.md and README.es.md, each between its two marks and in the
+// notation of its language. It fails when the rows file or the thresholds file breaks its rules (coverage-rows.json,
+// coverage-thresholds.json) or a module of the core measures below its threshold. With --check it writes nothing: it
+// fails when a published figure is more than TOLERANCE points from the measured one, as CI does. With --summary it
+// prints the measured table in Markdown, for the summary of a CI job. No dependencies: make test-tools tests it
+// (coverage.test.mjs).
 //
 //   node docs/coverage.mjs [--check | --summary] <root of the repository>
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -25,11 +28,20 @@ export const REPORT = 'backend/coverage/jsonl'
 /** The thresholds of the core, with their rule. */
 export const THRESHOLDS = 'e2e/docs/coverage-thresholds.json'
 
+/** The files of each row of its own, named one by one, with their rules. */
+export const ROWS = 'e2e/docs/coverage-rows.json'
+
 /** The nine modules of app/Modules, one row each, in the order of the table. */
 export const MODULES = ['Billing', 'Catalog', 'Delivery', 'Developers', 'Dian', 'Identity', 'Payments', 'Reference', 'Workspace']
 
 /** The folders of the code the modules share, which make one row together. */
 export const COMMON = ['Http', 'Providers', 'Rules', 'Support']
+
+/** The rows of their own, after the common code: code that runs outside the backend's tests, which ROWS names file by file. */
+export const OWN_ROWS = ['Check commands', 'Demo data']
+
+/** Every row of the table, in its order. */
+const TABLE_ROWS = [...MODULES, 'Common', ...OWN_ROWS]
 
 /** The core: the modules a document goes through, the only ones with a threshold. */
 export const CORE = ['Billing', 'Dian', 'Delivery', 'Payments']
@@ -55,7 +67,7 @@ export const PUBLISHED = [
 const WORDS = {
   en: {
     header: '| Module | Covered lines | Lines | Coverage | Threshold |',
-    common: 'Common code: Http, Providers, Rules, Support',
+    rows: { Common: 'Common code: Http, Providers, Rules, Support', 'Check commands': 'Check commands', 'Demo data': 'Demo data' },
     total: 'Total',
     none: 'none',
     core: 'The core,',
@@ -64,7 +76,7 @@ const WORDS = {
   },
   es: {
     header: '| Módulo | Líneas cubiertas | Líneas | Cobertura | Umbral |',
-    common: 'Código común: Http, Providers, Rules, Support',
+    rows: { Common: 'Código común: Http, Providers, Rules, Support', 'Check commands': 'Comandos de revisión', 'Demo data': 'Datos de ejemplo' },
     total: 'Total',
     none: 'ninguno',
     core: 'El núcleo,',
@@ -75,6 +87,9 @@ const WORDS = {
 
 /** A list for a message: "a", "a and b", "a, b and c". */
 const list = (items) => (items.length < 2 ? (items[0] ?? 'none') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`)
+
+/** A row's label in a language: a module's name, or what WORDS calls the common code and each row of its own. */
+const labelOf = (row, language) => WORDS[language].rows[row] ?? row
 
 /** An integer in the notation of a language: 6,500 in English, 6.500 in Spanish. */
 export const integer = (value, language) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, language === 'en' ? ',' : '.')
@@ -106,15 +121,53 @@ export function rowOf(file) {
 const NO_ROW = 'in no row; a file of backend/app belongs to one of the nine modules of app/Modules, or to the common code of app/Http, app/Providers, app/Rules and app/Support'
 
 /**
- * The table of a report: the covered and executable lines of each row, with its files, the total, the core, and the
- * problems. `records` are the lines of coverage.jsonl, `meta` its meta.json, and `files` every file of backend/app,
- * from there, those without executable lines included.
+ * The row of its own of each file the rows file names, and the problems of that file. Each row of its own lists its
+ * files by their path from backend/app, each a file backend/app holds, and a file is named once in all; the rows file
+ * names no other row.
  */
-export function tableOf({ meta, records, files }) {
+function ownRowsOf(file, present) {
   const problems = []
-  const rows = [...MODULES, 'Common'].map((row) => ({ row, covered: 0, lines: 0, files: [] }))
-  const byName = new Map(rows.map((row) => [row.row, row]))
+  const owner = new Map()
+  const lists = file?.rows ?? {}
+
+  for (const row of OWN_ROWS) {
+    const paths = lists[row]
+
+    if (!Array.isArray(paths) || paths.length === 0 || !paths.every((path) => typeof path === 'string')) {
+      problems.push(`${ROWS}: no list of files for ${row}; name each of its files by its path from backend/app`)
+      continue
+    }
+
+    for (const path of paths) {
+      if (owner.has(path)) {
+        problems.push(`${ROWS}: ${SOURCE}/${path} is named twice; a file counts in one row only`)
+      } else if (!present.has(path)) {
+        problems.push(`${ROWS}: ${row} names ${SOURCE}/${path}, and backend/app holds no such file`)
+      } else {
+        owner.set(path, row)
+      }
+    }
+  }
+
+  for (const name of Object.keys(lists).filter((key) => !OWN_ROWS.includes(key))) {
+    problems.push(`${ROWS}: ${name} is not a row of the table; the rows of their own are ${list(OWN_ROWS)}`)
+  }
+
+  return { owner, problems }
+}
+
+/**
+ * The table of a report: the covered and executable lines of each row, with its files, the total, the core, and the
+ * problems. `records` are the lines of coverage.jsonl, `meta` its meta.json, `files` every file of backend/app, from
+ * there, those without executable lines included, and `rows` the rows file, whose files count in their row of their
+ * own instead of their module's or the common code's.
+ */
+export function tableOf({ meta, records, files, rows: rowsFile }) {
   const present = new Set(files)
+  const { owner, problems } = ownRowsOf(rowsFile, present)
+  const rows = TABLE_ROWS.map((row) => ({ row, covered: 0, lines: 0, files: [] }))
+  const byName = new Map(rows.map((row) => [row.row, row]))
+  const rowFor = (file) => owner.get(file) ?? rowOf(file)
   const counted = new Set()
   let covered = 0
   let lines = 0
@@ -128,7 +181,7 @@ export function tableOf({ meta, records, files }) {
     counted.add(record.file)
     covered += record.executed
     lines += record.executable
-    const row = byName.get(rowOf(record.file))
+    const row = byName.get(rowFor(record.file))
 
     if (row === undefined) {
       problems.push(`${SOURCE}/${record.file}: ${NO_ROW}`)
@@ -144,7 +197,7 @@ export function tableOf({ meta, records, files }) {
   }
 
   // A file without executable lines is not in the report, and still falls in a row.
-  for (const file of files.filter((path) => path.endsWith('.php') && !counted.has(path) && rowOf(path) === null)) {
+  for (const file of files.filter((path) => path.endsWith('.php') && !counted.has(path) && rowFor(path) === null)) {
     problems.push(`${SOURCE}/${file}: ${NO_ROW}`)
   }
 
@@ -156,7 +209,7 @@ export function tableOf({ meta, records, files }) {
 
   const sum = (names) => names.map((name) => byName.get(name)).reduce((total, row) => ({ covered: total.covered + row.covered, lines: total.lines + row.lines }), { covered: 0, lines: 0 })
 
-  return { rows, total: sum([...MODULES, 'Common']), core: sum(CORE), problems }
+  return { rows, total: sum(TABLE_ROWS), core: sum(CORE), problems }
 }
 
 /**
@@ -230,7 +283,7 @@ export function blockOf(table, file, language) {
   return [
     words.header,
     '| --- | ---: | ---: | ---: | ---: |',
-    ...table.rows.map(({ row, covered, lines }) => line(row === 'Common' ? words.common : row, covered, lines, threshold(row))),
+    ...table.rows.map(({ row, covered, lines }) => line(labelOf(row, language), covered, lines, threshold(row))),
     line(words.total, table.total.covered, table.total.lines, '—'),
     '',
     words.coreLine(integer(table.core.covered, language), integer(table.core.lines, language), percent(table.core.covered, table.core.lines, language)),
@@ -287,7 +340,7 @@ export function publishedOf(text, language, kind) {
   for (const line of block.split('\n')) {
     if (line.trim().startsWith('|')) {
       const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
-      const key = cells[0] === words.common ? 'Common' : cells[0] === words.total ? 'Total' : MODULES.includes(cells[0]) ? cells[0] : null
+      const key = cells[0] === words.total ? 'Total' : (TABLE_ROWS.find((row) => labelOf(row, language) === cells[0]) ?? null)
 
       if (key !== null) {
         figures.set(key, percentage(cells[3] ?? ''))
@@ -302,9 +355,9 @@ export function publishedOf(text, language, kind) {
 
 /** The problems of a file's published figures against the measured ones: one missing, or more than TOLERANCE apart. */
 function compared(figures, table, kind, path) {
-  const name = (key) => ({ Common: 'the common code', Total: 'the total', Core: 'the core' })[key] ?? key
+  const name = (key) => ({ Common: 'the common code', 'Check commands': "the check commands' row", 'Demo data': "the demo data's row", Total: 'the total', Core: 'the core' })[key] ?? key
   const measured = (key) => (key === 'Total' ? table.total : key === 'Core' ? table.core : table.rows.find((row) => row.row === key))
-  const keys = kind === 'table' ? [...MODULES, 'Common', 'Total', 'Core'] : ['Core']
+  const keys = kind === 'table' ? [...TABLE_ROWS, 'Total', 'Core'] : ['Core']
 
   return keys.flatMap((key) => {
     const published = figures.get(key) ?? null
@@ -328,7 +381,7 @@ function filesUnder(folder, base = folder) {
 
 /** The table as make coverage prints it. */
 function printed(table, thresholds, meta, files) {
-  const label = (row) => (row === 'Common' ? WORDS.en.common : row)
+  const label = (row) => labelOf(row, 'en')
   const width = Math.max(...[...table.rows.map((row) => label(row.row)), 'The core'].map((text) => text.length))
   const line = (name, covered, lines, extra = '') => `  ${name.padEnd(width)}  ${integer(covered, 'en').padStart(6)} of ${integer(lines, 'en').padStart(6)} lines  ${percent(covered, lines, 'en').padStart(7)}${extra}`
   const templates = files.filter((file) => file.endsWith('.blade.php')).length
@@ -360,7 +413,7 @@ export function run(root, mode = 'write') {
     .filter((line) => line.trim() !== '')
     .map((line) => JSON.parse(line))
   const files = filesUnder(join(root, SOURCE))
-  const table = tableOf({ meta, records, files })
+  const table = tableOf({ meta, records, files, rows: exists(ROWS) ? JSON.parse(read(ROWS)) : {} })
   const thresholds = exists(THRESHOLDS) ? JSON.parse(read(THRESHOLDS)) : {}
 
   if (mode === 'summary') {
