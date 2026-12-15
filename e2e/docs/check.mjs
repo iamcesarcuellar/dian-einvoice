@@ -1,10 +1,11 @@
 // make docs-check (part of make lint): the README and the documentation hold true, in English and in Spanish. Every make
-// target and every file of the repository that both READMEs, both indexes of the documentation and the reference
-// documents in both languages name exist; every relative link of every Markdown file of the repository (git's list,
-// the files not committed yet included) resolves, its anchor included; every image they show exists and keeps to its
-// size (a screenshot of docs/assets 400 KB, a GIF 5 MB); every Mermaid diagram can be drawn, by Mermaid itself in the
-// browser of the container; and every document has its Spanish translation, which follows it and keeps its code,
-// links, figures and structure (translations.mjs); and the API reference in Spanish, openapi.es.json, describes the
+// target and every file of the repository that both READMEs, both indexes of the documentation, the reference
+// documents and the decision records in both languages name exist; every relative link of every Markdown file of the
+// repository (git's list, the files not committed yet included) resolves, its anchor included; every image they show
+// exists and keeps to its size (a screenshot of docs/assets 400 KB, a GIF 5 MB); every Mermaid diagram can be drawn, by
+// Mermaid itself in the browser of the container; every document has its Spanish translation, which follows it and
+// keeps its code, links, figures and structure (translations.mjs); the decision records keep their form, their numbers
+// and their index, in both languages (decisions.mjs); and the API reference in Spanish, openapi.es.json, describes the
 // contract of openapi.json with every text translated (reference.mjs). It writes nothing.
 //
 //   node docs/check.mjs <root of the repository>
@@ -13,6 +14,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, extname, join, relative, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { checkDecisions, namedBaseOf } from './decisions.mjs'
 import { checkReference } from './reference.mjs'
 import { checkTranslations } from './translations.mjs'
 
@@ -24,7 +26,8 @@ const ROOT_FILES = new Set(['Makefile', 'compose.yaml', 'LICENSE', 'NOTICE', 'NO
 // Files the docs name that make creates, never in git: they exist once the target that writes them has run.
 const GENERATED = new Map([['backend/.env', 'make env']])
 // The documents whose make targets and files are checked, and the folder their short paths start from: the
-// architecture and the DIAN conformance write the backend's paths from backend/ (app/..., tests/..., config/...).
+// architecture and the DIAN conformance write the backend's paths from backend/ (app/..., tests/..., config/...). The
+// decision records and their indexes are checked too, their paths from the root (namedBaseOf in decisions.mjs).
 const NAMED = new Map([
   ['README.md', null],
   ['README.es.md', null],
@@ -40,6 +43,9 @@ const NAMED = new Map([
   ['docs/es/cost.md', null],
 ])
 const BACKEND_PATHS = /^(app|bootstrap|config|database|resources|routes|tests)\//
+
+/** The folder a named document's short paths start from (null: the root), or undefined for a document not checked. */
+const baseOf = (path) => namedBaseOf(path, NAMED)
 
 const problems = []
 const counts = { files: 0, links: 0, anchors: 0, images: 0, targets: 0, paths: 0, diagrams: 0 }
@@ -168,9 +174,11 @@ for (const file of markdownFiles().sort()) {
     diagrams.push({ file: relative(root, file), code })
   }
 
-  // The make targets and the files the README, the index of the documentation and the reference documents name, in code.
-  if (NAMED.has(relative(root, file))) {
-    const base = NAMED.get(relative(root, file))
+  // The make targets and the files the README, the index of the documentation, the reference documents and the decision
+  // records name, in code.
+  const base = baseOf(relative(root, file))
+
+  if (base !== undefined) {
     const code = [...text.matchAll(/^```[^\n]*\n([\s\S]*?)^```[ \t]*$/gm)].map(([, block]) => block).concat([...body.matchAll(/`([^`\n]+)`/g)].map(([, span]) => span))
 
     for (const snippet of code) {
@@ -241,7 +249,7 @@ if (diagrams.length > 0) {
 }
 
 console.log(
-  `docs: ${counts.files} Markdown files, ${counts.links} relative links (${counts.anchors} with an anchor), ${counts.images} images, ${counts.targets} make targets and ${counts.paths} files named by both READMEs, both indexes and the ${(NAMED.size - 4) / 2} reference documents in both languages, ${counts.diagrams} Mermaid diagrams drawn.`,
+  `docs: ${counts.files} Markdown files, ${counts.links} relative links (${counts.anchors} with an anchor), ${counts.images} images, ${counts.targets} make targets and ${counts.paths} files named by both READMEs, both indexes, the ${(NAMED.size - 4) / 2} reference documents and the decision records in both languages, ${counts.diagrams} Mermaid diagrams drawn.`,
 )
 
 // The translations: every pair, its stamp, and what it keeps of its original.
@@ -250,6 +258,14 @@ const t = translations.counts
 problems.push(...translations.problems)
 console.log(
   `translations: ${t.pairs} pairs, ${t.generated} of them generated; ${t.stamped} of the ${t.pairs - t.generated} translated by hand follow their original. ${t.code} code blocks, ${t.inline} inline code spans, ${t.links} links and ${t.figures} figures compared; ${t.english} paragraphs left in English and ${t.terms} replaced terms found.`,
+)
+
+// The decision records: their form, their numbers and their index, in both languages.
+const decisions = checkDecisions(root, files)
+const d = decisions.counts
+problems.push(...decisions.problems)
+console.log(
+  `decisions: ${d.en} records in docs/adr and ${d.es} in docs/es/adr, each with its number, status, date and five sections; ${d.indexes} indexes name them, each once and in order; ${decisions.problems.length} problems.`,
 )
 
 // The API reference in Spanish: the contract of the English one, with every text translated.

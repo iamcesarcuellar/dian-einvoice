@@ -210,12 +210,14 @@ lint: ## Quality | Run the formatters and linters, then docs-check; the stack ne
 	@$(MAKE) --no-print-directory docs-check
 
 # The documentation holds true, in English and in Spanish (e2e/docs/check.mjs, in the browser tooling of profile e2e,
-# the repository read-only): every make target and file both READMEs, both indexes and the reference documents name
-# exists, every relative link and anchor of every Markdown file resolves, every image exists and keeps to its size (a
-# screenshot 400 KB, a GIF 5 MB), and Mermaid draws every diagram. Every document has its Spanish translation, which
-# carries the SHA-256 of the original it follows and keeps its code, links, figures and structure, with no paragraph
-# left in English (e2e/docs/translations.mjs; the declared differences in e2e/docs/translations.json).
-docs-check: ## Quality | Check the docs' make targets, files, links, anchors, images, diagrams and translations, and the cost estimate
+# the repository read-only): every make target and file both READMEs, both indexes, the reference documents and the
+# decision records name exists, every relative link and anchor of every Markdown file resolves, every image exists and
+# keeps to its size (a screenshot 400 KB, a GIF 5 MB), and Mermaid draws every diagram. Every document has its Spanish
+# translation, which carries the SHA-256 of the original it follows and keeps its code, links, figures and structure,
+# with no paragraph left in English (e2e/docs/translations.mjs; the declared differences in
+# e2e/docs/translations.json). The decision records keep their form, their numbering and their index in both
+# languages (e2e/docs/decisions.mjs).
+docs-check: ## Quality | Check the docs' make targets, files, links, anchors, images, diagrams, translations and decision records, and the cost estimate
 	$(COMPOSE) --profile e2e run --rm --no-deps -T -v $(CURDIR):/repo:ro e2e sh -c 'npm ci --no-audit --no-fund && node docs/check.mjs /repo && node /repo/scripts/cost/estimate.mjs --check /repo'
 
 # Seal the Spanish translations that follow their original again (e2e/docs/stamp.mjs): the original's SHA-256 goes
@@ -295,10 +297,11 @@ test-simulator: ## Quality | Run the DIAN simulator's tests (node:test)
 
 # Tests of the repository's tooling (node:test), which need nothing but Node.js; they run in the container of the
 # browser tooling. The image encoder of make screenshots (e2e/screenshots/encode.mjs): its PNG, LZW, palette and GIF,
-# read back by decoders written apart from it. The checks of the translations (e2e/docs/translations.mjs) and of the API
-# reference in Spanish (e2e/docs/reference.mjs): what they compare, and the cases they must fail on.
-test-tools: ## Quality | Run the repository tooling's tests (node:test): the screenshots' image encoder and the translation checks
-	$(COMPOSE) --profile e2e run --rm --no-deps -T e2e node --test screenshots/encode.test.mjs docs/translations.test.mjs docs/reference.test.mjs
+# read back by decoders written apart from it. The checks of the translations (e2e/docs/translations.mjs), of the API
+# reference in Spanish (e2e/docs/reference.mjs) and of the decision records (e2e/docs/decisions.mjs): what they
+# compare, and the cases they must fail on.
+test-tools: ## Quality | Run the repository tooling's tests (node:test): the screenshots' image encoder, the translation checks and the decision records' check
+	$(COMPOSE) --profile e2e run --rm --no-deps -T e2e node --test screenshots/encode.test.mjs docs/translations.test.mjs docs/reference.test.mjs docs/decisions.test.mjs
 
 # Tests of the infrastructure as code (node:test), without a network: the origin verifier of the edge, then the CDK
 # app: assertions on the synthesized templates of both stages, on the templates osls packages for the functions

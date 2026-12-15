@@ -1,8 +1,8 @@
 // The Spanish translation of the documentation (make docs-check, through check.mjs; make docs-stamp, through
 // stamp.mjs). Every document in English has its Spanish pair and the other way round: docs/<name>.md and
-// docs/es/<name>.md, docs/runbooks/<name>.md and docs/es/runbooks/<name>.md, and at the root README, SECURITY,
-// CONTRIBUTING, CHANGELOG (.md and .es.md) and NOTICE with NOTICE.es.txt; LICENSE keeps its legal text in English
-// only. Each translation carries the SHA-256 of the original it translates, so an original that changes fails the
+// docs/es/<name>.md, the same for each folder of FOLDERS (docs/runbooks/<name>.md and docs/es/runbooks/<name>.md, the
+// decision records docs/adr/<name>.md and docs/es/adr/<name>.md), and at the root README, SECURITY, CONTRIBUTING,
+// CHANGELOG (.md and .es.md) and NOTICE with NOTICE.es.txt; LICENSE keeps its legal text in English only. Each translation carries the SHA-256 of the original it translates, so an original that changes fails the
 // check until its translation follows and make docs-stamp seals it again; the two generated documents (cost and
 // third-party licenses) carry none, since their generator writes both and its own --check covers them.
 //
@@ -71,13 +71,23 @@ export function referencePair(url) {
   return pair === undefined || parsed.search !== '' ? url : `${parsed.origin}${pair}${parsed.hash}`
 }
 
+/** The folders of docs whose documents have their Spanish pair in the same folder of docs/es. */
+export const FOLDERS = ['runbooks', 'adr']
+
+const IN_FOLDER = `((?:${FOLDERS.join('|')})/)?`
+const ORIGINAL_PATH = new RegExp(`^docs/${IN_FOLDER}([^/]+\\.md)$`)
+const TRANSLATION_PATH = new RegExp(`^docs/es/${IN_FOLDER}([^/]+\\.md)$`)
+
+/** What docs/es holds, in the words of the problem of a file there that translates nothing. */
+const HOLDS = ['docs/<name>.md', ...FOLDERS.map((folder) => `docs/${folder}/<name>.md`)]
+
 /** The Spanish pair of a document in English, or null when it has none. */
 export function translationOf(path) {
   if (ROOT_PAIRS.has(path)) {
     return ROOT_PAIRS.get(path)
   }
 
-  const match = /^docs\/(runbooks\/)?([^/]+\.md)$/.exec(path)
+  const match = ORIGINAL_PATH.exec(path)
 
   return match === null ? null : `docs/es/${match[1] ?? ''}${match[2]}`
 }
@@ -88,14 +98,14 @@ export function originalOf(path) {
     return ROOT_TRANSLATIONS.get(path)
   }
 
-  const match = /^docs\/es\/(runbooks\/)?([^/]+\.md)$/.exec(path)
+  const match = TRANSLATION_PATH.exec(path)
 
   return match === null ? null : `docs/${match[1] ?? ''}${match[2]}`
 }
 
 /** Whether a path of the repository is a document that needs a pair: an original or a translation. */
 export function isDocument(path) {
-  return ROOT_PAIRS.has(path) || ROOT_TRANSLATIONS.has(path) || /^docs\/(es\/)?(runbooks\/)?[^/]+\.md$/.test(path) || /^docs\/es\//.test(path)
+  return ROOT_PAIRS.has(path) || ROOT_TRANSLATIONS.has(path) || ORIGINAL_PATH.test(path) || TRANSLATION_PATH.test(path) || /^docs\/es\//.test(path)
 }
 
 /**
@@ -112,7 +122,7 @@ export function pairsOf(files) {
 
     if (path.startsWith('docs/es/') || ROOT_TRANSLATIONS.has(path)) {
       if (original === null) {
-        problems.push(`${path}: not the translation of any document (docs/es holds docs/<name>.md and docs/runbooks/<name>.md only)`)
+        problems.push(`${path}: not the translation of any document (docs/es holds ${HOLDS.slice(0, -1).join(', ')} and ${HOLDS.at(-1)} only)`)
       } else if (!present.has(original)) {
         problems.push(`${path}: its original ${original} does not exist`)
       }
@@ -295,7 +305,7 @@ function cells(row) {
 }
 
 /** The text of a block that is prose: its cells for a table row, its text otherwise. */
-const textsOf = (block) => (block.type === 'table' ? block.rows.flat() : block.type === 'heading' || block.type === 'paragraph' || block.type === 'item' || block.type === 'quote' ? [block.text] : [])
+export const textsOf = (block) => (block.type === 'table' ? block.rows.flat() : block.type === 'heading' || block.type === 'paragraph' || block.type === 'item' || block.type === 'quote' ? [block.text] : [])
 
 /** The reference definitions of a document: [label]: target. */
 function definitionsOf(blocks) {

@@ -1,6 +1,6 @@
 // The check of the translations (translations.mjs) on small documents written here: what it compares, what it lets
 // through, and the cases it must fail on (a code span that is missing, a figure that changed, an old stamp, a paragraph
-// left in English, among others). make test-tools runs it.
+// left in English, a decision record without its pair, among others). make test-tools runs it.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -82,6 +82,41 @@ flowchart LR
 
 const GUIDE = '# API guide\n\n**English** · [Español](es/api-guide.md)\n\n## First steps\n\nText of the guide, with the steps.\n'
 const GUIDE_ES = '# Guía de la API\n\n[English](../api-guide.md) · **Español**\n\n## Primeros pasos\n\nTexto de la guía, con los pasos.\n'
+
+/** A decision record of docs/adr and its translation in docs/es/adr, one folder deeper than the documents of docs. */
+const RECORD = `# 1. One schema for every company
+
+**English** · [Español](../es/adr/0001-one-schema.md)
+
+- Status: accepted
+- Date: 2026-12-14
+
+## Context
+
+Every company shares the same 37 tables, with \`company_id\` on each; see [the guide](../api-guide.md#first-steps).
+
+## Decision
+
+1. One schema.
+2. A scope that fails closed.
+`
+
+const RECORD_ES = `# 1. Un esquema para todas las empresas
+
+[English](../../adr/0001-one-schema.md) · **Español**
+
+- Estado: aceptada
+- Fecha: 2026-12-14
+
+## Contexto
+
+Todas las empresas comparten las mismas 37 tablas, con \`company_id\` en cada una; mira [la guía](../api-guide.md#primeros-pasos).
+
+## Decisión
+
+1. Un solo esquema.
+2. Un scope que falla en modo cerrado.
+`
 
 /** compareMarkdown over docs/example.md and docs/es/example.md, with the guide as the pair the links name. */
 function compare(originalText, translationText, exceptions = new Exceptions()) {
@@ -270,6 +305,33 @@ describe('the pairs and the stamps of a repository', () => {
     assert.ok(problems.includes('docs/deployment.md: no Spanish translation (docs/es/deployment.md)'), problems.join('\n'))
     assert.ok(problems.includes('docs/es/runbooks/orphan.md: its original docs/runbooks/orphan.md does not exist'), problems.join('\n'))
     assert.deepEqual(pairsOf(['NOTICE', 'NOTICE.es.txt', 'LICENSE']).pairs, [{ original: 'NOTICE', translation: 'NOTICE.es.txt', generated: false }])
+  })
+
+  it('fail when a decision record has no translation, or a translation no original', () => {
+    const files = base(sealed(ORIGINAL, TRANSLATION), { 'docs/adr/0001-one-schema.md': RECORD, 'docs/es/adr/0002-orphan.md': '# 2. Huérfano\n', 'docs/es/notes/orphan.md': '# Notas\n' })
+    const problems = check(files)
+    assert.ok(problems.includes('docs/adr/0001-one-schema.md: no Spanish translation (docs/es/adr/0001-one-schema.md)'), problems.join('\n'))
+    assert.ok(problems.includes('docs/es/adr/0002-orphan.md: its original docs/adr/0002-orphan.md does not exist'), problems.join('\n'))
+    assert.ok(problems.includes('docs/es/notes/orphan.md: not the translation of any document (docs/es holds docs/<name>.md, docs/runbooks/<name>.md and docs/adr/<name>.md only)'), problems.join('\n'))
+  })
+
+  it('hold a decision record and its translation to the rules of every pair: stamp, code, links, figures and structure', () => {
+    const record = (translation, original = RECORD) => base(sealed(ORIGINAL, TRANSLATION), { 'docs/adr/0001-one-schema.md': original, 'docs/es/adr/0001-one-schema.md': sealed(original, translation, 'docs/adr/0001-one-schema.md') })
+    const problems = (translation) => check(record(translation))
+    assert.deepEqual(problems(RECORD_ES), [])
+
+    const stale = record(RECORD_ES)
+    stale['docs/adr/0001-one-schema.md'] = RECORD.replace('see [the guide]', 'read [the guide]')
+    assert.ok(check(stale).includes('docs/es/adr/0001-one-schema.md: translates an older docs/adr/0001-one-schema.md: bring the translation up to date, then run make docs-stamp'), check(stale).join('\n'))
+
+    const code = problems(RECORD_ES.replace('con `company_id` en cada una', 'con su empresa en cada una'))
+    assert.ok(code.some((problem) => problem.includes('the inline code `company_id` of docs/adr/0001-one-schema.md is missing')), code.join('\n'))
+    const link = problems(RECORD_ES.replace('(../api-guide.md#primeros-pasos)', '(../../api-guide.md#first-steps)'))
+    assert.ok(link.some((problem) => problem.includes('no link to docs/es/api-guide.md#primeros-pasos')), link.join('\n'))
+    const figure = problems(RECORD_ES.replace('37 tablas', '36 tablas'))
+    assert.ok(figure.some((problem) => problem.includes('the figure 37 of docs/adr/0001-one-schema.md is missing')), figure.join('\n'))
+    const structure = problems(RECORD_ES.replace('2. Un scope que falla en modo cerrado.\n', ''))
+    assert.ok(structure.some((problem) => problem.includes('the lists')), structure.join('\n'))
   })
 
   it('fail when the original changed after its translation was sealed', () => {

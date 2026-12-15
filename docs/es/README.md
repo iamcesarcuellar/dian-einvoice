@@ -2,17 +2,18 @@
 
 [English](../README.md) · **Español**
 
-<!-- Traducción de docs/README.md con SHA-256 65730b970a9916d219b1ca7913ad8712b32de0f4a1866ab38bf6f79d35c718a0. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/README.md con SHA-256 032775bb03c63a36af74c5608a2c39ca37ae4610a1bd21d88af32cf5cd56ba7f. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Todos los documentos del repositorio, uno por línea, y un glosario de los términos que comparten con la aplicación web. Empieza por el [README](../../README.es.md): qué es el proyecto, cómo correrlo con `make demo` y un recorrido de cinco minutos.
 
-Cada documento está en inglés y en español, con el mismo nombre: los de docs/ en docs/es, los runbooks en docs/es/runbooks, y los de la raíz como README.es.md, SECURITY.es.md, CONTRIBUTING.es.md, CHANGELOG.es.md y NOTICE.es.txt. [../README.md](../README.md) es este índice en inglés. El inglés es la fuente: un cambio en un documento lleva su traducción en el mismo commit, y `make docs-check` falla cuando una traducción no está al día con su original ([CONTRIBUTING.es.md](../../CONTRIBUTING.es.md)).
+Cada documento está en inglés y en español, con el mismo nombre: los de docs/ en docs/es, los runbooks en docs/es/runbooks, los registros de decisión en docs/es/adr, y los de la raíz como README.es.md, SECURITY.es.md, CONTRIBUTING.es.md, CHANGELOG.es.md y NOTICE.es.txt. [../README.md](../README.md) es este índice en inglés. El inglés es la fuente: un cambio en un documento lleva su traducción en el mismo commit, y `make docs-check` falla cuando una traducción no está al día con su original ([CONTRIBUTING.es.md](../../CONTRIBUTING.es.md)).
 
 ## El proyecto
 
 - [README.es.md](../../README.es.md): qué es dian-einvoice y qué muestra, cómo empezar, el recorrido, la arquitectura de un vistazo, sus límites y su hoja de ruta.
 - [README.md](../../README.md): el mismo README en inglés, con las capturas y los GIF en inglés.
 - [architecture.md](architecture.md): la arquitectura de la aplicación: su contexto, sus módulos y cómo se hablan, el modelo de datos, el ciclo de vida de un documento, las decisiones de diseño y las garantías que las pruebas sostienen.
+- [adr/README.md](adr/README.md): los registros de decisión: por qué el código es como es, una decisión de diseño a la vez, con las opciones que competían, lo que cuesta y las pruebas que la confirman.
 - [api-guide.md](api-guide.md): una guía práctica de la API pública: primeros pasos con curl, idempotencia, errores, paginación, límites de peticiones, versiones y webhooks firmados. `make docs-examples` corre cada ejemplo.
 - [openapi.es.json](../../openapi.es.json): la referencia de la API pública en OpenAPI 3.1, en español, que `make openapi` exporta desde el código. El stack en marcha la sirve en http://localhost:8600/docs/api/es.
 - [openapi.json](../../openapi.json): la misma referencia en inglés, servida en http://localhost:8600/docs/api. Sus rutas, nombres, valores y ejemplos son los de la española.
@@ -322,3 +323,15 @@ Los términos técnicos de los documentos, con el único término en español qu
 | Translation, original, pair | Traducción, original, par | |
 | Stamp (of a translation) | Huella, sellar | |
 | Language line | Línea de cambio de idioma | |
+| Decision record | Registro de decisión | |
+| Status (of a record): accepted, superseded by | Estado: aceptada, reemplazada por | |
+| Considered options, consequences, confirmation | Opciones consideradas, consecuencias, confirmación | |
+| Modular monolith, microservices | Monolito modular, microservicios | |
+| Foreign key | Llave foránea | clave foránea |
+| Global scope (of a model), fail closed | Scope global, fallar en modo cerrado | alcance global |
+| Gap (in a numbering) | Salto | hueco |
+| Deadlock, row lock | Deadlock, bloqueo de fila | interbloqueo |
+| Eventual consistency, at least once | Consistencia eventual, al menos una vez | |
+| Idempotent consumer | Consumidor idempotente | |
+| Floating point, round half to even | Punto flotante, redondear la mitad al par | coma flotante |
+| Frozen copy | Copia congelada | |

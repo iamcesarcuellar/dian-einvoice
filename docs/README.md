@@ -4,13 +4,14 @@
 
 Every document in the repository, one line each, and a glossary of the terms they share with the web app. Start with the [README](../README.md): what the project is, how to run it with `make demo`, and a five-minute tour.
 
-Every document also comes in Spanish, under the same name: those of docs/ in docs/es, the runbooks in docs/es/runbooks, and those at the root as README.es.md, SECURITY.es.md, CONTRIBUTING.es.md, CHANGELOG.es.md and NOTICE.es.txt. [es/README.md](es/README.md) is this index in Spanish. English is the source: a change to a document carries its translation in the same commit, and `make docs-check` fails when a translation falls behind its original ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+Every document also comes in Spanish, under the same name: those of docs/ in docs/es, the runbooks in docs/es/runbooks, the decision records in docs/es/adr, and those at the root as README.es.md, SECURITY.es.md, CONTRIBUTING.es.md, CHANGELOG.es.md and NOTICE.es.txt. [es/README.md](es/README.md) is this index in Spanish. English is the source: a change to a document carries its translation in the same commit, and `make docs-check` fails when a translation falls behind its original ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 
 ## The project
 
 - [README.md](../README.md): what dian-einvoice is and what it shows, the quick start, the tour, the architecture at a glance, its limits and its roadmap.
 - [README.es.md](../README.es.md): the same README in Spanish, with the screenshots and GIFs in Spanish.
 - [architecture.md](architecture.md): the application's architecture: its context, its modules and how they talk, the data model, a document's life cycle, the design decisions and the guarantees the tests hold.
+- [adr/README.md](adr/README.md): the decision records: why the code is the way it is, one design decision at a time, with the options that competed, what it costs and the tests that confirm it.
 - [api-guide.md](api-guide.md): a practical guide to the public API: first steps with curl, idempotency, errors, pagination, rate limits, versions and signed webhooks. `make docs-examples` runs every example.
 - [openapi.json](../openapi.json): the public API reference in OpenAPI 3.1, which `make openapi` exports from the code. The running stack serves it at http://localhost:8600/docs/api.
 - [openapi.es.json](../openapi.es.json): the same reference in Spanish, served at http://localhost:8600/docs/api/es. Its paths, names, values and examples are those of the English one.
@@ -320,3 +321,15 @@ The technical terms of the documents, with the one Spanish term each takes in do
 | Translation, original, pair | Traducción, original, par | |
 | Stamp (of a translation) | Huella, sellar | |
 | Language line | Línea de cambio de idioma | |
+| Decision record | Registro de decisión | |
+| Status (of a record): accepted, superseded by | Estado: aceptada, reemplazada por | |
+| Considered options, consequences, confirmation | Opciones consideradas, consecuencias, confirmación | |
+| Modular monolith, microservices | Monolito modular, microservicios | |
+| Foreign key | Llave foránea | clave foránea |
+| Global scope (of a model), fail closed | Scope global, fallar en modo cerrado | alcance global |
+| Gap (in a numbering) | Salto | hueco |
+| Deadlock, row lock | Deadlock, bloqueo de fila | interbloqueo |
+| Eventual consistency, at least once | Consistencia eventual, al menos una vez | |
+| Idempotent consumer | Consumidor idempotente | |
+| Floating point, round half to even | Punto flotante, redondear la mitad al par | coma flotante |
+| Frozen copy | Copia congelada | |
