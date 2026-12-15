@@ -1,0 +1,53 @@
+{
+  "about": "The load of make load (scripts/load.sh): what it sends, at what rates and why. The k6 scripts of this folder and e2e/load/summary.mjs read it. A rate is operations a second; one operation is one arrival of k6's constant-arrival-rate executor, which starts it on time whether or not the earlier ones have finished.",
+  "objectives": {
+    "source": "docs/observability.md, Service objectives",
+    "availability": { "share": 0.999, "text": "99.9% of API requests return no 5xx" },
+    "latency": { "share": 0.99, "milliseconds": 1000, "text": "99% of API requests get a response within 1 second" },
+    "dian": { "share": 0.99, "seconds": 300, "text": "99% of the documents issued are accepted or rejected by the DIAN within 5 minutes of their issue" }
+  },
+  "unsent_limit": 0.001,
+  "client_error_limit": 0.001,
+  "request_timeout_seconds": 10,
+  "mix": {
+    "pattern": ["issue", "read", "read", "list", "issue", "read", "pay", "read", "issue", "read", "list", "read", "issue", "read", "pay", "read", "issue", "read", "list", "read"],
+    "why": "A billing day of a company that invoices from its own software through the API. A quarter of the operations issue an invoice: the draft, then its issue, two requests. Half read one document with its status, mostly the invoice the same client has just issued, as software does while it waits for the DIAN's response. Three in twenty list the latest documents, as a screen of recent invoices does. One in ten records a customer's payment against an invoice the DIAN accepted. The pattern repeats in this order, so every minute carries the same mix: 25% issue, 50% read, 15% list and 10% pay, about 1.25 requests an operation."
+  },
+  "company": {
+    "why": "One synthetic company set in Medellín, registered through the API as a new customer of the product would be, with the DIAN settings, a test certificate the product generates, and an invoice numbering range of its own."
+  },
+  "keys": {
+    "count": 20,
+    "rate_limit_per_minute": 10000,
+    "why": "The highest limit the API allows a key is 10,000 requests a minute. The load spreads its operations over the keys in turn, so twenty keys hold 200,000 requests a minute, far above any rate of the scenarios: the limit of the keys is not what the load measures, and a 429 response counts as a client error."
+  },
+  "customers": 20,
+  "items": 3,
+  "pool": {
+    "invoices": 50,
+    "unit_price": "10000000.00",
+    "why": "Payments need invoices the DIAN accepted. The setup issues these before the measurement starts, each for 10,000,000 COP plus VAT, and the payments of 1,000 COP each go to them in turn, so none runs out of balance."
+  },
+  "payment_amount": "1000.00",
+  "drain_seconds": 900,
+  "scenarios": {
+    "smoke": {
+      "rate": 2,
+      "seconds": 10,
+      "objectives": false,
+      "why": "The minimal load of CI: a few seconds at a low rate, through the whole path, with the product check after it. The objectives are not held to it: a shared CI runner measures nothing."
+    },
+    "steps": {
+      "seconds": 60,
+      "rates": [4, 8, 16, 32, 64, 128],
+      "from": "The trial pass of 15 December 2026, in load-results/run-008 of the machine that ran it: 20 seconds a step, from 2 a second, each rate twice the one before it, up to 128.",
+      "why": "One minute a step, each rate twice the one before it, without a pause for the chain between steps, up to the first step that breaks an objective, or during which a container of the stack stops. As the steps' rule asks, the list starts at a rate the trial pass held with room, and reaches one at which the trial pass broke an objective."
+    },
+    "sustained": {
+      "seconds": 300,
+      "rate": 16,
+      "from": "Half the last step that held every objective in the steps run of 15 December 2026, in load-results/run-011 of the machine that ran it.",
+      "why": "Five minutes at about half the last step that held all three objectives."
+    }
+  }
+}

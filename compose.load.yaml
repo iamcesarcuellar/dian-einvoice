@@ -1,0 +1,154 @@
+# The load test's stack (make load, scripts/load.sh): the local stack of compose.yaml as make up starts it, without the
+# web app, in a compose project of its own, dian-einvoice-load, with its own containers, network and volumes. It is
+# created at the start of each scenario and removed at its end, also when the run fails or is interrupted, always by
+# that project name and with both files:
+#
+#   docker compose --env-file backend/.env -p dian-einvoice-load -f compose.yaml -f compose.load.yaml ...
+#
+# The same images as the local stack (the :latest ones make up builds; this file never builds), the same settings
+# (backend/.env, read-only) and the same memory limits, with two workers and the relay. What changes: the code is
+# mounted read-only and storage/ is a volume of this project, so nothing the load writes reaches the working tree; the
+# database, Redis, the simulator and the mailbox start empty, in volumes of this project; and no port is published.
+# The services after them only run the load and measure it; scripts/load.sh creates load-results/ before it starts
+# any of them.
+
+services:
+  api:
+    image: dian-einvoice-api:latest
+    pull_policy: never
+    build: !reset null
+    ports: !reset []
+    volumes: !override
+      - ./backend:/app:ro
+      - storage:/app/storage
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  worker:
+    image: dian-einvoice-worker:latest
+    pull_policy: never
+    build: !reset null
+    volumes: !override
+      - ./backend:/app:ro
+      - storage:/app/storage
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  relay:
+    image: dian-einvoice-relay:latest
+    pull_policy: never
+    build: !reset null
+    volumes: !override
+      - ./backend:/app:ro
+      - storage:/app/storage
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  simulator:
+    image: dian-einvoice-simulator:latest
+    pull_policy: never
+    build: !reset null
+    ports: !reset []
+
+  mail:
+    ports: !reset []
+
+  # The summary and the product check (e2e/load), in the image of the browser tooling, which only reads its scripts and
+  # writes the run's folder of load-results/.
+  e2e:
+    depends_on: !reset []
+    volumes: !override
+      - ./e2e:/e2e:ro
+      - ./load-results:/results
+
+  # Once, before the API, the workers and the relay: the folders of storage/ that Laravel writes, in this project's
+  # volume, and the folder k6 keeps its setup in, both owned by the user the backend and k6 run as.
+  init:
+    image: dian-einvoice-api:latest
+    pull_policy: never
+    user: "0:0"
+    restart: "no"
+    mem_limit: 64m
+    network_mode: none
+    volumes:
+      - storage:/storage
+      - work:/work
+    command:
+      - sh
+      - -c
+      - mkdir -p /storage/app/documents /storage/app/private /storage/framework/cache/data /storage/framework/sessions /storage/framework/views /storage/logs && chown -R "${HOST_UID:-1000}:${HOST_GID:-1000}" /storage /work
+
+  # k6 (AGPL-3.0, the official image, pinned by tag) sends the load over HTTP to the API, as any client does, from this
+  # project's network. It runs beside the product and never inside it: no image of the product carries it. Its
+  # anonymous usage report is off. Its scripts and the configuration of the load are read-only. What the setup
+  # creates, the keys included, stays in this project's volume work, removed with it; the results go to load-results/.
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: ["load"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    restart: "no"
+    mem_limit: 2g
+    environment:
+      K6_NO_USAGE_REPORT: "true"
+      # From backend/.env (DIAN_SIMULATOR_TOKEN): the product check reads the simulator's documents with it.
+      SIMULATOR_TOKEN: ${DIAN_SIMULATOR_TOKEN:-}
+    volumes:
+      - ./scripts/load:/load:ro
+      - work:/work
+      - ./load-results:/results
+    depends_on:
+      init:
+        condition: service_completed_successfully
+
+  # One line a second, as JSON: the backend queue's jobs that are ready, delayed and reserved, and how long the oldest
+  # ready job has waited, read with one script in Redis, beside Redis's clock and the time since the machine started
+  # (scripts/load/queue.sh). The key is Laravel's: the default queue, under the prefix Laravel derives from APP_NAME.
+  queue-sampler:
+    image: redis:8-alpine
+    profiles: ["load"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    restart: "no"
+    mem_limit: 32m
+    init: true
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-}
+      # The queue's Redis list, as the api container's configuration names it (scripts/load.sh reads it).
+      QUEUE_KEY: ${QUEUE_KEY:-}
+      # The scenario's folder under /results, which scripts/load.sh sets.
+      LOAD_DIR: ${LOAD_DIR:-}
+    volumes:
+      - ./scripts/load:/load:ro
+      - ./load-results:/results
+    entrypoint: ["sh", "/load/queue.sh"]
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # One line a second, as JSON, over one connection: the database's connections and lock waits, the documents still in
+  # the chain and the oldest one's age, the documents the DIAN has answered, the outbox events not published yet and
+  # the failed jobs, beside the database's clock and the time since the machine started (scripts/load/database.sh).
+  db-sampler:
+    image: mysql:8.4
+    profiles: ["load"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    restart: "no"
+    mem_limit: 64m
+    init: true
+    environment:
+      HOME: /tmp
+      MYSQL_PWD: root
+      LOAD_DIR: ${LOAD_DIR:-}
+    volumes:
+      - ./scripts/load:/load:ro
+      - ./load-results:/results
+    entrypoint: ["sh", "/load/database.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  storage:
+  work:

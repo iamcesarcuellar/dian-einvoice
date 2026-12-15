@@ -20,6 +20,9 @@
 # The reports of make coverage
 /backend/coverage/
 
+# The raw data and the summaries of make load (scripts/load.sh)
+/load-results/
+
 # Frontend build output
 /frontend/dist/
 

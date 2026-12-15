@@ -48,7 +48,7 @@ export CLOUD_CHAOS_INVOICES
 # cache and sets BUILD empty, so compose uses them as they are.
 BUILD ?= --build
 
-TARGETS := up down logs ps seed demo stress chaos dian-check dian-toolbox dian-schematron delivery-check clean clean-images nuke sh-api sh-web screenshots payments-check api-check docs-examples openapi ui-check lint analyse fix test test-backend test-frontend test-simulator test-infra test-tools coverage e2e checks security licenses docs-check docs-stamp cost cloud-up cloud-demo cloud-down cloud-clean cloud-check cloud-alarm-check cloud-follow cloud-alarms cloud-e2e cloud-artisan cdk-check migrations-check cloud-deploy cloud-drill cloud-dead-letters cloud-dead-letters-purge cloud-redrive cloud-errors cloud-functions cloud-rotate
+TARGETS := up down logs ps seed demo stress chaos dian-check dian-toolbox dian-schematron delivery-check clean clean-images nuke sh-api sh-web screenshots payments-check api-check docs-examples openapi ui-check lint analyse fix test test-backend test-frontend test-simulator test-infra test-tools coverage e2e checks load load-scenario load-up load-down security licenses docs-check docs-stamp cost cloud-up cloud-demo cloud-down cloud-clean cloud-check cloud-alarm-check cloud-follow cloud-alarms cloud-e2e cloud-artisan cdk-check migrations-check cloud-deploy cloud-drill cloud-dead-letters cloud-dead-letters-purge cloud-redrive cloud-errors cloud-functions cloud-rotate
 
 .PHONY: env help $(TARGETS)
 
@@ -56,7 +56,7 @@ TARGETS := up down logs ps seed demo stress chaos dian-check dian-toolbox dian-s
 .DEFAULT_GOAL := help
 
 # The groups of make help, in order. Each target names its group and says what it does on its own line, after ##.
-HELP_GROUPS := Get started|Local stack|Quality|Checks on the running stack|Emulated cloud|Emulated cloud operations|Clean up
+HELP_GROUPS := Get started|Local stack|Quality|Checks on the running stack|Load test|Emulated cloud|Emulated cloud operations|Clean up
 
 help: ## Get started | List every target by group, one line each (the default target)
 	@awk -v groups='$(HELP_GROUPS)' 'BEGIN { FS = ":.*## " } /^[a-z][a-z0-9-]*:.*## / { split($$2, part, " [|] "); lines[part[1]] = lines[part[1]] sprintf("  %-26s %s\n", $$1, part[2]) } END { count = split(groups, order, "|"); for (i = 1; i <= count; i++) if (order[i] in lines) printf "%s\n%s\n", order[i], lines[order[i]] }' $(firstword $(MAKEFILE_LIST))
@@ -85,10 +85,12 @@ up: ## Get started | Build what changed and start the local stack: API, web app,
 	@echo "Web app: http://localhost:8601  API: http://localhost:8600/api/v1/health  API reference: http://localhost:8600/docs/api (in Spanish: /docs/api/es)  DIAN simulator and webhook receiver: http://localhost:8602/health  Local mailbox: http://localhost:8603"
 
 # Stop and remove this project's containers, those of the emulated cloud and those its emulator started for
-# the functions too; every volume is kept.
-down: ## Get started | Stop and remove this project's containers, the emulated cloud's included; keep the volumes
+# the functions too, and the load test's stack, which an interrupted make load may leave, with its volumes
+# (scripts/load.sh down); every other volume is kept.
+down: ## Get started | Stop and remove this project's containers, the emulated cloud's and the load test's included; keep the local data
 	@sh scripts/cloud/containers.sh remove
 	$(CLOUD) down
+	@sh scripts/load.sh down
 
 # Follow the logs of every service.
 logs: ## Local stack | Follow the logs of every service
@@ -321,8 +323,12 @@ test-simulator: ## Quality | Run the DIAN simulator's tests (node:test)
 # reference in Spanish (e2e/docs/reference.mjs) and of the decision records (e2e/docs/decisions.mjs): what they
 # compare, and the cases they must fail on. The coverage script of make coverage (e2e/docs/coverage.mjs): how it sums
 # each file into one row, writes between its marks, holds the thresholds to their rule and compares what is published.
-test-tools: ## Quality | Run the repository tooling's tests (node:test): the screenshots' image encoder, the translation checks, the decision records' check and the coverage script
-	$(COMPOSE) --profile e2e run --rm --no-deps -T e2e node --test screenshots/encode.test.mjs docs/translations.test.mjs docs/reference.test.mjs docs/decisions.test.mjs docs/coverage.test.mjs
+# The load test's summary (e2e/load/summary.mjs): its percentiles, its objectives against docs/observability.md, the
+# limits on what k6 left unsent and what the API refused, the clock, and the steps' verdict; and its product check
+# (e2e/load/check.mjs), with the cases it must fail on. The repository is mounted read-only at /repo for the files they
+# read: docs/observability.md and scripts/load/config.json.
+test-tools: ## Quality | Run the repository tooling's tests (node:test): the screenshots' image encoder, the translation checks, the decision records' check, the coverage script and the load test's summary
+	$(COMPOSE) --profile e2e run --rm --no-deps -T -v $(CURDIR):/repo:ro e2e node --test screenshots/encode.test.mjs docs/translations.test.mjs docs/reference.test.mjs docs/decisions.test.mjs docs/coverage.test.mjs load/summary.test.mjs load/check.test.mjs
 
 # Tests of the infrastructure as code (node:test), without a network: the origin verifier of the edge, then the CDK
 # app: assertions on the synthesized templates of both stages, on the templates osls packages for the functions
@@ -367,6 +373,30 @@ checks: ## Checks on the running stack | Run ui-check, dian-check, delivery-chec
 	@$(MAKE) --no-print-directory docs-examples
 	@$(MAKE) --no-print-directory stress
 	@$(MAKE) --no-print-directory chaos
+
+# The load test (scripts/load.sh): the local stack as make up starts it, without the web app, in a compose project of
+# its own, dian-einvoice-load (compose.yaml with compose.load.yaml), started for each scenario and removed at its end,
+# also when the run fails or is interrupted. It uses the :latest images of make up and never builds; it refuses to start
+# while the local stack, the emulated cloud or another load is up. k6 (grafana/k6, AGPL-3.0, only in a container of the
+# load) sends the mix of scripts/load/config.json through the API with the keys of a synthetic company set in Medellín,
+# at a constant arrival rate; samplers record each container's memory and CPU, the queue, the database and the clock
+# every second; after each scenario, the product check (e2e/load/check.mjs) reads every invoice and payment through the
+# API and the simulator's documents. e2e/load/summary.mjs writes summary.json per scenario, with the objectives of
+# docs/observability.md, to load-results/run-<number>/, which git ignores. SCENARIO is steps (one minute a step, up to the
+# first that breaks an objective, or during which a container of the stack stops), sustained (five minutes at half the
+# last step that held them) or smoke (CI's: a few seconds at a low rate, the objectives not held).
+SCENARIO ?=
+load: ## Load test | Run both scenarios, steps then sustained, each on a stack of its own from nothing to nothing
+	@sh scripts/load.sh all
+
+load-scenario: ## Load test | Run one scenario on a stack of its own: SCENARIO=steps|sustained|smoke
+	@sh scripts/load.sh scenario $(SCENARIO)
+
+load-up: ## Load test | Start the load test's stack with its setup, and leave it up
+	@sh scripts/load.sh up
+
+load-down: ## Load test | Remove the load test's stack: its containers, network and volumes
+	@sh scripts/load.sh down
 
 # Export the public API reference (Scramble) to openapi.json at the root of the repository, and the same reference in
 # Spanish to openapi.es.json. make test-backend fails while either is not what the code generates (ApiReferenceTest).
@@ -543,6 +573,7 @@ clean: ## Clean up | Remove this project's containers and volumes: the local dat
 	@sh scripts/cloud/containers.sh remove
 	$(CLOUD) down --volumes --remove-orphans
 	@sh scripts/cloud/containers.sh remove-volumes
+	@sh scripts/load.sh down
 
 # The images this project's earlier builds left behind (scripts/images.sh): every tag of its repositories except
 # :latest, the functions images the emulated cloud no longer runs, and the untagged images compose built for it. It
@@ -557,6 +588,7 @@ nuke: ## Clean up | Like clean, and also remove the images built for this projec
 	@sh scripts/cloud/containers.sh remove
 	$(CLOUD) down --volumes --remove-orphans --rmi local
 	@sh scripts/cloud/containers.sh remove-volumes
+	@sh scripts/load.sh down
 	@sh scripts/images.sh remove-all
 
 # Open a shell in the api container.

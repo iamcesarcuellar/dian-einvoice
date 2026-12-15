@@ -53,6 +53,13 @@ jobs:
           backend: "true"
       - name: Unit and integration tests (make test-backend)
         run: make test-backend
+      # The load test refuses to start while the local stack is up: make down first removes the containers the backend
+      # tests started. Then the smoke scenario runs on a stack of its own, with the images this job built: a few seconds
+      # at a low rate through the whole path, then the product check. It holds no objective, and keeps no artifact.
+      - name: Stop the containers of the backend tests (make down)
+        run: make down
+      - name: The load test's smoke scenario and its product check (make load-scenario SCENARIO=smoke)
+        run: make load-scenario SCENARIO=smoke
 
   # The backend tests' line coverage, with PCOV in the image of api-coverage, which no other job runs (docs/coverage.md).
   # It fails when a file of backend/app falls in no row; when the rows file, e2e/docs/coverage-rows.json, leaves a row of
@@ -163,7 +170,7 @@ jobs:
         run: make demo
       - name: End-to-end test in the browser, and nothing out of its box at three window sizes (make e2e)
         run: make e2e
-      - name: The screenshots' image encoder, the checks on the translations, the Spanish API reference and the decision records, and the coverage script, in the browser tooling's image (make test-tools)
+      - name: The screenshots' image encoder, the checks on the translations, the Spanish API reference and the decision records, the coverage script, and the load test's summary and product check, in the browser tooling's image (make test-tools)
         run: make test-tools
       - name: CUFE, CUDE, XSD and signatures, the AttachedDocument's included (make dian-check)
         run: make dian-check
