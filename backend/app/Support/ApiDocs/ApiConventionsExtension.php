@@ -77,7 +77,7 @@ final class ApiConventionsExtension extends OperationExtension
                 ->addHeader('X-RateLimit-Reset', new Header('Unix time when the window resets.', schema: ProblemResponses::schema(new IntegerType))));
         }
 
-        // Every answer, problems included, carries the ids of the request and of its journey.
+        // Every response, problems included, carries the X-Correlation-Id header with its journey's id.
         foreach ($operation->responses ?? [] as $response) {
             $resolved = $response instanceof Reference ? $response->resolve() : $response;
 

@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 d3cbf692a72a7209c89adedd6c85f72ccbc7b716f24f79e280db658b59134664. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 bc3bb18fca575beffee64773465a99993c980af625be57bc9eec2da49ab6b0bc. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -83,7 +83,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
   - docs/es/api-guide.md: un `POST` lleva una `Idempotency-Key` cuando nombra su empresa, por su llave de API o por `X-Company-Id`, salvo aquellos cuya respuesta trae un secreto. Las rutas bajo `/auth`, una empresa nueva y la aceptación de una invitación no llevan ninguna.
   - docs/es/limitations.md: las pruebas de concurrencia bifurcan hasta 12 procesos, no 8.
   - El comentario de la migración de los pagos nombra los puertos por los que un pago llega a los documentos de Billing y obtiene el número de su recibo de caja, y ya no dice que Payments va a pasar a un servicio propio. El comentario de `DocumentCalculator` ya no lo llama el único lugar donde se hace la aritmética de un documento.
-  - La ayuda de `make docs-check` y su comentario nombran la revisión de la referencia de la API en español. El paso del CI que corre `make test-tools` nombra las pruebas de esa revisión y de la revisión de los registros de decisión.
+  - La ayuda de `make docs-check` y su comentario nombran la revisión de la referencia de la API en español. El paso del CI que corre `make test-tools` nombra las pruebas de esa revisión, de la revisión de los registros de decisión y del script de cobertura.
 - Otras frases decían lo que el código no hace. Cada una dice ahora lo que hace, en los dos idiomas cuando tiene traducción:
   - docs/es/architecture.md: el backend calcula con `BigDecimal`, salvo el tablero, que suma columnas decimales en SQL. Un pago llega a los documentos de Billing solo a través de `InvoiceLedger.php`, y obtiene el número de su recibo de caja a través de `ReceiptNumbering.php`. Ya no dice que Payments sería el primer módulo en volverse un servicio aparte.
   - La referencia de la API, y los comentarios del módulo Developers y del middleware de idempotencia: un `POST` lleva una `Idempotency-Key` cuando nombra su empresa, por su llave de API o por `X-Company-Id`. Los comentarios añaden que un `POST` cuya respuesta trae un secreto no lleva ninguna.
@@ -92,7 +92,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
   - Los comentarios del módulo Payments, de su puerto del libro de facturas y del módulo Workspace, y el de `document_payments` en la migración de los documentos, ya no dicen que Payments va a pasar a un servicio propio. El comentario del módulo nombra sus usos de Billing por fuera de los puertos, y el del puerto ya no dice que Payments nunca lee las tablas de Billing.
   - El registro 1 ya no dice que Payments registra los pagos contra las facturas de Billing solo a través de sus dos puertos. Payments también usa la zona horaria de `NumberTemplate` en la petición que registra un pago, y el código de Billing en el comando `payments:check`.
   - Registro 7: los cálculos del backend pasan por una librería, salvo el tablero, que suma en SQL. El registro decía que cada cálculo pasa por una librería, y los editores de la aplicación web calculan en centavos enteros, con los operadores de BigInt.
-  - El comentario de `ApiConventionsExtension` dice que añade cada cabecera y cada respuesta a una operación solo donde aplica, no a todas las operaciones.
+  - El comentario de `ApiConventionsExtension` dice que añade cada cabecera y cada respuesta a una operación solo donde aplica, no a todas las operaciones. El comentario de su último bucle ya no dice que cada respuesta lleva el id de la petición: el bucle le añade a cada una la cabecera del recorrido, `X-Correlation-Id`.
 - El README nombra los registros de decisión con los detalles de la arquitectura. Cuenta las pruebas nuevas: 781 en total, con 71 de las herramientas. Su fila de `make lint` nombra la revisión de los registros y da los nuevos conteos de enlaces, anclas y traducciones. Su fila de `make test-backend` da el tiempo y el pico de memoria de la última ejecución, 68 s y 487 MiB.
 - Los registros 8, 11, 12 y 14 nombran las pruebas nuevas en su sección Confirmación, y dicen lo que sigue sin prueba. El registro 12 ahora también dice que un cliente cuya dirección de correo no es válida no recibe ningún correo, igual que un cliente sin correo.
 - El README cuenta las pruebas nuevas del backend: 270 del backend, con 7.100 aserciones, y 791 en total. Su fila de `make test-backend` da el tiempo y el pico de memoria de la última ejecución, 64 s y 415 MiB, y su fila de `make lint` cuenta 960 enlaces relativos.

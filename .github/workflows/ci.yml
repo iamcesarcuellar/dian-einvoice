@@ -162,7 +162,7 @@ jobs:
         run: make demo
       - name: End-to-end test in the browser, and nothing out of its box at three window sizes (make e2e)
         run: make e2e
-      - name: The screenshots' image encoder and the checks on the translations, the Spanish API reference and the decision records, in the browser tooling's image (make test-tools)
+      - name: The screenshots' image encoder, the checks on the translations, the Spanish API reference and the decision records, and the coverage script, in the browser tooling's image (make test-tools)
         run: make test-tools
       - name: CUFE, CUDE, XSD and signatures, the AttachedDocument's included (make dian-check)
         run: make dian-check
