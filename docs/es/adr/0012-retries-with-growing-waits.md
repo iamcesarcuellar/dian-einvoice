@@ -1,0 +1,31 @@
+# 12. Reintentos con esperas crecientes
+
+[English](../../adr/0012-retries-with-growing-waits.md) · **Español**
+
+<!-- Traducción de docs/adr/0012-retries-with-growing-waits.md con SHA-256 834bf2ba2ea7ad58803ce5f03a680ac30f7cfa3cd4ff1ae8d4240b2fdcafaaaa. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+
+- Estado: aceptada
+- Fecha: 2026-12-14
+- En el código desde: 1.0.0
+
+## Contexto
+
+La cadena llama a la DIAN, la entrega a un servidor de correo y los webhooks a sus endpoints. La mayoría de las fallas pasan en minutos; una petición rechazada falla igual cada vez. Los documentos que reintentan juntos cargan un servicio que se está recuperando.
+
+## Opciones consideradas
+
+1. Esperas crecientes con una parte al azar.
+2. Esperas fijas.
+3. Ningún reintento automático: una persona reintenta.
+
+## Decisión
+
+La opción 1. Los reintentos esperan, por defecto, 2, 5, 15, 45 y luego 120 segundos: seis intentos ([`dian.php`](../../../backend/config/dian.php)), cada espera con hasta un 20 % más ([`ElectronicDocumentPipeline.php`](../../../backend/app/Modules/Dian/Pipeline/ElectronicDocumentPipeline.php)). Una transmisión reintenta un tiempo de espera agotado, una respuesta perdida o ilegible, una conexión rechazada o un 5xx, y falla de inmediato con un 4xx ([`TransmissionOutcome.php`](../../../backend/app/Modules/Dian/Transmission/TransmissionOutcome.php)). Un correo falla de inmediato con un 5xx de SMTP o una dirección no válida. Un webhook reintenta toda falla, incluido un 4xx. Luego el documento, el correo o el webhook quedan fallidos. En la nube, un paso de la cadena o de la entrega que se rinde copia su mensaje a una cola de mensajes fallidos, cuya alarma se dispara.
+
+## Consecuencias
+
+Lo que se gana: una caída corta cuesta segundos, no un documento fallido, y las fallas conjuntas se reintentan por separado. Las esperas fijas cargan un servicio que falla o demoran una recuperación, y sin reintentos las personas rehacen el trabajo del código. Lo que cuesta: un documento cuyo servicio sigue caído falla después de 187 a 224 segundos de espera, y un endpoint que siempre rechaza recibe seis intentos.
+
+## Confirmación
+
+[`ChainTest::test_transient_failures_are_retried_until_failed_and_retry_now_finishes_the_chain`](../../../backend/tests/Integration/Dian/ChainTest.php) hace fallar un documento después de seis intentos contra un simulador que devuelve 500. [`DeliveryTest::test_a_temporary_smtp_failure_is_retried_and_a_permanent_reply_is_not`](../../../backend/tests/Integration/Delivery/DeliveryTest.php) y [`WebhooksTest::test_a_delivery_is_signed_and_retried_after_server_errors`](../../../backend/tests/Integration/Developers/WebhooksTest.php) cubren el correo y los webhooks. `make test-backend` las corre. `make cloud-drill` mantiene caída la DIAN hasta que se dispara la alarma de los mensajes fallidos. Ninguna prueba revisa las esperas, su parte al azar, un 4xx de la DIAN o de un webhook, ni una dirección no válida.

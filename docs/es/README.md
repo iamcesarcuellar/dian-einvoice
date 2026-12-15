@@ -2,7 +2,7 @@
 
 [English](../README.md) · **Español**
 
-<!-- Traducción de docs/README.md con SHA-256 032775bb03c63a36af74c5608a2c39ca37ae4610a1bd21d88af32cf5cd56ba7f. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/README.md con SHA-256 687231151b8c74f219b23ce24d078190ae5d010a3a9ef7b34ca5c0224d77007d. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Todos los documentos del repositorio, uno por línea, y un glosario de los términos que comparten con la aplicación web. Empieza por el [README](../../README.es.md): qué es el proyecto, cómo correrlo con `make demo` y un recorrido de cinco minutos.
 
@@ -335,3 +335,8 @@ Los términos técnicos de los documentos, con el único término en español qu
 | Idempotent consumer | Consumidor idempotente | |
 | Floating point, round half to even | Punto flotante, redondear la mitad al par | coma flotante |
 | Frozen copy | Copia congelada | |
+| Port, adapter | Puerto, adaptador | |
+| Transient failure | Falla pasajera | |
+| Problem (an error in RFC 9457's format) | Problema | |
+| Timestamp | Marca de tiempo | |
+| Placeholder (in a message) | Marcador de posición | |

@@ -59,7 +59,7 @@ A key has a level: `read_write`, or `read_only`, which may only read. It may als
 
 ### 2. Authenticate and choose the company
 
-Send the key as a bearer token. A key belongs to one company, so it needs no `X-Company-Id`; if one is sent, it must be the key's own. A session works the other way: it must name its company in `X-Company-Id` on every request, and its user must be a member.
+Send the key as a bearer token. A key belongs to one company, so it needs no `X-Company-Id`; if one is sent, it must be the key's own. A session works the other way: it must name its company in `X-Company-Id` on every request, and its user must be a member. Decision record: [Sessions and API keys](adr/0011-sessions-and-api-keys.md).
 
 <!-- example -->
 ```sh
@@ -178,7 +178,7 @@ head -c 5 invoice.pdf; echo
 
 ## Idempotency
 
-Any `POST` may carry an `Idempotency-Key` header: 1 to 255 visible ASCII characters, kept 24 hours, and shared by all of the company's keys and sessions. The first request runs, and its response is stored with the key in the same database transaction as its effect. Sending it again replays that response, with `Idempotent-Replayed: true`, and runs nothing.
+Any `POST` that names its company, through its API key or `X-Company-Id`, may carry an `Idempotency-Key` header: 1 to 255 visible ASCII characters, kept 24 hours, and shared by all of the company's keys and sessions. The first request runs, and its response is stored with the key in the same database transaction as its effect. Sending it again replays that response, with `Idempotent-Replayed: true`, and runs nothing.
 
 - **The same key with another request** (another method, path or body) returns 422: use a new key for a new request. Two bodies with the same JSON written another way are the same request.
 - **The same key while the first request still runs** returns 409. Wait and send it again.
@@ -218,7 +218,7 @@ one draft
 
 ## Errors
 
-Every error is a problem, `application/problem+json` (RFC 9457): `type` (always `about:blank`), `title`, `status`, `detail`, `instance` (the path), `request_id` and `correlation_id`. A validation error adds `errors`, a list of messages per field. With `APP_DEBUG` on, as in the local stack, a 500 adds the exception's class, file and line in `debug`; with it off, no internal detail reaches the client.
+Every error is a problem, `application/problem+json` (RFC 9457): `type` (always `about:blank`), `title`, `status`, `detail`, `instance` (the path), `request_id` and `correlation_id`. A validation error adds `errors`, a list of messages per field. With `APP_DEBUG` on, as in the local stack, a 500 adds the exception's class, file and line in `debug`; with it off, no internal detail reaches the client. Decision record: [One format for errors](adr/0014-one-format-for-errors.md).
 
 The messages come in English, or in Spanish when `Accept-Language` asks for it (`es`, `es-CO`, `es-419`): the `title`, the `detail` and the validation messages with the names of their fields. Any other language gets English, and the response names its language in `Content-Language`.
 
@@ -300,7 +300,7 @@ X-Ratelimit-Limit: 120
 
 ## Webhooks
 
-A webhook subscription sends a company's events, signed, to an HTTPS endpoint. Owners and admins manage subscriptions with their session (**Settings → Developers**, or `/webhooks`): an API key cannot.
+A webhook subscription sends a company's events, signed, to an HTTPS endpoint. Owners and admins manage subscriptions with their session (**Settings → Developers**, or `/webhooks`): an API key cannot. Decision record: [Standard Webhooks](adr/0013-standard-webhooks.md).
 
 **Events.** `invoice.issued`, `invoice.accepted`, `invoice.rejected`, `invoice.failed`, `invoice.delivered`, `invoice.paid` and `invoice.voided`; `credit_note.issued`, `credit_note.accepted`, `credit_note.rejected` and `credit_note.delivered`, and the same four for `debit_note`; `payment.recorded` and `payment.voided`. `GET /webhooks/event-types` lists them, and `POST /webhooks/{id}/test` sends a `webhook.test`.
 

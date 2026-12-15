@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<!-- Traducción de README.md con SHA-256 ed8cfc43ce7cf27680c2d3aea021708caca325e6ba51ac8605cabf78b06faf12. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de README.md con SHA-256 2311c05257b4927916e278472d6f80d5505c7f1a891e2ba7283d87c65ea84b8d. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Facturación electrónica para pequeñas y medianas empresas colombianas, con la API primero.
 
@@ -233,9 +233,9 @@ Los resultados de las ejecuciones de este commit, en la máquina de la sección 
 
 | Qué | Comando | Resultado |
 | --- | --- | --- |
-| Backend: pruebas unitarias, y de integración contra MySQL, Redis y el simulador | `make test-backend` | 260 pruebas y 6.902 aserciones, en 69 s; el contenedor de las pruebas llegó a un pico de 447 MiB de sus 1.536 MiB |
+| Backend: pruebas unitarias, y de integración contra MySQL, Redis y el simulador | `make test-backend` | 260 pruebas y 6.902 aserciones, en 68 s; el contenedor de las pruebas llegó a un pico de 487 MiB de sus 1.536 MiB |
 | Pruebas de la aplicación web, del simulador, de la infraestructura y de las herramientas | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 123 pruebas de la aplicación web, 121 del simulador, 206 de la app de CDK y de las funciones, cdk-nag incluido, y 71 de las herramientas: 16 del codificador de imágenes de las capturas, 31 de la revisión de las traducciones, 14 de la revisión de la referencia de la API en español y 10 de la revisión de los registros de decisión |
-| Formateadores, linters y la documentación | `make lint` | Laravel Pint sobre 608 archivos, ESLint y Prettier: limpios; en la documentación, en los dos idiomas, 788 enlaces relativos y 110 anclas resuelven, 16 imágenes respetan su límite de tamaño y Mermaid dibuja 20 diagramas; las 40 traducciones al español siguen a sus originales, con el mismo código, los mismos enlaces, las mismas cifras y la misma estructura; los 8 registros de decisión de cada idioma mantienen su forma, su numeración y su índice; la referencia de la API en español describe el contrato en inglés, con sus 322 bloques traducidos o declarados iguales; y las dos estimaciones de costos coinciden con sus precios y supuestos |
+| Formateadores, linters y la documentación | `make lint` | Laravel Pint sobre 608 archivos, ESLint y Prettier: limpios; en la documentación, en los dos idiomas, 938 enlaces relativos y 112 anclas resuelven, 16 imágenes respetan su límite de tamaño y Mermaid dibuja 20 diagramas; las 47 traducciones al español siguen a sus originales, con el mismo código, los mismos enlaces, las mismas cifras y la misma estructura; los 15 registros de decisión de cada idioma mantienen su forma, su numeración y su índice; la referencia de la API en español describe el contrato en inglés, con sus 322 bloques traducidos o declarados iguales; y las dos estimaciones de costos coinciden con sus precios y supuestos |
 | Análisis estático | `make analyse` | PHPStan nivel 10 sin línea base, vue-tsc y tsc para el simulador, la app de CDK y las funciones: sin errores |
 | Dependencias, licencias y secretos | `make security` | Ningún aviso alto o crítico en las seis auditorías; 472 dependencias de producción, todas con licencia compatible con MIT; los 174 archivos de terceros en 8 grupos, como los lista NOTICE; gitleaks no encuentra secretos en el historial ni en los cambios |
 | Infraestructura como código, sin conexión | `make cdk-check` | 21 stacks entre las dos etapas y 3 paquetes de funciones: cdk-nag (AWS Solutions) sin hallazgos sin justificar, cfn-lint y actionlint limpios |

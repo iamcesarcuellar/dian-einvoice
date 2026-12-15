@@ -2,9 +2,9 @@
 
 **English** · [Español](../es/adr/README.md)
 
-Why the code is the way it is, one design decision at a time. Each record says what the problem was, which options competed, which one the code took and how, what it gains and what it costs, and which tests and make targets confirm it. [architecture.md](../architecture.md#design-decisions) sums up the design decisions, a paragraph each, and links each record from its decision's paragraph.
+Why the code is the way it is, one design decision at a time. Each record says what the problem was, which options competed, which one the code took and how, what it gains and what it costs, and which tests and make targets confirm it. [architecture.md](../architecture.md#design-decisions) sums up eleven of the decisions and links their records from their paragraphs. The other four records are linked from where their decisions are told: [the API guide](../api-guide.md) and [a document's life cycle](../architecture.md#a-documents-life-cycle).
 
-There are eight records. They were written after release 1.1.1, from the code as it is, so each says since which release its decision is in the code.
+There are fifteen records. They were written after release 1.1.1, from the code as it is, so each says since which release its decision is in the code.
 
 A decision that changes gets a new record. The old record stays, and only its status changes, to "superseded by" the new one.
 
@@ -18,3 +18,10 @@ A decision that changes gets a new record. The old record stays, and only its st
 6. [API idempotency](0006-api-idempotency.md): an `Idempotency-Key` on a company route's `POST`, whose response commits with its effect.
 7. [Money without floating point](0007-money-without-floating-point.md): decimal strings and `BigDecimal`, rounded half to even in one class.
 8. [Frozen copies](0008-frozen-copies.md): an issued document reads the copies of the data it was issued with.
+9. [Ports and adapters](0009-ports-and-adapters.md): four ports with a local and an AWS adapter each, so the business code is the same in the local stack and in the cloud.
+10. [A web app separate from the API](0010-web-app-separate-from-the-api.md): a Vue app built on its own that calls the backend under `/api/v1`; the backend renders no page except for the API reference.
+11. [Sessions and API keys](0011-sessions-and-api-keys.md): a session cookie with a CSRF token for the web app, and one company's key, kept as a hash, for integrations.
+12. [Retries with growing waits](0012-retries-with-growing-waits.md): up to six attempts, with growing waits plus a random share.
+13. [Standard Webhooks](0013-standard-webhooks.md): each webhook signed by the standard, and only public destinations outside local development.
+14. [One format for errors](0014-one-format-for-errors.md): every error is `application/problem+json`, with the ids that lead to its logs.
+15. [Two languages, checked](0015-two-languages-checked.md): English and Colombian Spanish in the product and the documents, with checks that hold each translation to its original.

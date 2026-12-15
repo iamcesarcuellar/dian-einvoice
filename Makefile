@@ -216,8 +216,9 @@ lint: ## Quality | Run the formatters and linters, then docs-check; the stack ne
 # translation, which carries the SHA-256 of the original it follows and keeps its code, links, figures and structure,
 # with no paragraph left in English (e2e/docs/translations.mjs; the declared differences in
 # e2e/docs/translations.json). The decision records keep their form, their numbering and their index in both
-# languages (e2e/docs/decisions.mjs).
-docs-check: ## Quality | Check the docs' make targets, files, links, anchors, images, diagrams, translations and decision records, and the cost estimate
+# languages (e2e/docs/decisions.mjs). The Spanish API reference has the same contract as the English one, with every
+# text a person reads translated or declared the same (e2e/docs/reference.mjs).
+docs-check: ## Quality | Check the docs' make targets, files, links, anchors, images, diagrams, translations and decision records, the Spanish API reference and the cost estimate
 	$(COMPOSE) --profile e2e run --rm --no-deps -T -v $(CURDIR):/repo:ro e2e sh -c 'npm ci --no-audit --no-fund && node docs/check.mjs /repo && node /repo/scripts/cost/estimate.mjs --check /repo'
 
 # Seal the Spanish translations that follow their original again (e2e/docs/stamp.mjs): the original's SHA-256 goes

@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Payments received from customers and the invoices they were applied to. document_id has no
- * foreign key to the documents of Billing on purpose: this module talks to Billing only through its
- * ledger, and will move to a service of its own.
+ * foreign key to the documents of Billing on purpose: a payment reaches them only through the port
+ * InvoiceLedger, and gets its receipt number through ReceiptNumbering; Billing implements both.
  */
 return new class extends Migration
 {

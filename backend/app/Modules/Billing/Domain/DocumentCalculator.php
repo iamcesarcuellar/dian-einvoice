@@ -6,8 +6,8 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 
 /**
- * Calculates the lines, taxes, withholdings and totals of a document. It is the only place where
- * document arithmetic happens: the API stores its results and the web app only shows them.
+ * Calculates the lines, taxes, withholdings and totals of a document. The API stores its results;
+ * the XML, the CUFE and the QR add them up with BigDecimal too, and the web app shows them.
  * Pure PHP and brick/math: no framework, no database, no floats.
  */
 final class DocumentCalculator

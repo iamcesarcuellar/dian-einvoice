@@ -333,3 +333,8 @@ The technical terms of the documents, with the one Spanish term each takes in do
 | Idempotent consumer | Consumidor idempotente | |
 | Floating point, round half to even | Punto flotante, redondear la mitad al par | coma flotante |
 | Frozen copy | Copia congelada | |
+| Port, adapter | Puerto, adaptador | |
+| Transient failure | Falla pasajera | |
+| Problem (an error in RFC 9457's format) | Problema | |
+| Timestamp | Marca de tiempo | |
+| Placeholder (in a message) | Marcador de posición | |

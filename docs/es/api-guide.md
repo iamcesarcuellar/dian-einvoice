@@ -2,7 +2,7 @@
 
 [English](../api-guide.md) · **Español**
 
-<!-- Traducción de docs/api-guide.md con SHA-256 f1096faf25476960f40cd7dc2eafc1ec485cf1899e105edc09a059d4acb798a7. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/api-guide.md con SHA-256 a192c49b621d07f038abd2cdb56f80a3896d712b0200438bce54c25ec1c6120e. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Una guía práctica de la API pública bajo `/api/v1`: los primeros pasos con curl contra la demo y luego la idempotencia, los errores, la paginación, los límites de peticiones, las versiones y los webhooks. La [referencia de la API](http://localhost:8600/docs/api/es) del stack en marcha lista cada operación, cada campo y cada respuesta; Scramble la genera a partir del código, y `make openapi` la exporta a [`openapi.es.json`](../../openapi.es.json). Su [versión en inglés](http://localhost:8600/docs/api), exportada a [`openapi.json`](../../openapi.json), describe el mismo contrato.
 
@@ -61,7 +61,7 @@ Una llave tiene un nivel: `read_write`, o `read_only`, que solo puede leer. Tamb
 
 ### 2. Autentícate y elige la empresa
 
-Envía la llave como un token bearer. Una llave pertenece a una sola empresa, así que no necesita `X-Company-Id`; si se envía, debe ser el de la empresa de la llave. Una sesión funciona al revés: debe nombrar su empresa en `X-Company-Id` en cada petición, y su usuario debe ser miembro de ella.
+Envía la llave como un token bearer. Una llave pertenece a una sola empresa, así que no necesita `X-Company-Id`; si se envía, debe ser el de la empresa de la llave. Una sesión funciona al revés: debe nombrar su empresa en `X-Company-Id` en cada petición, y su usuario debe ser miembro de ella. Registro de decisión: [Sesiones y llaves de API](adr/0011-sessions-and-api-keys.md).
 
 <!-- example -->
 ```sh
@@ -180,7 +180,7 @@ head -c 5 invoice.pdf; echo
 
 ## Idempotencia
 
-Cualquier `POST` puede llevar una cabecera `Idempotency-Key`, de 1 a 255 caracteres ASCII visibles. Su valor se guarda 24 horas, y lo comparten todas las llaves y sesiones de la empresa. La primera petición corre, y su respuesta se guarda con la llave en la misma transacción de base de datos que su efecto. Enviarla de nuevo repite esa respuesta, con `Idempotent-Replayed: true`, y no corre nada.
+Cualquier `POST` que nombre su empresa, por su llave de API o por `X-Company-Id`, puede llevar una cabecera `Idempotency-Key`, de 1 a 255 caracteres ASCII visibles. Su valor se guarda 24 horas, y lo comparten todas las llaves y sesiones de la empresa. La primera petición corre, y su respuesta se guarda con la llave en la misma transacción de base de datos que su efecto. Enviarla de nuevo repite esa respuesta, con `Idempotent-Replayed: true`, y no corre nada.
 
 - **La misma llave con otra petición** (otro método, otra ruta u otro cuerpo) devuelve 422: usa una llave nueva para una petición nueva. Dos cuerpos con el mismo JSON escrito de otra forma son la misma petición.
 - **La misma llave mientras la primera petición todavía corre** devuelve 409. Espera y envíala de nuevo.
@@ -220,7 +220,7 @@ one draft
 
 ## Errores
 
-Todo error es un problema, `application/problem+json` (RFC 9457): `type` (siempre `about:blank`), `title`, `status`, `detail`, `instance` (la ruta), `request_id` y `correlation_id`. Un error de validación agrega `errors`, una lista de mensajes por campo. Con `APP_DEBUG` encendido, como en el stack local, un 500 agrega en `debug` la clase, el archivo y la línea de la excepción; con él apagado, ningún detalle interno llega al cliente.
+Todo error es un problema, `application/problem+json` (RFC 9457): `type` (siempre `about:blank`), `title`, `status`, `detail`, `instance` (la ruta), `request_id` y `correlation_id`. Un error de validación agrega `errors`, una lista de mensajes por campo. Con `APP_DEBUG` encendido, como en el stack local, un 500 agrega en `debug` la clase, el archivo y la línea de la excepción; con él apagado, ningún detalle interno llega al cliente. Registro de decisión: [Un solo formato para los errores](adr/0014-one-format-for-errors.md).
 
 Los mensajes llegan en inglés, o en español cuando `Accept-Language` lo pide (`es`, `es-CO`, `es-419`): el `title`, el `detail` y los mensajes de validación, con los nombres de sus campos. Con cualquier otro idioma, los mensajes llegan en inglés, y la respuesta dice su idioma en `Content-Language`.
 
@@ -302,7 +302,7 @@ X-Ratelimit-Limit: 120
 
 ## Webhooks
 
-Una suscripción de webhooks envía los eventos de una empresa, firmados, a un endpoint HTTPS. Los propietarios y los administradores manejan las suscripciones con su sesión (**Configuración → Desarrolladores**, o `/webhooks`): una llave de API no puede.
+Una suscripción de webhooks envía los eventos de una empresa, firmados, a un endpoint HTTPS. Los propietarios y los administradores manejan las suscripciones con su sesión (**Configuración → Desarrolladores**, o `/webhooks`): una llave de API no puede. Registro de decisión: [Standard Webhooks](adr/0013-standard-webhooks.md).
 
 **Eventos.** `invoice.issued`, `invoice.accepted`, `invoice.rejected`, `invoice.failed`, `invoice.delivered`, `invoice.paid` e `invoice.voided`; `credit_note.issued`, `credit_note.accepted`, `credit_note.rejected` y `credit_note.delivered`, y los mismos cuatro para `debit_note`; `payment.recorded` y `payment.voided`. `GET /webhooks/event-types` los lista, y `POST /webhooks/{id}/test` envía un `webhook.test`.
 
