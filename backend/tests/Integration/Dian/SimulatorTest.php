@@ -104,6 +104,49 @@ final class SimulatorTest extends IntegrationTestCase
         $this->assertSame(['normal', 'default'], [$this->simulator()->mode($nit)['mode'] ?? null, $this->simulator()->mode($nit)['scope'] ?? null]);
     }
 
+    public function test_a_reject_mode_takes_only_a_rule_the_simulator_can_force(): void
+    {
+        $company = $this->company();
+        $nit = $company->company->identification_number;
+        $api = $this->signedIn($company->user, $company);
+
+        // The rules the API offers, each with its kind. A rejection rule rejects the document. A
+        // notification, such as ZD05, rejects nothing, so the simulator cannot force it.
+        $rules = $api->getJson('/api/v1/dian-simulator/mode')->assertOk()->json('data.rules');
+        $this->assertIsArray($rules);
+        [$rejections, $notifications] = [[], []];
+
+        foreach ($rules as $rule) {
+            $this->assertIsArray($rule);
+            [$code, $kind] = [$rule['code'] ?? null, $rule['kind'] ?? null];
+            $this->assertIsString($code);
+            $this->assertContains($kind, ['rejection', 'notification']);
+
+            if ($kind === 'rejection') {
+                $rejections[] = $code;
+            } else {
+                $notifications[] = $code;
+            }
+        }
+
+        $this->assertContains('ZD05', $notifications);
+
+        foreach ($notifications as $code) {
+            $api->putJson('/api/v1/dian-simulator/mode', ['mode' => 'reject', 'rule' => $code])
+                ->assertStatus(422)
+                ->assertJsonPath('errors.rule', ['The local simulator can only force a rejection rule, and this one is a notification.']);
+        }
+
+        $this->assertSame(['normal', 'default'], [$this->simulator()->mode($nit)['mode'] ?? null, $this->simulator()->mode($nit)['scope'] ?? null]);
+
+        // Every rejection rule it offers can still be forced.
+        foreach ($rejections as $code) {
+            $api->putJson('/api/v1/dian-simulator/mode', ['mode' => 'reject', 'rule' => $code])
+                ->assertOk()
+                ->assertJsonPath('data.mode.rule', $code);
+        }
+    }
+
     public function test_a_simulator_that_does_not_respond_gives_503_and_its_mode_does_not_change(): void
     {
         $company = $this->company();

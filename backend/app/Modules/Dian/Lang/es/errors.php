@@ -10,6 +10,7 @@ return [
     'resend_unavailable' => 'Reenviar solo está disponible después de que el simulador local rechazó el documento.',
     'resend_settings' => 'Completa el ID del software y el PIN en Configuración → DIAN antes de reenviar.',
     'unknown_rule' => 'El simulador local no implementa esta regla.',
+    'unforceable_rule' => 'El simulador local solo puede forzar una regla de rechazo, y esta es una notificación.',
     'simulator_down' => 'El simulador local de la DIAN no responde. Inícialo con make up.',
     'simulator_unreachable' => 'El simulador local de la DIAN no responde.',
     'simulator_http' => 'El simulador local de la DIAN respondió HTTP :status: :error',

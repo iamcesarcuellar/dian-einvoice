@@ -9,6 +9,7 @@ use App\Modules\Identity\Tenancy\CurrentCompany;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
@@ -25,7 +26,8 @@ final class DianSimulatorController
     ) {}
 
     /**
-     * The current failure mode of the company, the modes available and the rules a rejection can use.
+     * The current failure mode of the company, the modes available and the simulator's rules, each with
+     * its kind: a reject mode can only force a rejection rule.
      */
     public function mode(): JsonResponse
     {
@@ -37,8 +39,8 @@ final class DianSimulatorController
     }
 
     /**
-     * Change the failure mode for the requests of the company: normal; reject with a rule; no
-     * response; error 500; slow, with a delay in milliseconds; or intermittent, with a failure
+     * Change the failure mode for the requests of the company: normal; reject, with a rejection rule;
+     * no response; error 500; slow, with a delay in milliseconds; or intermittent, with a failure
      * percentage. count limits it to the next N requests; without it the mode stays until changed.
      */
     public function updateMode(SimulatorModeRequest $request): JsonResponse
@@ -46,12 +48,30 @@ final class DianSimulatorController
         return $this->answer(function () use ($request): array {
             $mode = $request->mode();
 
-            if ($mode['mode'] === 'reject' && ! in_array($mode['rule'], array_column($this->simulator->rules(), 'code'), true)) {
-                throw ValidationException::withMessages(['rule' => [__('dian::errors.unknown_rule')]]);
+            if ($mode['mode'] === 'reject') {
+                $this->checkRule((string) $mode['rule']);
             }
 
             return ['mode' => $this->simulator->setMode($this->nit(), $mode)];
         });
+    }
+
+    /**
+     * A reject mode forces its rule on the company's next documents, so the rule must be one of the
+     * rules mode() offers, and a rejection rule. A notification, such as ZD05, rejects no document,
+     * and the simulator refuses to force it.
+     */
+    private function checkRule(string $code): void
+    {
+        $rule = Arr::first($this->simulator->rules(), fn (array $rule): bool => ($rule['code'] ?? null) === $code);
+
+        if ($rule === null) {
+            throw ValidationException::withMessages(['rule' => [__('dian::errors.unknown_rule')]]);
+        }
+
+        if (($rule['kind'] ?? null) !== 'rejection') {
+            throw ValidationException::withMessages(['rule' => [__('dian::errors.unforceable_rule')]]);
+        }
     }
 
     /**

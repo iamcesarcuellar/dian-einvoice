@@ -21,7 +21,7 @@ Which lines of the backend's code its tests run, module by module. `make coverag
 | Catalog | 487 | 546 | 89.2 % | — |
 | Delivery | 1,417 | 1,573 | 90.1 % | 90 % |
 | Developers | 1,069 | 1,246 | 85.8 % | — |
-| Dian | 2,035 | 2,174 | 93.6 % | 90 % |
+| Dian | 2,042 | 2,181 | 93.6 % | 90 % |
 | Identity | 1,051 | 1,119 | 93.9 % | — |
 | Payments | 441 | 456 | 96.7 % | 95 % |
 | Reference | 78 | 194 | 40.2 % | — |
@@ -29,9 +29,9 @@ Which lines of the backend's code its tests run, module by module. `make coverag
 | Common code: Http, Providers, Rules, Support | 1,529 | 1,898 | 80.6 % | — |
 | Check commands | 21 | 1,836 | 1.1 % | — |
 | Demo data | 116 | 404 | 28.7 % | — |
-| Total | 10,533 | 13,974 | 75.4 % | — |
+| Total | 10,540 | 13,981 | 75.4 % | — |
 
-The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 5,866 of 6,259 lines, 93.7 %.
+The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 5,873 of 6,266 lines, 93.7 %.
 
 <!-- make coverage writes up to here -->
 

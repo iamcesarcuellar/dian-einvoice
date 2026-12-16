@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<!-- Traducción de README.md con SHA-256 f3419911009770d241e33f58e0ac2709318d5bdb95409d54c4837a2baa9f6e86. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de README.md con SHA-256 be85f5bc974985da0b729f8f478ded25b9aa4ad6a0d1d0c1053200d1037f7368. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Facturación electrónica para pequeñas y medianas empresas colombianas, con la API primero.
 
@@ -24,7 +24,7 @@ Una plataforma multiempresa para compañías y para el software que las atiende 
 - **La arquitectura de AWS como código, corriendo en un emulador.** Una app de CDK y un servicio serverless ponen la API en Lambda detrás de API Gateway y CloudFront, con SNS, SQS, S3, DynamoDB, KMS, Secrets Manager, SES y EventBridge Scheduler. `make cloud-check` prueba la etapa local de punta a punta, y la etapa de producción, con su VPC, Aurora MySQL y AWS WAF, se valida sin conexión ([infraestructura](docs/es/infrastructure.md), [estimación de costos](docs/es/cost.md)).
 - **Operada como un servicio.** Un id de correlación sigue a una factura desde su petición hasta sus webhooks, a través de registros en JSON, métricas, alarmas que nombran cada una su runbook y un notificador que publica en un chat. `make cloud-drill` tumba la DIAN y trae de vuelta cada factura una sola vez ([runbooks](docs/es/runbooks/README.md), [observabilidad](docs/es/observability.md)).
 - **En inglés y en español.** La aplicación web, los mensajes de la API y su referencia, el PDF y los correos salen en inglés o en español de Colombia: la interfaz sigue al navegador o a lo que elija cada usuario, cada petición su `Accept-Language`, y cada empresa elige el idioma de sus documentos. `make demo LOCALE=es` carga los datos de ejemplo en español ([LanguageTest](backend/tests/Integration/Security/LanguageTest.php), [la prueba en el navegador en español](e2e/tests/spanish.spec.ts)).
-- **Revisada de punta a punta.** 895 pruebas, PHPStan en el nivel 10 sin línea base, auditorías de cada dependencia y del historial de git, y una prueba en el navegador bajo la Content-Security-Policy del borde. cdk-nag y cfn-lint revisan las dos etapas ([calidad](#calidad)).
+- **Revisada de punta a punta.** 896 pruebas, PHPStan en el nivel 10 sin línea base, auditorías de cada dependencia y del historial de git, y una prueba en el navegador bajo la Content-Security-Policy del borde. cdk-nag y cfn-lint revisan las dos etapas ([calidad](#calidad)).
 
 ## Galería
 
@@ -233,7 +233,7 @@ Los resultados de las ejecuciones de este commit, en la máquina de la sección 
 
 | Qué | Comando | Resultado |
 | --- | --- | --- |
-| Backend: pruebas unitarias, y de integración contra MySQL, Redis y el simulador | `make test-backend` | 289 pruebas y 7.695 aserciones, en 78 s; el contenedor de las pruebas llegó a un pico de 394 MiB de sus 1.536 MiB |
+| Backend: pruebas unitarias, y de integración contra MySQL, Redis y el simulador | `make test-backend` | 290 pruebas y 7.945 aserciones, en 81 s; el contenedor de las pruebas llegó a un pico de 388 MiB de sus 1.536 MiB |
 | Pruebas de la aplicación web, del simulador, de la infraestructura y de las herramientas | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 123 pruebas de la aplicación web, 121 del simulador, 206 de la app de CDK y de las funciones, cdk-nag incluido, y 156 de las herramientas: 16 del codificador de imágenes de las capturas, 31 de la revisión de las traducciones, 14 de la revisión de la referencia de la API en español, 10 de la revisión de los registros de decisión, 17 del script de cobertura, y 68 de la prueba de carga: 51 de su resumen y 17 de su revisión del producto |
 | Formateadores, linters y la documentación | `make lint` | Laravel Pint sobre 614 archivos, ESLint y Prettier: limpios; en la documentación, en los dos idiomas, 968 enlaces relativos y 114 anclas resuelven, 16 imágenes respetan su límite de tamaño y Mermaid dibuja 20 diagramas; las 48 traducciones al español siguen a sus originales, con el mismo código, los mismos enlaces, las mismas cifras y la misma estructura; los 15 registros de decisión de cada idioma mantienen su forma, su numeración y su índice; la referencia de la API en español describe el contrato en inglés, con sus 322 bloques traducidos o declarados iguales; y las dos estimaciones de costos coinciden con sus precios y supuestos |
 | Análisis estático | `make analyse` | PHPStan nivel 10 sin línea base, vue-tsc y tsc para el simulador, la app de CDK y las funciones: sin errores |
@@ -242,7 +242,7 @@ Los resultados de las ejecuciones de este commit, en la máquina de la sección 
 | Una factura de borrador a pagada, una en español, la disposición y el aviso de cambios sin guardar, en un navegador | `make e2e` | El recorrido en Chromium, del editor a aceptada, entregada, su PDF y pagada, en 9,4 s; una factura emitida en español, con su PDF y su correo al cliente en español, en 7,8 s; la revisión de la disposición, 50 páginas y diálogos a 1280×720, 1440×900 y 1920×1080 sin nada fuera de su caja y cada lista dentro de la suya desde 1440×900, en 53,0 s en inglés y 52,6 s en español; y el aviso de cambios sin guardar: en el editor de facturas, con las respuestas de la API a sus opciones y a sus guardados retenidas, y antes de un cambio de empresa desde el editor de facturas y la configuración de la empresa, o de cerrar la sesión |
 | Revisiones contra el stack en marcha | `make checks` | Todas pasan: los 30 ejemplos de esta página, del README en inglés y de las dos guías de la API imprimen lo que dicen los documentos, y los cuatro ejemplos de verificación de firmas de webhooks aciertan 6 de 6 casos; 60 facturas de 20 procesos quedan numeradas sin saltos y aceptadas en 4,83 s; y 40 se aceptan una sola vez cada una con los workers y el relay matados a mitad de la cadena |
 | La nube emulada, de punta a punta | `make cloud-check`, `make cloud-e2e`, `make cloud-drill` | Todas pasan; sus cifras están [más arriba](#la-nube-de-aws-en-tu-máquina) |
-| La cobertura de líneas de las pruebas del backend | `make coverage` | Las 289 pruebas del backend pasan con PCOV, en 120 s; el contenedor de las pruebas llegó a un pico de 520 MiB de sus 1.536 MiB |
+| La cobertura de líneas de las pruebas del backend | `make coverage` | Las 290 pruebas del backend pasan con PCOV, en 121 s; el contenedor de las pruebas llegó a un pico de 476 MiB de sus 1.536 MiB |
 
 <!-- make coverage writes from here: do not edit by hand -->
 

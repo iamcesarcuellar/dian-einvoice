@@ -9,6 +9,7 @@ return [
     'resend_unavailable' => 'Resend is only available after the local simulator rejected the document.',
     'resend_settings' => 'Complete the software ID and PIN in Settings → DIAN before resending.',
     'unknown_rule' => 'The local simulator does not implement this rule.',
+    'unforceable_rule' => 'The local simulator can only force a rejection rule, and this one is a notification.',
     'simulator_down' => 'The local DIAN simulator is not responding. Start it with make up.',
     'simulator_unreachable' => 'The local DIAN simulator is not responding.',
     'simulator_http' => 'The local DIAN simulator returned HTTP :status: :error',
