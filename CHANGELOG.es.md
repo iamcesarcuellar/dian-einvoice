@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 fbfb0db174e16571266bb7bf482670941f437e19b557711317b086e7171e1fd5. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 e5bc3ac314b7e8b039efa6eb205e5bfce7f172c5f297403303baa6fae16fc2c5. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -16,6 +16,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - El backend pasa a laravel/framework 13.46.0, que cierra GHSA-c25c-x5r7-2v5m (alto), y a symfony/http-kernel 8.1.12, que cierra CVE-2026-133743 (alto).
 - El backend también pasa a symfony/http-foundation, symfony/mailer y symfony/routing 8.1.12, guzzlehttp/guzzle 8.6.4, guzzlehttp/psr7 3.6.1, league/commonmark 2.10.9 y nesbot/carbon 3.15.2. Con ellos, `composer audit` no encuentra ninguno de los 22 avisos moderados y bajos que reportaba.
 - El backend pasa a laravel/octane 2.27.0, que cierra GHSA-g244-w449-jcx7 (moderado), y a laminas/laminas-diactoros 3.10.1, que cierra GHSA-j3w3-jvjp-wgcf (moderado). Ninguno de los dos es una dependencia directa: bref/laravel-bridge pide Octane, y Octane pide Diactoros. Nada más cambia en el archivo de bloqueo. `make security` ignora los avisos moderados y bajos, y pasaba con los dos. Ahora `composer audit` no encuentra ningún aviso.
+- El backend pasa a vlucas/phpdotenv 5.8.1, que cierra GHSA-v37r-475v-c294 y GHSA-3jfq-76j9-qmgg (bajos). Con cualquiera de los dos, leer un archivo `.env` podía gastar procesador de más: uno por los valores que ocupan varias líneas, el otro por las referencias anidadas a variables. No es una dependencia directa: la pide laravel/framework. Nada más cambia en el archivo de bloqueo. `make security` ignora los avisos bajos, y pasaba con los dos. Con la 5.8.1, `composer audit` vuelve a no encontrar ningún aviso.
 - El backend pasa a aws/aws-sdk-php 3.411.1, y sus pruebas a phpunit/phpunit 13.5.1.
 - cross-spawn 7.1.2 cierra GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f (altos) en la aplicación web, el simulador, la app de CDK y las funciones. Lo trae ESLint en los tres primeros, y osls en las funciones.
 - minimatch 11.0.12 cierra GHSA-3924-r96c-gp9w (bajo) en la aplicación web y el simulador. En la app de CDK, la copia que viene empaquetada dentro de aws-cdk-lib 2.278.0 se queda en la 11.0.9, así que npm audit todavía reporta ahí ese aviso bajo, hasta que la app de CDK pase a una aws-cdk-lib posterior.
