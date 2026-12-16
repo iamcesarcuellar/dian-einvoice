@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 e5bc3ac314b7e8b039efa6eb205e5bfce7f172c5f297403303baa6fae16fc2c5. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 32b25e88201430e68625c52651ce200674c37d3fb4be6ae8099f84ab8c8069cd. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -120,7 +120,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - docs/es/coverage.md, en español, y docs/coverage.md, en inglés, dicen qué mide `make coverage` y con qué. Dan la tabla por módulo, con las filas de los comandos de revisión y de los datos de ejemplo, el total y el núcleo. Dicen qué archivos llevan esas dos filas, y qué objetivos de make y qué trabajos del CI los corren. Dan la regla de los umbrales del núcleo, lo que la medida deja por fuera, y cómo correrla y dónde queda su reporte. docs/es/README.md la nombra, y el glosario suma una fila para sus términos.
 - La sección Calidad del README da la cifra del núcleo, que escribe `make coverage`, y una fila para `make coverage` con el tiempo y el pico de memoria de la última ejecución, 98 s y 444 MiB. Cuenta las pruebas nuevas: 806 en total, con 86 de las herramientas. Su fila de `make lint` cuenta 968 enlaces relativos, 114 anclas y 48 traducciones, y su fila de `make test-backend` da el tiempo y el pico de memoria de una ejecución de `make test`, 65 s y 394 MiB.
 - docs/es/limitations.md nombra el contenedor de `make coverage`, con los picos de memoria de tres ejecuciones, y enlaza docs/es/coverage.md para lo que la medida deja por fuera. CONTRIBUTING.es.md pone `make coverage` entre las revisiones, y el comentario del servicio api-coverage en compose.yaml da los tres picos.
-- El README cuenta 824 pruebas: 286 del backend, con 7.663 aserciones, y 88 de las herramientas, 17 de ellas del script de cobertura. Sus filas de `make test-backend` y de `make coverage` dan el tiempo y el pico de memoria de la última ejecución de cada uno: 78 s y 394 MiB, y 120 s y 520 MiB. Su fila de `make lint` cuenta 613 archivos para Pint.
+- El README cuenta 892 pruebas: 286 del backend, con 7.663 aserciones, y 156 de las herramientas, 17 de ellas del script de cobertura y 68 de la prueba de carga. Sus filas de `make test-backend` y de `make coverage` dan el tiempo y el pico de memoria de la última ejecución de cada uno: 78 s y 394 MiB, y 120 s y 520 MiB. Su fila de `make lint` cuenta 613 archivos para Pint.
 - docs/es/coverage.md da el umbral de cada módulo con la cifra de la que sale, y las cifras con las que se fijaron primero.
 
 ## [1.1.1] - 2026-11-25
