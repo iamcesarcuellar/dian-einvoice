@@ -591,7 +591,7 @@ export default {
         open: 'Open the local mailbox',
         messages: 'No emails in the mailbox | {count} email in the mailbox | {count} emails in the mailbox',
         unreachableNote: 'The local mailbox is not responding. Start the local stack with make up.',
-        note: "Emails never leave this computer: the local mailbox keeps them and relays none. Every company's emails land in the same mailbox.",
+        note: "Emails never leave this computer: the local mailbox keeps the last 2.000 and relays none. Every company's emails land in the same mailbox.",
       },
     },
     company: {

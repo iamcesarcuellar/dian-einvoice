@@ -102,7 +102,7 @@ This page lists what the project does not do, or does only in part, as it stands
   - The APP_KEY secret holds nothing else. The database credentials are in the secrets of its two identities, which the AWS rotation functions rotate in prod.
 - Accepting an invitation for a new address while signed in as someone else signs that person out. The page says so first.
 - Some development tools run without authentication, on 127.0.0.1 only:
-  - the local mailbox, which holds every reset and invitation link
+  - the local mailbox, which holds the reset and invitation links in its last 2,000 emails
   - the webhook receiver
   - in the emulated cloud, the AWS emulator, which takes any credentials and keeps every email SES took
 - The simulator keeps the PINs and technical keys registered with it in plain text, in its state file. The DIAN knows them as well: it issues the technical keys, and the software's PIN is registered with it.

@@ -9,10 +9,10 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Client of the API of the local development mailbox (compose service mail, Mailpit), a development
- * tool that keeps every email the app sends and relays none. The app sends through SMTP only; this
- * client is for the tools around it: make seed clears the mailbox, delivery:check reads it and the
- * Settings → DIAN card shows its address and how many emails it holds.
+ * Client of the local development mailbox's API (compose service mail, Mailpit). The mailbox is a
+ * development tool that keeps the last 2,000 emails the app sends and relays none. The app sends
+ * through SMTP only; this client is for the tools around it: make seed clears the mailbox,
+ * delivery:check reads it and the Settings → DIAN card shows its address and how many emails it holds.
  */
 final class LocalMailbox
 {

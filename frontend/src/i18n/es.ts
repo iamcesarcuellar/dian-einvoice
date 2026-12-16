@@ -594,7 +594,7 @@ export default {
         open: 'Abrir el buzón local',
         messages: 'No hay correos en el buzón | {count} correo en el buzón | {count} correos en el buzón',
         unreachableNote: 'El buzón local no responde. Inicia el entorno local con make up.',
-        note: 'Los correos nunca salen de este computador: el buzón local los guarda y no reenvía ninguno. Los correos de todas las empresas llegan al mismo buzón.',
+        note: 'Los correos nunca salen de este computador: el buzón local guarda los últimos 2.000 y no reenvía ninguno. Los correos de todas las empresas llegan al mismo buzón.',
       },
     },
     company: {

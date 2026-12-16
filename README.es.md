@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<!-- Traducción de README.md con SHA-256 adb2706147ffb863296157fd342a59342af805384c7e774f9c5a4d99d5b8c681. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de README.md con SHA-256 f3419911009770d241e33f58e0ac2709318d5bdb95409d54c4837a2baa9f6e86. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Facturación electrónica para pequeñas y medianas empresas colombianas, con la API primero.
 
@@ -48,7 +48,7 @@ Necesitas:
 - Los puertos 8600 a 8603 libres en 127.0.0.1. La nube emulada usa además el 8604, el 8605 y del 8610 al 8619.
 - Linux, o Windows con WSL 2: se probó en Linux bajo WSL 2, con Docker 29.1, Compose 2.40 y GNU make 4.3.
 
-> En un clon nuevo, el stack local ocupó 2,7 GB de disco: 1,7 GB de imágenes, 0,3 GB de volúmenes y 0,7 GB de dependencias en la carpeta del repositorio. Ya arriba, usó 2,4 GB de memoria con los datos de ejemplo en inglés y 2,5 GB con los de español, dentro de límites de memoria que suman 4,8 GB. Solo el servidor de desarrollo de la aplicación web ocupó de 1,6 a 1,7 GB. La prueba en el navegador y las capturas suman la imagen de Playwright (2,6 GB), y la nube emulada unos 2 GB más.
+> En un clon nuevo, el stack local ocupó 2,7 GB de disco: 1,7 GB de imágenes, 0,3 GB de volúmenes y 0,7 GB de dependencias en la carpeta del repositorio. Ya arriba, usó 2,4 GB de memoria con los datos de ejemplo en inglés y 2,5 GB con los de español, dentro de límites de memoria que suman 5,1 GB. Solo el servidor de desarrollo de la aplicación web ocupó de 1,6 a 1,7 GB. La prueba en el navegador y las capturas suman la imagen de Playwright (2,6 GB), y la nube emulada unos 2 GB más.
 
 ```sh
 git clone https://github.com/iamcesarcuellar/dian-einvoice.git

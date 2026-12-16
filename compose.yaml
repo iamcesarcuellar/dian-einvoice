@@ -195,13 +195,17 @@ services:
       - ./simulator:/workspace/simulator
       - ./backend/resources/dian/xsd:/workspace/xsd:ro
 
-  # Local development mailbox (Mailpit): it keeps every email the app sends over SMTP and relays
-  # none, so nothing leaves this machine. Web interface and API on 127.0.0.1:8603; SMTP (1025) only
-  # on the internal network.
+  # Local development mailbox (Mailpit): it keeps the last 2,000 emails the app sends over SMTP
+  # (MP_MAX_MESSAGES; every so often it deletes the older ones) and relays none, so nothing leaves
+  # this machine. Its memory grows as it receives email, not with how many emails it keeps. Filled
+  # past 2,000 with copies of a delivery email, it peaked at 253 MiB of anonymous memory, which the
+  # kernel cannot reclaim: 384 MiB leaves a third of the limit free. Its database's page cache takes
+  # the rest, and the kernel reclaims it as needed. Web interface and API on 127.0.0.1:8603; SMTP
+  # (1025) only on the internal network.
   mail:
     image: axllent/mailpit:v1.34.1
     restart: "no"
-    mem_limit: 128m
+    mem_limit: 384m
     environment:
       MP_DATABASE: /data/mailpit.db
       MP_MAX_MESSAGES: 2000

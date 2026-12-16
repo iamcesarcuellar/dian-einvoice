@@ -46,7 +46,7 @@ You need:
 - Ports 8600 to 8603 free on 127.0.0.1. The emulated cloud also uses 8604, 8605 and 8610 to 8619.
 - Linux, or Windows with WSL 2: it was tested on Linux under WSL 2, with Docker 29.1, Compose 2.40 and GNU make 4.3.
 
-> On a clean clone, the local stack took 2.7 GB of disk: 1.7 GB of images, 0.3 GB of volumes and 0.7 GB of dependencies in the repository folder. Once up, it used 2.4 GB of memory with the English demo data and 2.5 GB with the Spanish one, within memory limits that add up to 4.8 GB. The web app's development server alone took 1.6 to 1.7 GB. The browser test and the screenshots add Playwright's image (2.6 GB), and the emulated cloud about 2 GB more.
+> On a clean clone, the local stack took 2.7 GB of disk: 1.7 GB of images, 0.3 GB of volumes and 0.7 GB of dependencies in the repository folder. Once up, it used 2.4 GB of memory with the English demo data and 2.5 GB with the Spanish one, within memory limits that add up to 5.1 GB. The web app's development server alone took 1.6 to 1.7 GB. The browser test and the screenshots add Playwright's image (2.6 GB), and the emulated cloud about 2 GB more.
 
 ```sh
 git clone https://github.com/iamcesarcuellar/dian-einvoice.git

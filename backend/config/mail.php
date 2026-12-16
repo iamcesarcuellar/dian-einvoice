@@ -1,8 +1,8 @@
 <?php
 
 // Merged with the framework defaults. Email goes through Laravel's mailer over SMTP: locally to the
-// development mailbox (compose service mail, Mailpit), which keeps every message and relays none. The
-// emulated cloud sends through SES instead (MAIL_MAILER=ses, the SES v2 API, config/services.php).
+// development mailbox (compose service mail, Mailpit), which keeps the last 2,000 messages and relays
+// none. The emulated cloud sends through SES instead (MAIL_MAILER=ses, the SES v2 API, config/services.php).
 return [
 
     'default' => env('MAIL_MAILER', 'smtp'),

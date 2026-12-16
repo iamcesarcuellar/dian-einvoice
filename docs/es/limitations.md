@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 e6a17a36d5355695c45bb52988a4072b2e33a76f11e481c55e6c7abb63cf224b. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 bb81ada9c8242f5b8e6cfa532ed7e34b65e391556ab39f720a2a05cb2c96071c. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -104,7 +104,7 @@ Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estad
   - El secreto de APP_KEY no guarda nada más. Las credenciales de la base de datos están en los secretos de sus dos identidades, que las funciones de rotación de AWS rotan en producción.
 - Aceptar una invitación para una dirección nueva con la sesión iniciada como otra persona le cierra la sesión a esa persona. La página lo advierte antes.
 - Algunas herramientas de desarrollo corren sin autenticación, solo en 127.0.0.1:
-  - el buzón local, que guarda cada enlace para restablecer la contraseña y cada enlace de invitación
+  - el buzón local, que guarda los enlaces para restablecer la contraseña y los de invitación de sus últimos 2.000 correos
   - el receptor de webhooks
   - en la nube emulada, el emulador de AWS, que acepta cualquier credencial y guarda cada correo que recibió SES
 - El simulador guarda en texto plano, en su archivo de estado, los PIN y las claves técnicas que se registran en él. La DIAN también los conoce: ella emite las claves técnicas, y el PIN del software se registra ante ella.
