@@ -224,11 +224,40 @@ final class DocumentPricing
      */
     public function apply(Document $document, array $lines, array $withholdings): Calculation
     {
+        return $this->write($document, $lines, $withholdings, true);
+    }
+
+    /**
+     * Writes the lines, tax subtotals and withholdings of a document just created, and its totals.
+     * It has none yet, so nothing is deleted first. A delete that finds no rows still locks the
+     * index gap where they would go. Two documents created at the same time then each wait for the
+     * other's gap to insert their own: a deadlock, which the database ends by failing one of them.
+     *
+     * @param  list<LineCopy>  $lines
+     * @param  list<WithholdingCopy>  $withholdings
+     */
+    public function applyToNew(Document $document, array $lines, array $withholdings): Calculation
+    {
+        return $this->write($document, $lines, $withholdings, false);
+    }
+
+    /**
+     * Writes the copies one table at a time. To replace them, it deletes a table's rows just before
+     * it writes that table's new ones. A delete keeps the index gaps around the document's rows
+     * locked until the commit. Deleting from every table first would hold those locks while the
+     * change waits in another table, and two changes of neighboring drafts could each wait for the
+     * other.
+     *
+     * @param  list<LineCopy>  $lines
+     * @param  list<WithholdingCopy>  $withholdings
+     */
+    private function write(Document $document, array $lines, array $withholdings, bool $replace): Calculation
+    {
         $calculation = $this->calculate($lines, $withholdings);
 
-        $document->lines()->delete();
-        $document->taxes()->delete();
-        $document->withholdings()->delete();
+        if ($replace) {
+            $document->lines()->delete();
+        }
 
         foreach ($lines as $index => $line) {
             $result = $calculation->lines[$index];
@@ -241,6 +270,10 @@ final class DocumentPricing
             ]);
         }
 
+        if ($replace) {
+            $document->taxes()->delete();
+        }
+
         foreach ($calculation->taxes as $tax) {
             $document->taxes()->create([
                 'dian_code' => $tax->code,
@@ -249,6 +282,10 @@ final class DocumentPricing
                 'taxable_amount' => (string) $tax->taxableAmount,
                 'tax_amount' => (string) $tax->taxAmount,
             ]);
+        }
+
+        if ($replace) {
+            $document->withholdings()->delete();
         }
 
         foreach ($withholdings as $index => $withholding) {

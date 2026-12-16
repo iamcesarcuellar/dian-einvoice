@@ -26,6 +26,12 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  */
 final class DocumentDrafts
 {
+    /**
+     * Attempts of a change when the database ends it for a deadlock, or its wait for a lock times
+     * out, as many as an issue gets.
+     */
+    private const int ATTEMPTS = 5;
+
     /** Header fields of an invoice taken from the input. */
     private const array INVOICE_HEADER = [
         'contact_id',
@@ -74,7 +80,7 @@ final class DocumentDrafts
             $document->save();
 
             // A note keeps the tax and withholding rates frozen on its invoice.
-            $this->pricing->apply(
+            $this->pricing->applyToNew(
                 $document,
                 $this->pricing->resolveLines($input['lines'] ?? [], $invoice),
                 $this->pricing->resolveWithholdings($input['withholding_ids'] ?? [], $invoice),
@@ -94,6 +100,14 @@ final class DocumentDrafts
     /**
      * Partial update: header fields that are sent replace the stored ones, and sent lines or
      * withholdings replace all of them. The invoice of a note never changes.
+     *
+     * Two drafts changed at the same time can still deadlock in one table. When a draft has no rows
+     * there, its delete locks the same index gap as its neighbor's, and each then waits for the
+     * other to insert. The database rolls one change back whole, and the transaction runs it again
+     * from the locked row, up to ATTEMPTS times, as it does when a wait for a lock times out. A
+     * change that fails every attempt still gets a 500. The transaction is the outermost one, since
+     * no transaction wraps a PATCH, and it only touches the database, so an attempt repeats nothing
+     * else.
      *
      * @param  DraftInput  $input  Validated draft input.
      */
@@ -119,7 +133,7 @@ final class DocumentDrafts
             }
 
             return $draft;
-        });
+        }, self::ATTEMPTS);
     }
 
     public function delete(Document $document): void

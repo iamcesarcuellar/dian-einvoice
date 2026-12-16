@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · **Español**
 
-<!-- Traducción de docs/coverage.md con SHA-256 54ad864191c8efbabba3499d929ce2738c06edc9286915611828ff8b43e62f30. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/coverage.md con SHA-256 4f93004cf5f1326d7b9313f94abc64c762eebf03439370bda3622c5221b77817. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo. `make coverage` la mide, escribe la tabla de abajo y la cifra del README, y revisa los umbrales del núcleo. Una línea cubierta es una línea que una prueba ejecutó, no una línea que una prueba revisó: una prueba puede ejecutar una línea sin hacer ninguna aserción sobre lo que hizo.
 
@@ -19,7 +19,7 @@ Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo. 
 
 | Módulo | Líneas cubiertas | Líneas | Cobertura | Umbral |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 1.967 | 2.051 | 95,9 % | 95 % |
+| Billing | 1.973 | 2.056 | 96,0 % | 95 % |
 | Catalog | 487 | 546 | 89,2 % | — |
 | Delivery | 1.417 | 1.573 | 90,1 % | 90 % |
 | Developers | 1.069 | 1.246 | 85,8 % | — |
@@ -31,9 +31,9 @@ Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo. 
 | Código común: Http, Providers, Rules, Support | 1.529 | 1.898 | 80,6 % | — |
 | Comandos de revisión | 21 | 1.836 | 1,1 % | — |
 | Datos de ejemplo | 116 | 404 | 28,7 % | — |
-| Total | 10.527 | 13.969 | 75,4 % | — |
+| Total | 10.533 | 13.974 | 75,4 % | — |
 
-El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 5.860 de 6.254 líneas, 93,7 %.
+El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 5.866 de 6.259 líneas, 93,7 %.
 
 <!-- make coverage writes up to here -->
 
