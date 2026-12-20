@@ -8,6 +8,11 @@
   },
   "unsent_limit": 0.001,
   "client_error_limit": 0.001,
+  "chain": {
+    "share": 0.9,
+    "text": "The chain kept up during a step when the DIAN accepted, during the step, at least nine in ten of the documents the step issued",
+    "why": "The documents still on their way at a step's end keep the share under one even when the chain keeps up: a few seconds of documents, a few in a hundred at the lowest rates. Where the chain falls behind, the documents it cannot take wait in the queue, and the share drops by far more than a tenth. The limit sits between the two, with room on both sides. Falling behind does not end the steps: a one-minute step does not reach the five minutes of the DIAN objective, and a longer load at that rate would."
+  },
   "request_timeout_seconds": 10,
   "mix": {
     "pattern": ["issue", "read", "read", "list", "issue", "read", "pay", "read", "issue", "read", "list", "read", "issue", "read", "pay", "read", "issue", "read", "list", "read"],
@@ -41,13 +46,14 @@
       "seconds": 60,
       "rates": [4, 8, 16, 32, 64, 128],
       "from": "The trial pass of 15 December 2026, in load-results/run-008 of the machine that ran it: 20 seconds a step, from 2 a second, each rate twice the one before it, up to 128.",
-      "why": "One minute a step, each rate twice the one before it, without a pause for the chain between steps, up to the first step that breaks an objective, or during which a container of the stack stops. As the steps' rule asks, the list starts at a rate the trial pass held with room, and reaches one at which the trial pass broke an objective."
+      "why": "One minute a step, each rate twice the one before it, without a pause for the chain between steps, up to the first step that breaks an objective, or during which a container of the stack stops; the chain falling behind does not end them. As the steps' rule asks, the list starts at a rate the trial pass held with room, and reaches one at which the trial pass broke an objective."
     },
     "sustained": {
       "seconds": 300,
       "rate": 16,
-      "from": "Half the last step that held every objective in the steps run of 15 December 2026, in load-results/run-011 of the machine that ran it.",
-      "why": "Five minutes at about half the last step that held all three objectives."
+      "rule": "The rate of the last step at which the chain kept up and every objective held.",
+      "from": "The steps run of 16 December 2026, in load-results/run-016 of the machine that ran it, summarized again by this rule: its last step at which the chain kept up and every objective held was 16 a second.",
+      "why": "Five minutes at the rate of the last step at which the chain kept up and every objective held. A step shows one minute; at a rate the chain does not keep up with, the documents wait longer the longer the load lasts, so a step that held every objective is not a rate that holds them."
     }
   }
 }

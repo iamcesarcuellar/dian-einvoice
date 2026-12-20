@@ -383,8 +383,9 @@ checks: ## Checks on the running stack | Run ui-check, dian-check, delivery-chec
 # every second; after each scenario, the product check (e2e/load/check.mjs) reads every invoice and payment through the
 # API and the simulator's documents. e2e/load/summary.mjs writes summary.json per scenario, with the objectives of
 # docs/observability.md, to load-results/run-<number>/, which git ignores. SCENARIO is steps (one minute a step, up to the
-# first that breaks an objective, or during which a container of the stack stops), sustained (five minutes at half the
-# last step that held them) or smoke (CI's: a few seconds at a low rate, the objectives not held).
+# first that breaks an objective, or during which a container of the stack stops; each says whether the chain kept up),
+# sustained (five minutes at the rate of the last step at which the chain kept up and every objective held) or smoke
+# (CI's: a few seconds at a low rate, the objectives not held).
 SCENARIO ?=
 load: ## Load test | Run both scenarios, steps then sustained, each on a stack of its own from nothing to nothing
 	@sh scripts/load.sh all

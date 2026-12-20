@@ -3,13 +3,15 @@
 // one arrival in a thousand left unsent) and that the API refused almost nothing (client errors), the clock against the
 // time since the machine started, the time to the DIAN's response with the jumps of the clock discounted (and of the
 // documents still on their way when read, which count as unknown until the objective's time has passed), the early
-// signal of the DIAN objective at the end of a step, the containers' figures, the containers of the stack that stopped,
-// and the verdict of the steps. make test-tools runs it, with the repository mounted read-only at /repo.
+// signal of the DIAN objective at the end of a step, whether the chain kept up during a step, the containers' figures,
+// the containers of the stack that stopped, the verdict of the steps with the sustained rate its rule gives, what the
+// steps print at their end, and the exit code. make test-tools runs it, with the repository mounted read-only at /repo.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import {
+  chainFigures,
   clientErrorFigures,
   clockFigures,
   containerFigures,
@@ -28,8 +30,10 @@ import {
   requestFigures,
   rounded,
   runVerdict,
+  scenarioCode,
   scenarioReasons,
   stepCode,
+  stepsLines,
   stepsVerdict,
   stoppedContainers,
   stoppedText,
@@ -333,6 +337,12 @@ describe('the verdict of a run', () => {
     assert.equal(stepCode(run({ stopped: [{ name: 'mail-1' }] })), 1)
     assert.equal(stepCode(run({ breaks: ['latency'], client_errors: { holds: false } })), 2)
   })
+
+  it('does not end the steps when the chain falls behind: they go on to the first step that breaks an objective', () => {
+    const run = { measured: true, breaks: [], stopped: [], client_errors: { holds: true }, chain: { issued: 473, accepted: 328, keeps_up: false } }
+
+    assert.equal(stepCode(run), 0)
+  })
 })
 
 describe('the reasons a scenario fails', () => {
@@ -366,7 +376,7 @@ describe('the reasons a scenario fails', () => {
     assert.match(found[0], /^k6 left 5 of 100 arrivals unsent/)
   })
 
-  it('fail the steps at any step that k6 could not send, at a step whose DIAN objective is unknown, and when the first step broke an objective', () => {
+  it('fail the steps at a step that held every objective but that k6 could not send, at a step whose DIAN objective is unknown, and when the first step broke an objective', () => {
     const steps = [run('step-01'), run('step-02', { unknown: ['dian'], objectives: { dian: { unknown: 4 } } }), run('step-03', { measured: false, unsent: { holds: false, unsent: 9, arrivals: 3000 } })]
     const found = reasons({ scenario: 'steps', runs: steps, steps: stepsVerdict(steps) })
     const tooHigh = [run('step-01', { breaks: ['availability'] })]
@@ -375,6 +385,31 @@ describe('the reasons a scenario fails', () => {
     assert.match(found[0], /DIAN objective of step-02 is unknown: 4 of its documents/)
     assert.match(found[1], /^k6 left 9 of 3000 arrivals unsent at step-03/)
     assert.deepEqual(reasons({ scenario: 'steps', runs: tooHigh, steps: stepsVerdict(tooHigh) }), ['the first step did not hold every objective: the list of steps starts too high'])
+  })
+
+  it('do not fail the steps for the arrivals k6 could not send at the step that breaks an objective: the objective broke at less than its rate', () => {
+    const steps = [run('step-01'), run('step-02'), run('step-03', { breaks: ['latency', 'dian'], measured: false, unsent: { holds: false, unsent: 143, arrivals: 7680 } })]
+
+    assert.deepEqual(reasons({ scenario: 'steps', runs: steps, steps: stepsVerdict(steps) }), [])
+  })
+
+  it('fail the steps when no step broke an objective: the list of steps ends too low', () => {
+    const steps = [run('step-01'), run('step-02')]
+
+    assert.deepEqual(reasons({ scenario: 'steps', runs: steps, steps: stepsVerdict(steps) }), ['no step broke an objective: the list of steps ends too low'])
+  })
+
+  it('end a scenario with 0 only when it has no reason to fail, so that make load ends with 0 only when both scenarios did what they are for', () => {
+    const reached = [run('step-01'), run('step-02', { breaks: ['latency'], measured: false, unsent: { holds: false, unsent: 143, arrivals: 7680 } })]
+    const short = [run('step-01'), run('step-02')]
+    const unsent = [run('step-01', { measured: false, unsent: { holds: false, unsent: 9, arrivals: 3000 } }), run('step-02', { breaks: ['latency'] })]
+
+    assert.equal(scenarioCode(reasons({ scenario: 'steps', runs: reached, steps: stepsVerdict(reached) })), 0)
+    assert.equal(scenarioCode(reasons({ scenario: 'steps', runs: short, steps: stepsVerdict(short) })), 1)
+    assert.equal(scenarioCode(reasons({ scenario: 'steps', runs: unsent, steps: stepsVerdict(unsent) })), 1)
+    assert.equal(scenarioCode(reasons({ scenario: 'steps', runs: reached, steps: stepsVerdict(reached), check: { passed: false, problems: ['1 failed job'] } })), 1)
+    assert.equal(scenarioCode(reasons({})), 0)
+    assert.equal(scenarioCode(reasons({ whole: run('whole', { breaks: ['dian'] }) })), 1)
   })
 })
 
@@ -419,6 +454,33 @@ describe('the early signal of the DIAN objective at the end of a step', () => {
     const stuck = dianSignal(databaseSamples([[5, 0, 10], [5, 0, 11]]), OBJECTIVES.dian)
     assert.equal(stuck.holds, false)
     assert.equal(stuck.estimate_seconds, null)
+  })
+})
+
+/** Database samples a second apart: documents waiting, answered (accepted, rejected or failed) and accepted so far. */
+const chainSamples = (rows) => rows.map(([waiting, answered, accepted], index) => ({ up: 6000 + index, waiting, answered, accepted }))
+
+describe('whether the chain kept up during a step', () => {
+  it('holds when the DIAN accepted at least the share of config.json, nine in ten, of the documents the step issued, and fails below it', () => {
+    assert.equal(CONFIG.chain.share, 0.9)
+    assert.equal(chainFigures(chainSamples([[0, 0, 0], [10, 90, 90]]), CONFIG.chain).keeps_up, true)
+    assert.equal(chainFigures(chainSamples([[0, 0, 0], [11, 89, 89]]), CONFIG.chain).keeps_up, false)
+  })
+
+  it('counts as issued the documents that entered the chain during the step, and as accepted only those the DIAN accepted', () => {
+    // 238 entered the chain: 4 more wait than at the start, and 234 more were answered, 4 of them rejected or failed.
+    const chain = chainFigures(chainSamples([[2, 100, 100], [5, 210, 208], [6, 334, 330]]), CONFIG.chain)
+
+    assert.equal(chain.issued, 238)
+    assert.equal(chain.accepted, 230)
+    assert.equal(chain.share, 230 / 238)
+    assert.equal(chain.waiting, 6)
+    assert.equal(chain.keeps_up, true)
+  })
+
+  it('is unknown when the step issued no document, or its samples do not cover it', () => {
+    assert.equal(chainFigures(chainSamples([[0, 50, 50], [0, 50, 50]]), CONFIG.chain).keeps_up, null)
+    assert.equal(chainFigures(chainSamples([[3, 50, 50]]), CONFIG.chain).keeps_up, null)
   })
 })
 
@@ -590,6 +652,100 @@ describe('the steps', () => {
 
   it('fail the list of steps when its first step does not hold', () => {
     assert.equal(stepsVerdict([step('step-01', 5, ['availability'])]).first_holds, false)
+  })
+
+  /** A step whose chain kept up (true), fell behind (false) or is unknown (null). */
+  const paced = (label, rate, keepsUp, overrides = {}) => ({ ...step(label, rate, []), chain: { keeps_up: keepsUp }, ...overrides })
+
+  it('give the last step at which the chain kept up and the first at which it fell behind, and go on to the step that breaks an objective', () => {
+    const verdict = stepsVerdict([
+      paced('step-01', 4, true),
+      paced('step-02', 8, true),
+      paced('step-03', 16, true),
+      paced('step-04', 32, false),
+      paced('step-05', 64, false),
+      paced('step-06', 128, false, { breaks: ['latency', 'dian'], measured: false }),
+    ])
+
+    assert.equal(verdict.keeping_up.label, 'step-03')
+    assert.equal(verdict.falling_behind.label, 'step-04')
+    assert.equal(verdict.last_holding.label, 'step-05')
+    assert.equal(verdict.breaking.label, 'step-06')
+  })
+
+  it('give as the sustained rate\'s step the last at which the chain kept up and every objective held', () => {
+    const verdict = stepsVerdict([paced('step-01', 4, true), paced('step-02', 8, true), paced('step-03', 16, true), paced('step-04', 32, false), paced('step-05', 64, false, { breaks: ['dian'] })])
+    // The objectives broke before the chain fell behind: the step that broke one is not it, though the chain kept up.
+    const early = stepsVerdict([paced('step-01', 4, true), paced('step-02', 8, true, { breaks: ['availability'] })])
+    // A step whose DIAN objective is unknown is not it, nor one whose chain is unknown; the steps after them can be.
+    const unknown = stepsVerdict([paced('step-01', 4, true), paced('step-02', 8, true, { unknown: ['dian'] }), paced('step-03', 16, null), paced('step-04', 32, true), paced('step-05', 64, false, { breaks: ['dian'] })])
+
+    assert.equal(verdict.steady.label, 'step-03')
+    assert.equal(early.steady.label, 'step-01')
+    assert.equal(early.keeping_up.label, 'step-02')
+    assert.equal(unknown.steady.label, 'step-04')
+    assert.equal(unknown.keeping_up.label, 'step-04')
+    assert.equal(unknown.falling_behind.label, 'step-05')
+    assert.equal(stepsVerdict([paced('step-01', 4, false, { breaks: ['dian'] })]).steady, null)
+  })
+
+  it('take a step k6 could not send as one at which the chain fell behind when it did, never as one at which it kept up, and leave out the chain of a step during which a container stopped', () => {
+    const behind = stepsVerdict([paced('step-01', 4, true), paced('step-02', 8, false, { measured: false })])
+    const unsent = stepsVerdict([paced('step-01', 4, true), paced('step-02', 8, true, { breaks: ['latency'], measured: false })])
+    const stopped = stepsVerdict([paced('step-01', 4, true), paced('step-02', 8, false, { stopped: [{ name: 'mail-1', last_seen: 120 }] })])
+
+    assert.equal(behind.keeping_up.label, 'step-01')
+    assert.equal(behind.falling_behind.label, 'step-02')
+    assert.equal(unsent.keeping_up.label, 'step-01')
+    assert.equal(unsent.falling_behind, null)
+    assert.equal(stopped.keeping_up.label, 'step-01')
+    assert.equal(stopped.falling_behind, null)
+  })
+})
+
+describe('what the steps print at their end', () => {
+  /** A step of 60 seconds at a rate, every arrival sent, whose chain kept up with 2 documents on their way at its end. */
+  const run = (label, rate, overrides = {}) => ({
+    label,
+    rate,
+    seconds: 60,
+    measured: true,
+    breaks: [],
+    unknown: [],
+    stopped: [],
+    k6: { iterations: rate * 60, unsent: 0 },
+    unsent: { holds: true, unsent: 0, arrivals: rate * 60 },
+    chain: { issued: rate * 15, accepted: rate * 15 - 2, share: (rate * 15 - 2) / (rate * 15), waiting: 2, keeps_up: true },
+    ...overrides,
+  })
+  const behind = (issued, accepted, waiting) => ({ chain: { issued, accepted, share: accepted / issued, waiting, keeps_up: false } })
+  const steps = [
+    run('step-01', 4),
+    run('step-02', 8),
+    run('step-03', 16),
+    run('step-04', 32, behind(473, 328, 153)),
+    run('step-05', 64, behind(944, 274, 820)),
+    run('step-06', 128, { ...behind(1878, 249, 2455), breaks: ['latency', 'dian'], measured: false, k6: { iterations: 7537, unsent: 143 }, unsent: { holds: false, unsent: 143, arrivals: 7680 } }),
+  ]
+  const printed = stepsLines(stepsVerdict(steps), CONFIG)
+
+  it('name the step that broke an objective with the rate k6 sent, when it could not send all its arrivals', () => {
+    assert.equal(printed[0], 'steps: the last step that held every objective: step-05; the first that broke one: step-06 (latency and dian), at which k6 sent 7537 of its 7680 arrivals, 125.6 a second')
+    assert.equal(stepsLines(stepsVerdict(steps.slice(0, 3).concat(run('step-04', 32, { breaks: ['availability'] }))), CONFIG)[0], 'steps: the last step that held every objective: step-03; the first that broke one: step-04 (availability)')
+  })
+
+  it('say up to which step the chain kept up and at which it fell behind, with what the DIAN accepted of what was issued and what waited at its end', () => {
+    assert.equal(printed[1], 'steps: the chain kept up to step-03, 16 a second; it fell behind at step-04, 32 a second: the DIAN accepted 328 of the 473 documents issued during it (69.34%), and 153 were waiting at its end')
+    assert.equal(stepsLines(stepsVerdict(steps.slice(0, 3).concat(run('step-04', 32, { breaks: ['latency'] }))), CONFIG)[1], 'steps: the chain kept up to step-04, 32 a second, and fell behind at no step')
+    assert.equal(stepsLines(stepsVerdict([run('step-01', 4, { ...behind(60, 20, 40), breaks: ['dian'] })]), CONFIG)[1], 'steps: the chain kept up at no step; it fell behind at step-01, 4 a second: the DIAN accepted 20 of the 60 documents issued during it (33.33%), and 40 were waiting at its end')
+  })
+
+  it('give the sustained rate by its rule, beside the rate config.json runs it at', () => {
+    const other = { ...CONFIG, scenarios: { ...CONFIG.scenarios, sustained: { ...CONFIG.scenarios.sustained, rate: 32 } } }
+
+    assert.equal(printed[2], 'steps: the last step at which the chain kept up and every objective held: step-03, so the sustained rate by its rule is 16 a second; config.json runs the sustained scenario at that rate')
+    assert.equal(stepsLines(stepsVerdict(steps), other)[2], 'steps: the last step at which the chain kept up and every objective held: step-03, so the sustained rate by its rule is 16 a second; config.json runs the sustained scenario at 32 a second, not at that rate')
+    assert.equal(stepsLines(stepsVerdict([run('step-01', 4, { ...behind(60, 20, 40), breaks: ['dian'] })]), CONFIG)[2], 'steps: no step held every objective with the chain keeping up, so the rule gives no sustained rate; config.json runs the sustained scenario at 16 a second')
   })
 })
 

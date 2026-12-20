@@ -6,6 +6,10 @@
 //                                                             its rate, 2 when the load itself went wrong
 //   node load/summary.mjs scenario <scenario folder>          summary.json, with the product check (check.mjs): exit 0
 //                                                             when the scenario passed
+//   node load/summary.mjs recompute <scenario folder> <config.json> <file>
+//                                                             the same summary computed again from the raw data by the
+//                                                             rules of another config.json, written to that file: the
+//                                                             scenario's folder is not changed
 //
 // Its rules: percentiles by nearest rank over the requests k6 measured (its monotonic timings, so the clock does not
 // touch them); the three objectives of docs/observability.md, with the figures config.json gives them: availability
@@ -14,11 +18,15 @@
 // the load created that the API lists as issued; a failed document is outside it, and one still on its way when read
 // is outside it once the objective's time had passed since its issue, and unknown before; during the steps, the early
 // signal at a step's end judges it too); at most one arrival in a thousand left unsent by k6 in any run, else the run
-// measured less load than it says; at most one client error (4xx) in a thousand requests, else the API refused what
-// the load sent; and the clock: Redis's clock against the time since the machine started, sampled each second, with
-// its drift and its jumps. A jump that falls inside a document's wait is discounted from it; one at its edge widens its
-// error, and the waits the samplers read from the wall clock take the jumps around a run as theirs. Each sampler's
-// gaps are counted. A share is written whole, and printed cut, never rounded up past an objective it missed.
+// measured less load than it says, except at the step that breaks an objective, which broke it at less than its rate;
+// at most one client error (4xx) in a thousand requests, else the API refused what the load sent; whether the chain
+// kept up during a run: the DIAN accepted at least the share of config.json's chain of the documents the run issued,
+// which does not end the steps; and the clock: Redis's clock against the time since the machine started, sampled each
+// second, with its drift and its jumps. A jump that falls inside a document's wait is discounted from it; one at its
+// edge widens its error, and the waits the samplers read from the wall clock take the jumps around a run as theirs.
+// Each sampler's gaps are counted. A share is written whole, and printed cut, never rounded up past an objective it
+// missed. The steps end at the first that breaks an objective; the rate of the last at which the chain kept up and
+// every objective held is the sustained scenario's, by its rule in config.json.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -306,6 +314,29 @@ export function dianSignal(samples, objective) {
 }
 
 /**
+ * Whether the chain kept up during a run, from the database's samples during it: the documents issued (those that
+ * entered the chain: still in it, or answered), those the DIAN accepted, and those still waiting at its end. The chain
+ * kept up when the DIAN accepted at least the share config.json's chain gives of the documents issued; the documents on
+ * their way at the end keep the share under one even when it keeps up. Unknown (null) when nothing was issued, when the
+ * samples do not cover the run, or when the config has no chain (that of a run older than the rule).
+ */
+export function chainFigures(samples, chain) {
+  const known = (sample) => [sample?.waiting, sample?.answered, sample?.accepted].every((value) => typeof value === 'number')
+
+  if (samples.length < 2 || !known(samples[0]) || !known(samples.at(-1))) {
+    return { issued: null, accepted: null, share: null, waiting: null, keeps_up: null }
+  }
+
+  const first = samples[0]
+  const last = samples.at(-1)
+  const issued = last.waiting + last.answered - (first.waiting + first.answered)
+  const accepted = last.accepted - first.accepted
+  const share = issued > 0 ? accepted / issued : null
+
+  return { issued, accepted, share, waiting: last.waiting, keeps_up: share === null || chain === undefined ? null : atLeast(share, chain.share) }
+}
+
+/**
  * Each container of the load's project, the others together, and the machine, over the host sampler's lines. The
  * kernel counts a container's highest memory (memory.peak), the times it reached its limit and its kills for memory
  * since the container started, its setup included: peak_since_start and the counts *_since_start are those, and
@@ -489,21 +520,36 @@ function firstHolds(steps) {
  * stopped, after which the stack is no longer the one measured, so the steps end there even when every objective held;
  * the first that k6 could not send while every objective held, where the load, not the product, reached its limit; and
  * the steps whose DIAN objective is unknown, which showed neither that they held every objective nor that they broke one.
+ * Beside them, the chain, which does not end the steps: the last step at which it kept up, before the first at which it
+ * fell behind (also when k6 could not send all its arrivals: it fell behind at less than the step's rate; and only with
+ * the rate sent for keeping up), leaving out a step during which a container stopped; and the last step at which the
+ * chain kept up and every objective held, whose rate is the sustained scenario's by its rule (config.json).
  */
 export function stepsVerdict(steps) {
   const first = firstHolds(steps)
   const unknown = []
   let lastHolding = null
+  let keepingUp = null
+  let fallingBehind = null
+  let steady = null
+  const verdict = (end) => ({ first_holds: first, last_holding: lastHolding, breaking: null, stopped: null, unknown, not_measured: null, keeping_up: keepingUp, falling_behind: fallingBehind, steady, ...end })
 
   for (const step of steps) {
     const stopped = (step.stopped ?? []).length > 0
+    const keepsUp = stopped ? null : (step.chain?.keeps_up ?? null)
+
+    if (keepsUp === false) {
+      fallingBehind ??= step
+    } else if (keepsUp === true && fallingBehind === null && step.measured) {
+      keepingUp = step
+    }
 
     if (step.breaks.length > 0 || stopped) {
-      return { first_holds: first, last_holding: lastHolding, breaking: step.breaks.length > 0 ? step : null, stopped: stopped ? step : null, unknown, not_measured: null }
+      return verdict({ breaking: step.breaks.length > 0 ? step : null, stopped: stopped ? step : null })
     }
 
     if (!step.measured) {
-      return { first_holds: first, last_holding: lastHolding, breaking: null, stopped: null, unknown, not_measured: step }
+      return verdict({ not_measured: step })
     }
 
     if ((step.unknown ?? []).length > 0) {
@@ -512,9 +558,13 @@ export function stepsVerdict(steps) {
     }
 
     lastHolding = step
+
+    if (keepsUp === true && fallingBehind === null) {
+      steady = step
+    }
   }
 
-  return { first_holds: first, last_holding: lastHolding, breaking: null, stopped: null, unknown, not_measured: null }
+  return verdict({})
 }
 
 /**
@@ -549,9 +599,11 @@ export function stepCode(run) {
 
 /**
  * Why a scenario failed; none when it passed. Any scenario: the product check, a container of the stack that stopped,
- * and more client errors than their limit. The steps: any step k6 could not send, a step whose DIAN objective is
- * unknown, and a first step that broke an objective. The others: k6 not sending the rate, and, when the scenario is
- * held to the objectives (the smoke scenario is not), an objective that broke or is unknown.
+ * and more client errors than their limit. The steps: a step k6 could not send other than the one that broke an
+ * objective (that one broke it at less than its rate, and says so with the rate k6 sent), a step whose DIAN objective
+ * is unknown, a first step that broke an objective, and steps that ended with none broken. The others: k6 not sending
+ * the rate, and, when the scenario is held to the objectives (the smoke scenario is not), an objective that broke or is
+ * unknown. The chain falling behind is not a reason: the steps report where it did.
  */
 export function scenarioReasons({ scenario, held, config, check, stopped, whole, runs, steps }) {
   const reasons = []
@@ -572,8 +624,12 @@ export function scenarioReasons({ scenario, held, config, check, stopped, whole,
       reasons.push('the first step did not hold every objective: the list of steps starts too high')
     }
 
+    if (steps.breaking === null && steps.stopped === null && steps.not_measured === null) {
+      reasons.push('no step broke an objective: the list of steps ends too low')
+    }
+
     reasons.push(...steps.unknown.map((step) => `the DIAN objective of ${step.label} is unknown: ${step.objectives.dian.unknown} of its documents were still on their way when read`))
-    reasons.push(...runs.filter((run) => !run.unsent.holds).map((run) => unsentText(run, ` at ${run.label}`)))
+    reasons.push(...runs.filter((run) => !run.unsent.holds && run.label !== steps.breaking?.label).map((run) => unsentText(run, ` at ${run.label}`)))
 
     return reasons
   }
@@ -591,6 +647,46 @@ export function scenarioReasons({ scenario, held, config, check, stopped, whole,
   }
 
   return reasons
+}
+
+/** A scenario's exit code: 0 when it has no reason to fail, 1 when it has one. make load ends with 0 only when both did. */
+export function scenarioCode(reasons) {
+  return reasons.length === 0 ? 0 : 1
+}
+
+/** A rate of k6, operations a second, as the lines print it. */
+const perSecond = (value) => `${Math.round(value * 10) / 10} a second`
+
+/**
+ * What the steps print at their end: the last step that held every objective and the first that broke one, with the
+ * rate k6 sent there when it could not send all its arrivals; the last step at which the chain kept up and the first
+ * at which it fell behind; and the sustained rate by its rule (config.json), beside the rate config.json runs it at.
+ */
+export function stepsLines(steps, config) {
+  const breaking = steps.breaking
+  const during = steps.stopped === null ? '' : `, during which ${steps.stopped.stopped.map((container) => container.name).join(' and ')} stopped`
+  const sent = breaking === null || breaking.measured ? '' : `, at which k6 sent ${breaking.k6.iterations} of its ${breaking.unsent.arrivals} arrivals, ${perSecond(breaking.k6.iterations / breaking.seconds)}`
+  const end = breaking !== null
+    ? `the first that broke one: ${breaking.label} (${breaking.breaks.join(' and ')})${sent}${during}`
+    : steps.stopped !== null
+      ? `no step broke an objective before a container of the stack stopped: the steps ended at ${steps.stopped.label}${during}`
+      : steps.not_measured !== null
+        ? `no step broke an objective with what k6 could send: it could not send ${steps.not_measured.label}'s rate`
+        : 'no step broke an objective'
+  const unknown = steps.unknown.length === 0 ? '' : `; the DIAN objective is unknown at ${steps.unknown.map((step) => step.label).join(' and ')}`
+  const behind = steps.falling_behind
+  const fell = behind === null
+    ? null
+    : `it fell behind at ${behind.label}, ${perSecond(behind.rate)}: the DIAN accepted ${behind.chain.accepted} of the ${behind.chain.issued} documents issued during it (${percent(behind.chain.share)}), and ${behind.chain.waiting} were waiting at its end`
+  const chain = steps.keeping_up === null
+    ? `the chain kept up at no step${fell === null ? '' : `; ${fell}`}`
+    : `the chain kept up to ${steps.keeping_up.label}, ${perSecond(steps.keeping_up.rate)}${fell === null ? ', and fell behind at no step' : `; ${fell}`}`
+  const configured = config.scenarios.sustained.rate
+  const rule = steps.steady === null
+    ? `no step held every objective with the chain keeping up, so the rule gives no sustained rate; config.json runs the sustained scenario at ${perSecond(configured)}`
+    : `the last step at which the chain kept up and every objective held: ${steps.steady.label}, so the sustained rate by its rule is ${perSecond(steps.steady.rate)}; config.json runs the sustained scenario at ${configured === steps.steady.rate ? 'that rate' : `${perSecond(configured)}, not at that rate`}`
+
+  return [`steps: the last step that held every objective: ${steps.last_holding?.label ?? 'none'}${unknown}; ${end}`, `steps: ${chain}`, `steps: ${rule}`]
 }
 
 /** A figure for summary.json: rounded to four decimals, except for a share, which stays whole next to its verdict. */
@@ -696,6 +792,7 @@ function runFigures({ config, label, rate, seconds, requests, k6, samples, jumps
   const signal = dianSignal(within(samples.database, from, to), objectives.dian)
   const dian = invoices === null ? null : dianFigures(documentsOf(requests, invoices), jumps, objectives.dian, readAt)
   const { breaks, unknown, measured } = runVerdict({ availability: api.availability, latency: api.latency, signal, dian, unsent, bySignal })
+  const chain = chainFigures(within(samples.database, from, to), config.chain)
   const queue = queueFigures(within(samples.queue, from, to))
   const database = databaseFigures(within(samples.database, from, to))
   // The waits read from the wall clock reach back from the run's end to the oldest job's and document's start.
@@ -720,6 +817,8 @@ function runFigures({ config, label, rate, seconds, requests, k6, samples, jumps
     measured,
     breaks,
     unknown,
+    // Whether the chain kept up: the documents issued during the run against those the DIAN accepted.
+    chain,
     // The containers of the stack that had stopped by the end of the run, since the scenario started.
     stopped: stoppedContainers(samples.containers, to),
     containers: containerFigures(within(samples.containers, from, to)),
@@ -768,12 +867,14 @@ function describe(run, held = true) {
         ? `answered by the DIAN within 5 minutes ${percent(dian.share)} to ${percent(dian.share_at_most)} (${dian.unknown} still on their way when read)`
         : `answered by the DIAN within 5 minutes ${percent(dian.share)}`,
     `${run.unsent.unsent} of ${run.unsent.arrivals} arrivals unsent`,
+    ...(run.chain.issued === null ? [] : [`the DIAN accepted ${run.chain.accepted} of the ${run.chain.issued} documents issued (${percent(run.chain.share)}), ${run.chain.waiting} waiting at the end`]),
   ]
 
   const verdict = run.breaks.length > 0 ? `breaks ${run.breaks.join(' and ')}` : run.unknown.length > 0 ? `the ${run.unknown.join(' and ')} objective is unknown` : run.measured ? 'holds' : 'holds what k6 could send'
   const unsent = run.measured ? '' : ', and k6 could not send the rate'
+  const chain = run.chain.keeps_up === null ? '' : run.chain.keeps_up ? '; the chain kept up' : '; the chain fell behind'
 
-  return `${parts.join(', ')}: ${verdict}${unsent}${stopped}`
+  return `${parts.join(', ')}: ${verdict}${unsent}${chain}${stopped}`
 }
 
 /** The verdict of one step, during the steps, with the clock's jumps so far. */
@@ -791,10 +892,14 @@ function stepCommand(folder, label) {
   return stepCode(run)
 }
 
-/** summary.json of a scenario, with the product check, and its verdict. */
-function scenarioCommand(folder) {
+/**
+ * A scenario's summary from the raw data of its folder, with the product check and its verdict, judged by the rules of
+ * a config: the run's own (config.json beside the scenario's folder), or that of the repository to compute an older
+ * run's summary again by today's rules, which recomputed then says. The lines it prints come with it. The rates and
+ * seconds of each run of k6 are those of its k6.json: what the run did, whatever the config.
+ */
+export function summarize(folder, config, recomputed = false) {
   const scenario = folder.split('/').filter(Boolean).at(-1)
-  const config = readJson(join(folder, '..', 'config.json'))
   const samples = samplesOf(folder)
   const clock = clockFigures(samples.queue)
   const collected = readJson(join(folder, 'collected.json'))
@@ -826,17 +931,34 @@ function scenarioCommand(folder) {
     scenario,
     commit: run.commit ?? null,
     uncommitted_changes: run.uncommitted_changes ?? null,
+    // false when the run's summary came at its end, by the rules of its own config.json; true when it was computed again
+    // from the raw data, by the rules of the repository's config.json.
+    recomputed,
     date: clock.start,
     machine: readJson(join(folder, 'machine.json')),
     limits: readJson(join(folder, 'limits.json')),
     settings: readJson(join(folder, 'settings.json')),
     setup,
-    config: { mix: config.mix, keys: config.keys, objectives: config.objectives, scenario: config.scenarios[scenario], unsent_limit: config.unsent_limit, client_error_limit: config.client_error_limit },
+    config: { mix: config.mix, keys: config.keys, objectives: config.objectives, scenario: config.scenarios[scenario], unsent_limit: config.unsent_limit, client_error_limit: config.client_error_limit, chain: config.chain ?? null },
     clock,
     samplers,
     runs,
     whole,
-    steps: steps === null ? null : { first_holds: steps.first_holds, last_holding: steps.last_holding?.label ?? null, breaking: steps.breaking?.label ?? null, breaks: steps.breaking?.breaks ?? [], stopped: steps.stopped?.label ?? null, unknown: steps.unknown.map((step) => step.label), not_measured: steps.not_measured?.label ?? null },
+    steps: steps === null
+      ? null
+      : {
+          first_holds: steps.first_holds,
+          last_holding: steps.last_holding?.label ?? null,
+          breaking: steps.breaking?.label ?? null,
+          breaks: steps.breaking?.breaks ?? [],
+          stopped: steps.stopped?.label ?? null,
+          unknown: steps.unknown.map((step) => step.label),
+          not_measured: steps.not_measured?.label ?? null,
+          keeping_up: steps.keeping_up?.label ?? null,
+          falling_behind: steps.falling_behind?.label ?? null,
+          steady: steps.steady?.label ?? null,
+          sustained_rate: { by_rule: steps.steady?.rate ?? null, configured: config.scenarios.sustained?.rate ?? null },
+        },
     read_at: readAt === null ? null : new Date(readAt * 1000).toISOString(),
     stopped,
     states,
@@ -844,38 +966,39 @@ function scenarioCommand(folder) {
     passed: reasons.length === 0,
     reasons,
   }
+
+  const lines = [
+    ...runs.map((each) => describe(each, held)),
+    ...(steps === null ? [] : stepsLines(steps, config)),
+    ...stopped.map((container) => container.why),
+    `clock: ${clock.jumps.length} jumps (${clock.jumped_seconds.toFixed(3)} s), drift ${clock.drift_seconds?.toFixed(3)} s over ${Math.round(clock.uptime_seconds ?? 0)} s; gaps in the samples: ${Object.entries(samplers).map(([name, { gaps }]) => `${name} ${gaps}`).join(', ')}`,
+    `product check: ${check.passed ? 'passed' : 'FAILED'}: ${check.figures.invoices_accepted} of ${check.figures.invoices_issued} invoices accepted, ${check.figures.payments_recorded} payments, ${check.figures.resubmissions} resubmissions, ${check.figures.drafts} drafts`,
+    `${scenario}: ${summary.passed ? 'passed' : `FAILED: ${reasons.join('; ')}`}`,
+  ]
+
+  return { summary, lines }
+}
+
+/** summary.json of a scenario, with the product check, by the rules of the run's own config.json, and its verdict. */
+function scenarioCommand(folder) {
+  const { summary, lines } = summarize(folder, readJson(join(folder, '..', 'config.json')))
   writeFileSync(join(folder, 'summary.json'), `${JSON.stringify(summary, rounded, 2)}\n`)
+  lines.forEach((line) => console.log(`load: ${line}`))
 
-  for (const each of runs) {
-    console.log(`load: ${describe(each, held)}`)
-  }
+  return scenarioCode(summary.reasons)
+}
 
-  if (steps !== null) {
-    const during = steps.stopped === null ? '' : `, during which ${steps.stopped.stopped.map((container) => container.name).join(' and ')} stopped`
-    const end = steps.breaking !== null
-      ? `the first that broke one: ${steps.breaking.label} (${steps.breaking.breaks.join(' and ')})${during}`
-      : steps.stopped !== null
-        ? `no step broke an objective before a container of the stack stopped: the steps ended at ${steps.stopped.label}${during}`
-        : steps.not_measured !== null
-          ? `no step broke an objective with what k6 could send: it could not send ${steps.not_measured.label}'s rate`
-          : 'no step broke an objective'
-    const unknown = steps.unknown.length === 0 ? '' : `; the DIAN objective is unknown at ${steps.unknown.map((step) => step.label).join(' and ')}`
-    console.log(`load: steps: the last step that held every objective: ${steps.last_holding?.label ?? 'none'}${unknown}; ${end}`)
-  }
+/** A scenario's summary computed again from its raw data by the rules of another config.json, written to a file of its own. */
+function recomputeCommand(folder, configFile, output) {
+  const { summary, lines } = summarize(folder, readJson(configFile), true)
+  writeFileSync(output, `${JSON.stringify(summary, rounded, 2)}\n`)
+  lines.forEach((line) => console.log(`load: ${line}`))
 
-  for (const container of stopped) {
-    console.log(`load: ${container.why}`)
-  }
-
-  console.log(`load: clock: ${clock.jumps.length} jumps (${clock.jumped_seconds.toFixed(3)} s), drift ${clock.drift_seconds?.toFixed(3)} s over ${Math.round(clock.uptime_seconds ?? 0)} s; gaps in the samples: ${Object.entries(samplers).map(([name, { gaps }]) => `${name} ${gaps}`).join(', ')}`)
-  console.log(`load: product check: ${check.passed ? 'passed' : 'FAILED'}: ${check.figures.invoices_accepted} of ${check.figures.invoices_issued} invoices accepted, ${check.figures.payments_recorded} payments, ${check.figures.resubmissions} resubmissions, ${check.figures.drafts} drafts`)
-  console.log(`load: ${scenario}: ${summary.passed ? 'passed' : `FAILED: ${reasons.join('; ')}`}`)
-
-  return summary.passed ? 0 : 1
+  return scenarioCode(summary.reasons)
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [command, folder, argument] = process.argv.slice(2)
+  const [command, folder, argument, output] = process.argv.slice(2)
 
   try {
     if (command === 'plan' && folder && argument) {
@@ -884,8 +1007,10 @@ if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(
       process.exitCode = stepCommand(folder, argument)
     } else if (command === 'scenario' && folder) {
       process.exitCode = scenarioCommand(folder)
+    } else if (command === 'recompute' && folder && argument && output) {
+      process.exitCode = recomputeCommand(folder, argument, output)
     } else {
-      console.error('usage: node load/summary.mjs plan <scenario folder> <scenario> | step <scenario folder> <step> | scenario <scenario folder>')
+      console.error('usage: node load/summary.mjs plan <scenario folder> <scenario> | step <scenario folder> <step> | scenario <scenario folder> | recompute <scenario folder> <config.json> <output file>')
       process.exitCode = 2
     }
   } catch (error) {
