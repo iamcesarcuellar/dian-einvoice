@@ -4,7 +4,9 @@
 # are ready, delayed and reserved, how long the oldest ready job has waited (its createdAt, in whole seconds), and the
 # memory Redis uses, read by one script inside Redis, so they are one moment. Beside them, Redis's clock (TIME) and the
 # time since the machine started (/proc/uptime), read just before and just after: e2e/load/summary.mjs compares the
-# two clocks. The one-second pause sets the sampling period; nothing waits on it.
+# two clocks. Then the kernel's tick and frequency (adjtimex of BusyBox, without options, which only reads them): how
+# much slower or faster than its counter the kernel runs its clock. A line has no tick when they could not be read: an
+# image without adjtimex, or a kernel that refuses it. The one-second pause sets the sampling period; nothing waits on it.
 set -u
 
 : "${LOAD_DIR:?LOAD_DIR is empty: scripts/load.sh sets it}"
@@ -32,13 +34,20 @@ return cjson.encode({
   memory = tonumber(memory or -1)
 })'
 
+# The kernel's tick (microseconds) and frequency (parts per million times 65536) as two fields and a comma, or nothing.
+kernel() {
+  adjtimex 2> /dev/null | awk '
+    { for (i = 1; i < NF; i++) { if ($i == "tick:") tick = $(i + 1); if ($i == "freq.adjust:") freq = $(i + 1) } }
+    END { if (tick ~ /^[0-9]+$/ && freq ~ /^-?[0-9]+$/) printf "\"tick\":%s,\"freq\":%s,", tick, freq }'
+}
+
 # A second whose script failed leaves no line, and the error goes to the container's log: the summary counts the gaps.
 while :; do
   read -r before idle < /proc/uptime
   sample=$(redis-cli -h redis --no-auth-warning EVAL "$script" 1 "$QUEUE_KEY")
   read -r after idle < /proc/uptime
   case $sample in
-    '{'*'}') printf '{"up":%s,"up_after":%s,%s\n' "$before" "$after" "${sample#\{}" >> "$out" ;;
+    '{'*'}') printf '{"up":%s,"up_after":%s,%s%s\n' "$before" "$after" "$(kernel)" "${sample#\{}" >> "$out" ;;
     *) printf 'queue sampler: %s\n' "$sample" >&2 ;;
   esac
   sleep 1

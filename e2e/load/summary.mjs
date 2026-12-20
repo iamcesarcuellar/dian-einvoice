@@ -22,9 +22,12 @@
 // at most one client error (4xx) in a thousand requests, else the API refused what the load sent; whether the chain
 // kept up during a run: the DIAN accepted at least the share of config.json's chain of the documents the run issued,
 // which does not end the steps; and the clock: Redis's clock against the time since the machine started, sampled each
-// second, with its drift and its jumps. A jump that falls inside a document's wait is discounted from it; one at its
-// edge widens its error, and the waits the samplers read from the wall clock take the jumps around a run as theirs.
-// Each sampler's gaps are counted. A share is written whole, and printed cut, never rounded up past an objective it
+// second, with its drift and its jumps, and the kernel's brake on its clock, from its tick and its frequency, read with
+// each sample. A jump that falls inside a document's wait is discounted from it; one at its edge widens its error, and
+// the waits the samplers read from the wall clock take the jumps around a run as theirs. A scenario of steps or of the
+// sustained load whose wall clock jumped by more than the clock's limit of config.json, or whose kernel ran its clock
+// slower or faster by more than it, over the scenario or during one of its runs, is not a measurement, and fails; the
+// smoke scenario only reports it. Each sampler's gaps are counted. A share is written whole, and printed cut, never rounded up past an objective it
 // missed. The steps end at the first that breaks an objective; the rate of the last at which the chain kept up and
 // every objective held is the sustained scenario's, by its rule in config.json.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -186,6 +189,149 @@ export function clockFigures(samples) {
     jumped_seconds: jumped,
     jumps,
   }
+}
+
+/** The kernel's tick when it runs its clock at its counter's pace: a hundredth of a second (USER_HZ is 100), in microseconds. */
+export const NOMINAL_TICK = 10000
+
+/** adjtimex gives the frequency's correction in parts per million, times 65536. */
+const FREQUENCY_SCALE = 65536
+
+/**
+ * How much slower (below zero) or faster than its counter the kernel runs its clock at a queue sample, as a share: its
+ * tick against a hundredth of a second, plus its frequency's correction (adjtimex). null when the sample has no reading.
+ */
+export function brakeOf(sample) {
+  if (typeof sample.tick !== 'number' || typeof sample.freq !== 'number') {
+    return null
+  }
+
+  return (sample.tick - NOMINAL_TICK) / NOMINAL_TICK + sample.freq / FREQUENCY_SCALE / 1e6
+}
+
+/**
+ * The kernel's brake on its clock over some queue samples: each reading held until the next sample, as a share of the
+ * time read (share, whatever its direction, and signed_share, below zero when slower), the reading furthest from the
+ * counter (peak), and the range of the tick and of the frequency in parts per million. The samples without a reading are
+ * left out, and read is false when none has one: an image without adjtimex, or a run older than the reading.
+ */
+export function brakeFigures(samples) {
+  const readings = samples.filter((sample) => brakeOf(sample) !== null)
+
+  if (readings.length === 0) {
+    return { read: false, readings: 0, share: null, signed_share: null, peak: null, tick_low: null, tick_high: null, frequency_ppm_low: null, frequency_ppm_high: null }
+  }
+
+  let moved = 0
+  let signed = 0
+  let seconds = 0
+
+  for (let index = 0; index + 1 < samples.length; index++) {
+    const brake = brakeOf(samples[index])
+    const elapsed = samples[index + 1].up - samples[index].up
+
+    if (brake !== null && elapsed > 0) {
+      moved += Math.abs(brake) * elapsed
+      signed += brake * elapsed
+      seconds += elapsed
+    }
+  }
+
+  const peak = readings.map(brakeOf).reduce((furthest, brake) => (Math.abs(brake) > Math.abs(furthest) ? brake : furthest), 0)
+  const ticks = readings.map((sample) => sample.tick)
+  const frequencies = readings.map((sample) => sample.freq / FREQUENCY_SCALE)
+
+  return {
+    read: true,
+    readings: readings.length,
+    // A single reading, with no time after it, stands for itself.
+    share: seconds > 0 ? moved / seconds : Math.abs(peak),
+    signed_share: seconds > 0 ? signed / seconds : peak,
+    peak,
+    tick_low: Math.min(...ticks),
+    tick_high: Math.max(...ticks),
+    frequency_ppm_low: Math.min(...frequencies),
+    frequency_ppm_high: Math.max(...frequencies),
+  }
+}
+
+/**
+ * The clock's verdict on a scenario by its limits (config.json's clock): the wall clock's jumps, their seconds whatever
+ * their direction against the scenario's time (the queue sampler's), and the kernel's brake, the largest of the
+ * scenario's and of its runs' (brakes, each with where: 'scenario' or the run's label), so that a brake during one step
+ * is not lost in the scenario's time. A measure holds at or under its limit. A brake not read leaves the verdict to the
+ * jumps. Its holds is null when the run's config has no clock limit (a run older than the rule, judged by its own
+ * config.json) or the scenario has no clock samples.
+ */
+export function clockVerdict({ clock, brakes, limits }) {
+  const seconds = clock.jumps.reduce((sum, jump) => sum + Math.abs(jump.seconds), 0)
+  const share = clock.uptime_seconds > 0 ? seconds / clock.uptime_seconds : null
+  const worst = brakes.filter((brake) => brake.read && brake.share !== null).reduce((largest, brake) => (largest === null || brake.share > largest.share ? brake : largest), null)
+  const within = (value, limit) => (limits === undefined || limits === null || value === null ? null : value <= limit + 1e-12)
+  const jumps = { count: clock.jumps.length, seconds, share, holds: within(share, limits?.jumps) }
+  const brake = { read: worst !== null, share: worst?.share ?? null, signed_share: worst?.signed_share ?? null, where: worst?.where ?? null, holds: within(worst?.share ?? null, limits?.brake) }
+
+  return {
+    limits: limits === undefined || limits === null ? null : { jumps: limits.jumps, brake: limits.brake },
+    seconds: clock.uptime_seconds ?? null,
+    jumps,
+    brake,
+    holds: jumps.holds === false || brake.holds === false ? false : jumps.holds,
+  }
+}
+
+/** A share as a percentage rounded up to two decimals: never shown under a limit it passed. */
+const percentAbove = (share) => `${(Math.ceil(share * 1e4 - 1e-9) / 100).toFixed(2)}%`
+
+/** A limit's share as a percentage, as config.json gives it. */
+const limitText = (share) => `${Math.round(share * 1e4) / 100}%`
+
+/** Two values with a number of decimals, or one when both read the same. */
+const range = (low, high, decimals) => (low.toFixed(decimals) === high.toFixed(decimals) ? low.toFixed(decimals) : `${low.toFixed(decimals)} to ${high.toFixed(decimals)}`)
+
+/** Where a brake was read: over the scenario, or during one of its runs. */
+const whereText = (where) => (where === 'scenario' ? 'over the scenario' : `during ${where}`)
+
+/**
+ * The summary's line on the clock: the wall clock's jumps and its drift, the kernel's brake or that it was not read, and
+ * the verdict by the clock's limits. A scenario held to the objectives whose clock passed a limit is not a measurement;
+ * the smoke scenario, which CI runs on machines of its own, only reports it.
+ */
+export function clockLine({ clock, brake, verdict, held }) {
+  const count = clock.jumps.length
+  const jumps = `${count} ${count === 1 ? 'jump' : 'jumps'} of the wall clock (${verdict.jumps.seconds.toFixed(3)} s, ${verdict.jumps.share === null ? 'n/a' : percentAbove(verdict.jumps.share)} of ${Math.round(clock.uptime_seconds ?? 0)} s), drift ${clock.drift_seconds === null || clock.drift_seconds === undefined ? 'n/a' : clock.drift_seconds.toFixed(3)} s`
+  const kernel = brake.read && verdict.brake.read
+    ? `the kernel's brake: at most ${percentAbove(verdict.brake.share)}, ${whereText(verdict.brake.where)} (tick ${range(brake.tick_low, brake.tick_high, 0)}, frequency ${range(brake.frequency_ppm_low, brake.frequency_ppm_high, 3)} ppm)`
+    : 'the kernel\'s brake: not read, no sample carries the kernel\'s tick'
+
+  if (verdict.limits === null) {
+    return `clock: ${jumps}; ${kernel}; no clock limit in the run's config.json`
+  }
+
+  const limits = verdict.limits.jumps === verdict.limits.brake ? `${limitText(verdict.limits.jumps)} for each` : `${limitText(verdict.limits.jumps)} for the jumps and ${limitText(verdict.limits.brake)} for the brake`
+  const outcome = verdict.holds === null ? 'unknown, with no sample of the clock' : verdict.holds ? 'held' : held ? 'passed, so this run is not a measurement' : 'passed, which the smoke scenario only reports'
+
+  return `clock: ${jumps}; ${kernel}; the clock's limit, ${limits}: ${outcome}`
+}
+
+/** Why the clock does not let a scenario count as a measurement: one reason for each measure past its limit. */
+function clockReasons(verdict) {
+  if (verdict === undefined || verdict === null || verdict.holds !== false) {
+    return []
+  }
+
+  const past = (limit) => `more than the clock's limit of ${limitText(limit)}, so this run is not a measurement`
+  const reasons = []
+
+  if (verdict.jumps.holds === false) {
+    reasons.push(`the wall clock jumped ${verdict.jumps.seconds.toFixed(3)} s in all, ${percentAbove(verdict.jumps.share)} of the scenario's ${Math.round(verdict.seconds)} s: ${past(verdict.limits.jumps)}`)
+  }
+
+  if (verdict.brake.holds === false) {
+    reasons.push(`the kernel ran its clock ${percentAbove(verdict.brake.share)} ${verdict.brake.signed_share < 0 ? 'slower' : 'faster'} than its counter ${whereText(verdict.brake.where)}: ${past(verdict.limits.brake)}`)
+  }
+
+  return reasons
 }
 
 /** The time since start at a moment of the clock, through the sample nearest to it. */
@@ -598,15 +744,16 @@ export function stepCode(run) {
 }
 
 /**
- * Why a scenario failed; none when it passed. Any scenario: the product check, a container of the stack that stopped,
- * and more client errors than their limit. The steps: a step k6 could not send other than the one that broke an
- * objective (that one broke it at less than its rate, and says so with the rate k6 sent), a step whose DIAN objective
- * is unknown, a first step that broke an objective, and steps that ended with none broken. The others: k6 not sending
- * the rate, and, when the scenario is held to the objectives (the smoke scenario is not), an objective that broke or is
- * unknown. The chain falling behind is not a reason: the steps report where it did.
+ * Why a scenario failed; none when it passed. A scenario held to the objectives (the smoke scenario is not) whose clock
+ * passed one of its limits (clockVerdict): it is not a measurement. Any scenario: the product check, a container of the
+ * stack that stopped, and more client errors than their limit. The steps: a step k6 could not send other than the one
+ * that broke an objective (that one broke it at less than its rate, and says so with the rate k6 sent), a step whose
+ * DIAN objective is unknown, a first step that broke an objective, and steps that ended with none broken. The others:
+ * k6 not sending the rate, and, when the scenario is held to the objectives, an objective that broke or is unknown. The
+ * chain falling behind is not a reason: the steps report where it did.
  */
-export function scenarioReasons({ scenario, held, config, check, stopped, whole, runs, steps }) {
-  const reasons = []
+export function scenarioReasons({ scenario, held, config, check, stopped, whole, runs, steps, clock }) {
+  const reasons = held ? clockReasons(clock) : []
   const unsentText = (run, at) => `k6 left ${run.unsent.unsent} of ${run.unsent.arrivals} arrivals unsent${at}: more than ${config.unsent_limit * 1000} in a thousand, so it measured less load than it says`
 
   if (!check.passed) {
@@ -691,7 +838,7 @@ export function stepsLines(steps, config) {
 
 /** A figure for summary.json: rounded to four decimals, except for a share, which stays whole next to its verdict. */
 export function rounded(key, value) {
-  if (typeof value !== 'number' || Number.isInteger(value) || key === 'share' || key === 'share_at_most') {
+  if (typeof value !== 'number' || Number.isInteger(value) || key === 'share' || key === 'share_at_most' || key === 'signed_share') {
     return value
   }
 
@@ -798,6 +945,8 @@ function runFigures({ config, label, rate, seconds, requests, k6, samples, jumps
   // The waits read from the wall clock reach back from the run's end to the oldest job's and document's start.
   const reach = Math.max(queue.oldest_peak_seconds ?? 0, database.oldest_waiting_peak_seconds ?? 0)
   const clockError = window === null ? 0 : wallClockError(jumps, window.from - reach, window.to)
+  // The kernel's brake on its clock during the run, which the clock's verdict holds to its limit with the scenario's.
+  const brake = brakeFigures(within(samples.queue, from, to))
 
   return {
     label,
@@ -826,6 +975,7 @@ function runFigures({ config, label, rate, seconds, requests, k6, samples, jumps
     database,
     // The error of the early DIAN signal and of the oldest job's and document's waits: the clock's jumps among them.
     wall_clock_error_seconds: clockError,
+    brake,
   }
 }
 
@@ -902,6 +1052,7 @@ export function summarize(folder, config, recomputed = false) {
   const scenario = folder.split('/').filter(Boolean).at(-1)
   const samples = samplesOf(folder)
   const clock = clockFigures(samples.queue)
+  const brake = brakeFigures(samples.queue)
   const collected = readJson(join(folder, 'collected.json'))
   const setup = readJson(join(folder, 'setup.json'))
   const labels = runsOf(folder)
@@ -922,7 +1073,9 @@ export function summarize(folder, config, recomputed = false) {
   const states = existsSync(join(folder, 'states.json')) ? readJson(join(folder, 'states.json')) : []
   const stopped = stoppedContainers(samples.containers, Infinity).map((container) => ({ ...container, why: stoppedText(container, states) }))
   const steps = scenario === 'steps' ? stepsVerdict(runs) : null
-  const reasons = scenarioReasons({ scenario, held, config, check, stopped, whole, runs, steps })
+  // The clock's verdict: the jumps over the scenario, and the brake over the scenario and during each of its runs.
+  const clockRule = clockVerdict({ clock, brakes: [{ where: 'scenario', ...brake }, ...runs.map((each) => ({ where: each.label, ...each.brake }))], limits: config.clock })
+  const reasons = scenarioReasons({ scenario, held, config, check, stopped, whole, runs, steps, clock: clockRule })
   // The seconds each sampler left out.
   const samplers = Object.fromEntries(Object.entries(samples).map(([name, lines]) => [name, { samples: lines.length, gaps: gapsOf(lines) }]))
 
@@ -939,8 +1092,9 @@ export function summarize(folder, config, recomputed = false) {
     limits: readJson(join(folder, 'limits.json')),
     settings: readJson(join(folder, 'settings.json')),
     setup,
-    config: { mix: config.mix, keys: config.keys, objectives: config.objectives, scenario: config.scenarios[scenario], unsent_limit: config.unsent_limit, client_error_limit: config.client_error_limit, chain: config.chain ?? null },
-    clock,
+    config: { mix: config.mix, keys: config.keys, objectives: config.objectives, scenario: config.scenarios[scenario], unsent_limit: config.unsent_limit, client_error_limit: config.client_error_limit, chain: config.chain ?? null, clock: config.clock ?? null },
+    clock: { ...clock, brake },
+    clock_verdict: clockRule,
     samplers,
     runs,
     whole,
@@ -971,7 +1125,7 @@ export function summarize(folder, config, recomputed = false) {
     ...runs.map((each) => describe(each, held)),
     ...(steps === null ? [] : stepsLines(steps, config)),
     ...stopped.map((container) => container.why),
-    `clock: ${clock.jumps.length} jumps (${clock.jumped_seconds.toFixed(3)} s), drift ${clock.drift_seconds?.toFixed(3)} s over ${Math.round(clock.uptime_seconds ?? 0)} s; gaps in the samples: ${Object.entries(samplers).map(([name, { gaps }]) => `${name} ${gaps}`).join(', ')}`,
+    `${clockLine({ clock, brake, verdict: clockRule, held })}; gaps in the samples: ${Object.entries(samplers).map(([name, { gaps }]) => `${name} ${gaps}`).join(', ')}`,
     `product check: ${check.passed ? 'passed' : 'FAILED'}: ${check.figures.invoices_accepted} of ${check.figures.invoices_issued} invoices accepted, ${check.figures.payments_recorded} payments, ${check.figures.resubmissions} resubmissions, ${check.figures.drafts} drafts`,
     `${scenario}: ${summary.passed ? 'passed' : `FAILED: ${reasons.join('; ')}`}`,
   ]

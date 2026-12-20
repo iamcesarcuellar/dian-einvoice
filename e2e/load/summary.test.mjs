@@ -1,19 +1,25 @@
 // The load test's summary (summary.mjs) on samples written here: its percentiles, the objectives of
 // docs/observability.md (the same figures as config.json, read from both), the rule that k6 sends what it says (at most
 // one arrival in a thousand left unsent) and that the API refused almost nothing (client errors), the clock against the
-// time since the machine started, the time to the DIAN's response with the jumps of the clock discounted (and of the
-// documents still on their way when read, which count as unknown until the objective's time has passed), the early
-// signal of the DIAN objective at the end of a step, whether the chain kept up during a step, the containers' figures,
-// the containers of the stack that stopped, the verdict of the steps with the sustained rate its rule gives, what the
-// steps print at their end, and the exit code. make test-tools runs it, with the repository mounted read-only at /repo.
+// time since the machine started, the kernel's brake on its clock, the clock's limits and its line, the time to the
+// DIAN's response with the jumps of the clock discounted (and of the documents still on their way when read, which
+// count as unknown until the objective's time has passed), the early signal of the DIAN objective at the end of a step,
+// whether the chain kept up during a step, the containers' figures, the containers of the stack that stopped, the
+// verdict of the steps with the sustained rate its rule gives, what the steps print at their end, and the exit code.
+// make test-tools runs it, with the repository mounted read-only at /repo.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import {
+  NOMINAL_TICK,
+  brakeFigures,
+  brakeOf,
   chainFigures,
   clientErrorFigures,
   clockFigures,
+  clockLine,
+  clockVerdict,
   containerFigures,
   dianFigures,
   dianSignal,
@@ -213,6 +219,97 @@ describe('the clock', () => {
   })
 })
 
+/** Queue samples a second apart with the kernel's tick and frequency (adjtimex's units) of each, as queue.sh writes them. */
+function kernelSamples(count, tick = () => NOMINAL_TICK, frequency = () => 0) {
+  return clockSamples(count).map((sample, index) => ({ ...sample, tick: tick(index), freq: frequency(index) }))
+}
+
+describe('the kernel\'s brake on its clock', () => {
+  it('is how much slower or faster than its counter the kernel runs its clock: its tick against a hundredth of a second, plus its frequency', () => {
+    assert.equal(NOMINAL_TICK, 10000)
+    assert.equal(brakeOf({ tick: 10000, freq: 0 }), 0)
+    assert.ok(Math.abs(brakeOf({ tick: 9167, freq: 0 }) + 0.0833) < 1e-12)
+    // adjtimex gives the frequency in parts per million times 65536.
+    assert.ok(Math.abs(brakeOf({ tick: 10000, freq: 65536 }) - 1e-6) < 1e-15)
+    assert.ok(Math.abs(brakeOf({ tick: 10001, freq: -100 * 65536 })) < 1e-15)
+    assert.equal(brakeOf({ up: 1, s: 1, us: 0 }), null)
+  })
+
+  it('weighs each reading by the time until the next one, and gives its largest and the range of the tick and the frequency', () => {
+    const half = brakeFigures(kernelSamples(201, (index) => (index < 100 ? 9167 : 10000)))
+    const healthy = brakeFigures(kernelSamples(300, () => 10000, () => -9894))
+
+    assert.equal(half.read, true)
+    assert.equal(half.readings, 201)
+    assert.ok(Math.abs(half.share - 0.0833 / 2) < 1e-9)
+    assert.ok(half.signed_share < 0)
+    assert.ok(Math.abs(half.peak + 0.0833) < 1e-12)
+    assert.deepEqual([half.tick_low, half.tick_high], [9167, 10000])
+    assert.ok(healthy.share > 0 && healthy.share < 2e-7)
+    assert.ok(Math.abs(healthy.frequency_ppm_low + 9894 / 65536) < 1e-9)
+  })
+
+  it('leaves out the samples without a reading, and is not read when none has one: a machine whose image has no adjtimex, or a run older than the reading', () => {
+    const none = brakeFigures(clockSamples(60))
+    const some = brakeFigures([...clockSamples(60), ...kernelSamples(121).slice(60).map((sample) => ({ ...sample, tick: 9500 }))])
+
+    assert.equal(none.read, false)
+    assert.equal(none.readings, 0)
+    assert.equal(none.share, null)
+    assert.equal(some.readings, 61)
+    assert.ok(Math.abs(some.share - 0.05) < 1e-9)
+  })
+})
+
+describe('the clock\'s limits', () => {
+  const LIMITS = CONFIG.clock
+  /** The clock of a scenario of `seconds` with jumps of these sizes, as clockFigures gives it. */
+  const clockOf = (seconds, sizes) => ({ uptime_seconds: seconds, jumps: sizes.map((size, index) => ({ before: index, after: index + 1, seconds: size })) })
+  const brake = (where, share, signed = -share) => ({ where, read: true, share, signed_share: signed })
+  const unread = (where) => ({ where, read: false, share: null, signed_share: null })
+
+  it('are those of config.json: the jumps and the brake each at most 2.5% of the time', () => {
+    assert.deepEqual([LIMITS.jumps, LIMITS.brake], [0.025, 0.025])
+  })
+
+  it('hold the jumps to their limit: their seconds, whatever their direction, against the scenario\'s time', () => {
+    const within = clockVerdict({ clock: clockOf(200, [2, -2, 1]), brakes: [unread('scenario')], limits: LIMITS })
+    const past = clockVerdict({ clock: clockOf(200, [3, -2.5]), brakes: [unread('scenario')], limits: LIMITS })
+
+    assert.deepEqual(within.jumps, { count: 3, seconds: 5, share: 0.025, holds: true })
+    assert.equal(within.holds, true)
+    assert.equal(past.jumps.holds, false)
+    assert.equal(past.holds, false)
+    // A clock a time sync keeps on time jumps a few tenths of a percent; one that follows a braked kernel, nearly a tenth.
+    assert.equal(clockVerdict({ clock: clockOf(1000, [6.8]), brakes: [unread('scenario')], limits: LIMITS }).holds, true)
+    assert.equal(clockVerdict({ clock: clockOf(1000, Array(31).fill(2.96)), brakes: [unread('scenario')], limits: LIMITS }).holds, false)
+  })
+
+  it('hold the brake to its limit over the scenario and during each of its runs, and name where it was largest', () => {
+    const steady = clockVerdict({ clock: clockOf(800, []), brakes: [brake('scenario', 0.0833), brake('step-01', 0.0833), brake('step-02', 0.0833)], limits: LIMITS })
+    const short = clockVerdict({ clock: clockOf(800, []), brakes: [brake('scenario', 0.012), brake('step-01', 0), brake('step-02', 0.0833)], limits: LIMITS })
+    const healthy = clockVerdict({ clock: clockOf(800, []), brakes: [brake('scenario', 1.5e-7, -1.5e-7), brake('run', 1.5e-7)], limits: LIMITS })
+
+    assert.deepEqual({ ...steady.brake, share: Math.round(steady.brake.share * 1e4) / 1e4 }, { read: true, share: 0.0833, signed_share: -0.0833, where: 'scenario', holds: false })
+    assert.equal(steady.holds, false)
+    assert.equal(short.brake.where, 'step-02')
+    assert.equal(short.brake.holds, false)
+    assert.equal(healthy.brake.holds, true)
+    assert.equal(healthy.holds, true)
+  })
+
+  it('judge by the jumps alone when the brake was not read, and by nothing when the run\'s config has no clock limit', () => {
+    const unreadBrake = clockVerdict({ clock: clockOf(300, [0.5]), brakes: [unread('scenario'), unread('run')], limits: LIMITS })
+    const older = clockVerdict({ clock: clockOf(300, [30]), brakes: [unread('scenario')], limits: undefined })
+
+    assert.deepEqual(unreadBrake.brake, { read: false, share: null, signed_share: null, where: null, holds: null })
+    assert.equal(unreadBrake.holds, true)
+    assert.equal(older.limits, null)
+    assert.equal(older.jumps.holds, null)
+    assert.equal(older.holds, null)
+  })
+})
+
 describe('the time to the DIAN response', () => {
   const at = (seconds) => 1_797_000_000 + seconds
   const answered = (issued, seconds, status = 'accepted') => ({ issued_at: at(issued), responded_at: at(issued + seconds), status })
@@ -345,6 +442,32 @@ describe('the verdict of a run', () => {
   })
 })
 
+/** A scenario whose wall clock jumped 24 times by 2.98942 s in 780 s, and one whose kernel braked its clock during a step. */
+const JUMPED = clockVerdict({ clock: { uptime_seconds: 780, jumps: Array.from({ length: 24 }, (_, index) => ({ before: index, after: index + 1, seconds: 2.98942 })) }, brakes: [{ where: 'scenario', read: false, share: null, signed_share: null }], limits: CONFIG.clock })
+const BRAKED = clockVerdict({ clock: { uptime_seconds: 320, jumps: [] }, brakes: [{ where: 'scenario', read: true, share: 0.01, signed_share: -0.01 }, { where: 'step-03', read: true, share: 0.0833, signed_share: -0.0833 }], limits: CONFIG.clock })
+
+describe('the clock\'s line', () => {
+  const clock = (jumps, drift, uptime) => ({ jumps: jumps.map((seconds) => ({ seconds })), drift_seconds: drift, uptime_seconds: uptime })
+  const read = { read: true, readings: 300, share: 1.5e-7, signed_share: -1.5e-7, peak: -1.5e-7, tick_low: 10000, tick_high: 10000, frequency_ppm_low: -0.151, frequency_ppm_high: -0.1162 }
+  const unread = { read: false, readings: 0, share: null, signed_share: null, peak: null, tick_low: null, tick_high: null, frequency_ppm_low: null, frequency_ppm_high: null }
+
+  it('gives the jumps and the brake against the clock\'s limit, with the kernel\'s tick and frequency', () => {
+    const verdict = clockVerdict({ clock: clock([], 0.002, 30.08), brakes: [{ where: 'scenario', ...read }], limits: CONFIG.clock })
+
+    assert.equal(clockLine({ clock: clock([], 0.002, 30.08), brake: read, verdict, held: true }), 'clock: 0 jumps of the wall clock (0.000 s, 0.00% of 30 s), drift 0.002 s; the kernel\'s brake: at most 0.01%, over the scenario (tick 10000, frequency -0.151 to -0.116 ppm); the clock\'s limit, 2.5% for each: held')
+  })
+
+  it('says when the brake was not read, and that a run whose clock passed a limit is not a measurement, or, in the smoke scenario, only reported', () => {
+    const jumps = clock(Array(24).fill(2.98942), 71.75, 780)
+    const verdict = clockVerdict({ clock: jumps, brakes: [{ where: 'scenario', ...unread }], limits: CONFIG.clock })
+    const older = clockVerdict({ clock: clock([0.398], 0.401, 718), brakes: [{ where: 'scenario', ...unread }], limits: undefined })
+
+    assert.equal(clockLine({ clock: jumps, brake: unread, verdict, held: true }), 'clock: 24 jumps of the wall clock (71.746 s, 9.20% of 780 s), drift 71.750 s; the kernel\'s brake: not read, no sample carries the kernel\'s tick; the clock\'s limit, 2.5% for each: passed, so this run is not a measurement')
+    assert.match(clockLine({ clock: jumps, brake: unread, verdict, held: false }), /: passed, which the smoke scenario only reports$/)
+    assert.match(clockLine({ clock: clock([0.398], 0.401, 718), brake: unread, verdict: older, held: true }), /^clock: 1 jump of the wall clock \(0\.398 s, 0\.06% of 718 s\), drift 0\.401 s; the kernel's brake: not read, no sample carries the kernel's tick; no clock limit in the run's config\.json$/)
+  })
+})
+
 describe('the reasons a scenario fails', () => {
   const passing = { passed: true, problems: [] }
   const run = (label, overrides = {}) => ({ label, measured: true, breaks: [], unknown: [], stopped: [], unsent: { holds: true, unsent: 0, arrivals: 1000 }, client_errors: { holds: true, count: 0 }, objectives: { dian: { unknown: 0 } }, ...overrides })
@@ -399,6 +522,24 @@ describe('the reasons a scenario fails', () => {
     assert.deepEqual(reasons({ scenario: 'steps', runs: steps, steps: stepsVerdict(steps) }), ['no step broke an objective: the list of steps ends too low'])
   })
 
+  it('fail the steps and the sustained load whose clock passed a limit, saying by how much and that the run is not a measurement, so that make load does not end with 0', () => {
+    const steps = [run('step-01'), run('step-02', { breaks: ['latency'] })]
+    const found = reasons({ scenario: 'steps', runs: steps, steps: stepsVerdict(steps), clock: JUMPED })
+    const braked = reasons({ clock: BRAKED })
+
+    assert.deepEqual(found, ['the wall clock jumped 71.746 s in all, 9.20% of the scenario\'s 780 s: more than the clock\'s limit of 2.5%, so this run is not a measurement'])
+    assert.deepEqual(braked, ['the kernel ran its clock 8.33% slower than its counter during step-03: more than the clock\'s limit of 2.5%, so this run is not a measurement'])
+    assert.equal(scenarioCode(found), 1)
+    assert.equal(scenarioCode(braked), 1)
+    assert.deepEqual(reasons({ scenario: 'steps', runs: steps, steps: stepsVerdict(steps), clock: clockVerdict({ clock: { uptime_seconds: 780, jumps: [] }, brakes: [{ where: 'scenario', read: false, share: null, signed_share: null }], limits: CONFIG.clock }) }), [])
+  })
+
+  it('only report the clock of the smoke scenario, which CI runs on machines of its own', () => {
+    assert.equal(reasons({ clock: BRAKED }).length, 1)
+    assert.deepEqual(reasons({ held: false, clock: BRAKED }), [])
+    assert.deepEqual(reasons({ held: false, clock: JUMPED }), [])
+  })
+
   it('end a scenario with 0 only when it has no reason to fail, so that make load ends with 0 only when both scenarios did what they are for', () => {
     const reached = [run('step-01'), run('step-02', { breaks: ['latency'], measured: false, unsent: { holds: false, unsent: 143, arrivals: 7680 } })]
     const short = [run('step-01'), run('step-02')]
@@ -417,6 +558,7 @@ describe('the figures written', () => {
   it('keep each share whole, so that none reads as reaching an objective it missed, and round the rest to four decimals', () => {
     assert.equal(rounded('share', 0.99895), 0.99895)
     assert.equal(rounded('share_at_most', 0.989951), 0.989951)
+    assert.equal(rounded('signed_share', -1.5e-7), -1.5e-7)
     assert.equal(rounded('p50', 1.234567), 1.2346)
     assert.equal(rounded('count', 7), 7)
   })

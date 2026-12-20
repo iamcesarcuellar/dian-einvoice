@@ -13,6 +13,12 @@
     "text": "The chain kept up during a step when the DIAN accepted, during the step, at least nine in ten of the documents the step issued",
     "why": "The documents still on their way at a step's end keep the share under one even when the chain keeps up: a few seconds of documents, a few in a hundred at the lowest rates. Where the chain falls behind, the documents it cannot take wait in the queue, and the share drops by far more than a tenth. The limit sits between the two, with room on both sides. Falling behind does not end the steps: a one-minute step does not reach the five minutes of the DIAN objective, and a longer load at that rate would."
   },
+  "clock": {
+    "jumps": 0.025,
+    "brake": 0.025,
+    "text": "A run of the steps or of the sustained load is a measurement only when its clock held: the wall clock jumped by at most 2.5% of the scenario's time, and the kernel ran its clock at most 2.5% slower or faster than its counter, over the scenario and during each of its runs of k6",
+    "why": "k6 and the samplers time the load by the kernel's clock. A kernel that runs that clock slower than its counter sends a lighter load than the rates say and measures shorter times, and a time sync that keeps the wall clock on time then steps it forward. The summary reads both: the jumps, from Redis's clock against the time since the machine started, and the brake, from the kernel's tick and frequency, which the queue sampler reads with adjtimex each second without changing them. At 2.5%, a step's load is at most a fortieth lighter or heavier than its rate, small beside the doubling from one step to the next, and the limit stays far above what a clock kept on time needs: the kernel caps a time sync's frequency correction at 500 parts per million, a twentieth of a percent. The brake is read over the scenario and during each run, so that a brake of a few seconds is not lost in a long scenario. Neither sees a counter that runs wrong beneath Linux: that takes a time from outside the machine, and the load does not leave it."
+  },
   "request_timeout_seconds": 10,
   "mix": {
     "pattern": ["issue", "read", "read", "list", "issue", "read", "pay", "read", "issue", "read", "list", "read", "issue", "read", "pay", "read", "issue", "read", "list", "read"],
