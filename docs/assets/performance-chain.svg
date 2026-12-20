@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400" role="img" aria-labelledby="title description">
+<title id="title">Documents issued and accepted by step</title>
+<desc id="description">Documents issued and accepted during each step of run-028: 4 a second, 60 issued and 58 accepted; 8 a second, 118 issued and 118 accepted; 16 a second, 238 issued and 235 accepted; 32 a second, 476 issued and 354 accepted; 64 a second, 952 issued and 347 accepted; 128 a second, 1,919 issued and 255 accepted.</desc>
+<style>text{font-family:system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-variant-numeric:tabular-nums}.title{font-size:15px;font-weight:600}.subtitle,.label{font-size:12px}.tick{font-size:11px}.surface{fill:#ffffff}.border{fill:none;stroke:rgba(11,11,11,0.10)}.text{fill:#191919}.muted{fill:#666666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.reference{stroke:#666666}.ring{stroke:#ffffff}.s1{fill:#257de0}.s1-line{stroke:#257de0}.s2{fill:#f47230}.s2-line{stroke:#f47230}.s3{fill:#00b894}.s3-line{stroke:#00b894}@media (prefers-color-scheme: dark){.surface{fill:#191919}.border{fill:none;stroke:rgba(255,255,255,0.10)}.text{fill:#efefef}.muted{fill:#9c9c9c}.grid{stroke:#303030}.axis{stroke:#474747}.reference{stroke:#9c9c9c}.ring{stroke:#191919}.s1{fill:#338ced}.s1-line{stroke:#338ced}.s2{fill:#e76624}.s2-line{stroke:#e76624}.s3{fill:#00a888}.s3-line{stroke:#00a888}}</style>
+<rect class="surface" x="0" y="0" width="760" height="400" rx="8"/>
+<rect class="border" x="0.5" y="0.5" width="759" height="399" rx="8"/>
+<text x="24" y="32" class="title text">Documents issued and accepted by step</text>
+<text x="24" y="52" class="subtitle muted">Documents issued during each step of run-028, and those the DIAN accepted during it</text>
+<rect x="26" y="72" width="12" height="12" rx="3" class="s1"/>
+<text x="46" y="82" class="label text">Issued during the step</text>
+<rect x="197.6" y="72" width="12" height="12" rx="3" class="s2"/>
+<text x="217.6" y="82" class="label text">Accepted during the step</text>
+<line x1="64" y1="336" x2="736" y2="336" class="axis"/>
+<text x="56" y="340" class="tick muted" text-anchor="end">0</text>
+<line x1="64" y1="278" x2="736" y2="278" class="grid"/>
+<text x="56" y="282" class="tick muted" text-anchor="end">500</text>
+<line x1="64" y1="220" x2="736" y2="220" class="grid"/>
+<text x="56" y="224" class="tick muted" text-anchor="end">1,000</text>
+<line x1="64" y1="162" x2="736" y2="162" class="grid"/>
+<text x="56" y="166" class="tick muted" text-anchor="end">1,500</text>
+<line x1="64" y1="104" x2="736" y2="104" class="grid"/>
+<text x="56" y="108" class="tick muted" text-anchor="end">2,000</text>
+<path d="M95,336V333Q95,329 99,329H115Q119,329 119,333V336Z" class="s1"/>
+<path d="M121,336V333.3Q121,329.3 125,329.3H141Q145,329.3 145,333.3V336Z" class="s2"/>
+<text x="120" y="356" class="tick muted" text-anchor="middle">4</text>
+<path d="M207,336V326.3Q207,322.3 211,322.3H227Q231,322.3 231,326.3V336Z" class="s1"/>
+<path d="M233,336V326.3Q233,322.3 237,322.3H253Q257,322.3 257,326.3V336Z" class="s2"/>
+<text x="232" y="356" class="tick muted" text-anchor="middle">8</text>
+<path d="M319,336V312.4Q319,308.4 323,308.4H339Q343,308.4 343,312.4V336Z" class="s1"/>
+<path d="M345,336V312.7Q345,308.7 349,308.7H365Q369,308.7 369,312.7V336Z" class="s2"/>
+<text x="344" y="356" class="tick muted" text-anchor="middle">16</text>
+<path d="M431,336V284.8Q431,280.8 435,280.8H451Q455,280.8 455,284.8V336Z" class="s1"/>
+<path d="M457,336V298.9Q457,294.9 461,294.9H477Q481,294.9 481,298.9V336Z" class="s2"/>
+<text x="456" y="356" class="tick muted" text-anchor="middle">32</text>
+<path d="M543,336V229.6Q543,225.6 547,225.6H563Q567,225.6 567,229.6V336Z" class="s1"/>
+<path d="M569,336V299.7Q569,295.7 573,295.7H589Q593,295.7 593,299.7V336Z" class="s2"/>
+<text x="568" y="356" class="tick muted" text-anchor="middle">64</text>
+<path d="M655,336V117.4Q655,113.4 659,113.4H675Q679,113.4 679,117.4V336Z" class="s1"/>
+<path d="M681,336V310.4Q681,306.4 685,306.4H701Q705,306.4 705,310.4V336Z" class="s2"/>
+<text x="680" y="356" class="tick muted" text-anchor="middle">128</text>
+<text x="400" y="380" class="label muted" text-anchor="middle">Operations a second, one minute a step</text>
+<line x1="400" y1="98" x2="400" y2="336" class="reference" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="408" y="112" class="label muted">The chain falls behind</text>
+</svg>

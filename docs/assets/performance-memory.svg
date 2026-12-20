@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="436" viewBox="0 0 760 436" role="img" aria-labelledby="title description">
+<title id="title">Each container's memory against its limit</title>
+<desc id="description">The highest memory of each container of the stack in run-028, during the steps and during the sustained load, against its limit: api-1, 200 MiB and 97 MiB of 512 MiB; db-1, 981 MiB and 773 MiB of 1,024 MiB; mail-1, 295 MiB and 319 MiB of 384 MiB; redis-1, 13 MiB and 6 MiB of 128 MiB; relay-1, 66 MiB and 77 MiB of 192 MiB; simulator-1, 134 MiB and 130 MiB of 384 MiB; worker-1, 193 MiB and 180 MiB of 256 MiB; worker-2, 192 MiB and 184 MiB of 256 MiB.</desc>
+<style>text{font-family:system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;font-variant-numeric:tabular-nums}.title{font-size:15px;font-weight:600}.subtitle,.label{font-size:12px}.tick{font-size:11px}.surface{fill:#ffffff}.border{fill:none;stroke:rgba(11,11,11,0.10)}.text{fill:#191919}.muted{fill:#666666}.grid{stroke:#e7e7e7}.axis{stroke:#c2c2c2}.reference{stroke:#666666}.ring{stroke:#ffffff}.s1{fill:#257de0}.s1-line{stroke:#257de0}.s2{fill:#f47230}.s2-line{stroke:#f47230}.s3{fill:#00b894}.s3-line{stroke:#00b894}@media (prefers-color-scheme: dark){.surface{fill:#191919}.border{fill:none;stroke:rgba(255,255,255,0.10)}.text{fill:#efefef}.muted{fill:#9c9c9c}.grid{stroke:#303030}.axis{stroke:#474747}.reference{stroke:#9c9c9c}.ring{stroke:#191919}.s1{fill:#338ced}.s1-line{stroke:#338ced}.s2{fill:#e76624}.s2-line{stroke:#e76624}.s3{fill:#00a888}.s3-line{stroke:#00a888}}</style>
+<rect class="surface" x="0" y="0" width="760" height="436" rx="8"/>
+<rect class="border" x="0.5" y="0.5" width="759" height="435" rx="8"/>
+<text x="24" y="32" class="title text">Each container's memory against its limit</text>
+<text x="24" y="52" class="subtitle muted">The highest memory of each container of the stack in run-028, as a share of its limit</text>
+<rect x="26" y="72" width="12" height="12" rx="3" class="s1"/>
+<text x="46" y="82" class="label text">During the steps</text>
+<rect x="163.8" y="72" width="12" height="12" rx="3" class="s2"/>
+<text x="183.8" y="82" class="label text">During the sustained load</text>
+<line x1="174" y1="104" x2="174" y2="384" class="axis"/>
+<text x="174" y="404" class="tick muted" text-anchor="middle">0 %</text>
+<line x1="293.5" y1="104" x2="293.5" y2="384" class="grid"/>
+<text x="293.5" y="404" class="tick muted" text-anchor="middle">25 %</text>
+<line x1="413" y1="104" x2="413" y2="384" class="grid"/>
+<text x="413" y="404" class="tick muted" text-anchor="middle">50 %</text>
+<line x1="532.5" y1="104" x2="532.5" y2="384" class="grid"/>
+<text x="532.5" y="404" class="tick muted" text-anchor="middle">75 %</text>
+<line x1="652" y1="104" x2="652" y2="384" class="grid"/>
+<text x="652" y="404" class="tick muted" text-anchor="middle">100 %</text>
+<line x1="652" y1="104" x2="652" y2="384" class="reference" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="652" y="98" class="label muted" text-anchor="middle">Limit</text>
+<text x="24" y="127" class="label text">api-1</text>
+<text x="24" y="141" class="tick muted">512 MiB</text>
+<path d="M174,118H357.1Q361.1,118 361.1,122V124Q361.1,128 357.1,128H174Z" class="s1"/>
+<path d="M174,130H260.6Q264.6,130 264.6,134V136Q264.6,140 260.6,140H174Z" class="s2"/>
+<text x="369.1" y="127" class="tick text">200 MiB</text>
+<text x="24" y="161" class="label text">db-1</text>
+<text x="24" y="175" class="tick muted">1,024 MiB</text>
+<path d="M174,152H628Q632,152 632,156V158Q632,162 628,162H174Z" class="s1"/>
+<path d="M174,164H530.7Q534.7,164 534.7,168V170Q534.7,174 530.7,174H174Z" class="s2"/>
+<text x="660" y="161" class="tick text">981 MiB</text>
+<text x="24" y="195" class="label text">mail-1</text>
+<text x="24" y="209" class="tick muted">384 MiB</text>
+<path d="M174,186H537.7Q541.7,186 541.7,190V192Q541.7,196 537.7,196H174Z" class="s1"/>
+<path d="M174,198H567.4Q571.4,198 571.4,202V204Q571.4,208 567.4,208H174Z" class="s2"/>
+<text x="579.4" y="207" class="tick text">319 MiB</text>
+<text x="24" y="229" class="label text">redis-1</text>
+<text x="24" y="243" class="tick muted">128 MiB</text>
+<path d="M174,220H217Q221,220 221,224V226Q221,230 217,230H174Z" class="s1"/>
+<path d="M174,232H193.9Q197.9,232 197.9,236V238Q197.9,242 193.9,242H174Z" class="s2"/>
+<text x="229" y="229" class="tick text">13 MiB</text>
+<text x="24" y="263" class="label text">relay-1</text>
+<text x="24" y="277" class="tick muted">192 MiB</text>
+<path d="M174,254H335.1Q339.1,254 339.1,258V260Q339.1,264 335.1,264H174Z" class="s1"/>
+<path d="M174,266H362.2Q366.2,266 366.2,270V272Q366.2,276 362.2,276H174Z" class="s2"/>
+<text x="374.2" y="275" class="tick text">77 MiB</text>
+<text x="24" y="297" class="label text">simulator-1</text>
+<text x="24" y="311" class="tick muted">384 MiB</text>
+<path d="M174,288H336.8Q340.8,288 340.8,292V294Q340.8,298 336.8,298H174Z" class="s1"/>
+<path d="M174,300H332.1Q336.1,300 336.1,304V306Q336.1,310 332.1,310H174Z" class="s2"/>
+<text x="348.8" y="297" class="tick text">134 MiB</text>
+<text x="24" y="331" class="label text">worker-1</text>
+<text x="24" y="345" class="tick muted">256 MiB</text>
+<path d="M174,322H531.3Q535.3,322 535.3,326V328Q535.3,332 531.3,332H174Z" class="s1"/>
+<path d="M174,334H506.7Q510.7,334 510.7,338V340Q510.7,344 506.7,344H174Z" class="s2"/>
+<text x="543.3" y="331" class="tick text">193 MiB</text>
+<text x="24" y="365" class="label text">worker-2</text>
+<text x="24" y="379" class="tick muted">256 MiB</text>
+<path d="M174,356H527.8Q531.8,356 531.8,360V362Q531.8,366 527.8,366H174Z" class="s1"/>
+<path d="M174,368H513.1Q517.1,368 517.1,372V374Q517.1,378 513.1,378H174Z" class="s2"/>
+<text x="539.8" y="365" class="tick text">192 MiB</text>
+</svg>

@@ -58,7 +58,7 @@
       "seconds": 300,
       "rate": 16,
       "rule": "The rate of the last step at which the chain kept up and every objective held.",
-      "from": "The steps run of 16 December 2026, in load-results/run-016 of the machine that ran it, summarized again by this rule: its last step at which the chain kept up and every objective held was 16 a second.",
+      "from": "The steps of run-028, measured on 20 December 2026 and kept in scripts/load/runs/run-028.json, which docs/performance.md publishes: their last step at which the chain kept up and every objective held was 16 a second, as in run-029 and in the run before the fixes, run-016, summarized again by this rule.",
       "why": "Five minutes at the rate of the last step at which the chain kept up and every objective held. A step shows one minute; at a rate the chain does not keep up with, the documents wait longer the longer the load lasts, so a step that held every objective is not a rate that holds them."
     }
   }

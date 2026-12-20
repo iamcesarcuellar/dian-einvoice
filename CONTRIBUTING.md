@@ -28,7 +28,7 @@ Thank you for taking the time. dian-einvoice is a personal reference project mai
 Run the checks for the parts you touched. Continuous integration runs the same targets (`.github/workflows/ci.yml`):
 
 ```sh
-make lint            # formatters and linters; the docs' links, targets, files, images, diagrams and translations; the cost estimate
+make lint            # formatters and linters; the docs' links, targets, files, images, diagrams and translations; the cost estimate and the load test's page
 make analyse         # PHPStan level 10, vue-tsc and tsc, strict
 make test            # backend, web app, simulator, infrastructure and tooling tests
 make coverage        # the backend tests' line coverage: docs/coverage.md and the README, and the core's thresholds
@@ -38,6 +38,8 @@ make cdk-check       # synthesis of both stages, cdk-nag, cfn-lint and actionlin
 ```
 
 New behavior comes with a test or a check. `make fix` applies the formatters.
+
+A change to what the load test runs, or to how it judges a run, comes with a new measurement: `make load` on the committed change, `make load-save` for each run to publish, and `make load-report` for [docs/performance.md](docs/performance.md), its charts and the READMEs' sentence. Continuous integration runs only the load test's `smoke` scenario.
 
 ## Commits and pull requests
 

@@ -2,7 +2,7 @@
 
 [English](../README.md) · **Español**
 
-<!-- Traducción de docs/README.md con SHA-256 8ebda5bafd6a981c874c94a576f1ad0e48b0d3c483ada90e55c783d57623b742. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/README.md con SHA-256 2898961f73a50b58a4c0cc135d11cc567c2dc0da7bd059e1ff73c60f40abe161. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Todos los documentos del repositorio, uno por línea, y un glosario de los términos que comparten con la aplicación web. Empieza por el [README](../../README.es.md): qué es el proyecto, cómo correrlo con `make demo` y un recorrido de cinco minutos.
 
@@ -21,6 +21,7 @@ Cada documento está en inglés y en español, con el mismo nombre: los de docs/
 - [cost.md](cost.md): lo que costaría al mes la etapa de producción en us-east-1. `make cost` genera esta estimación a partir de los precios y los supuestos de `scripts/cost`.
 - [limitations.md](limitations.md): lo que el proyecto no hace, o hace solo en parte: la DIAN, la firma, el XML, la entrega, la API, la nube emulada, el borde, la observabilidad y las pruebas.
 - [coverage.md](coverage.md): la cobertura de líneas de las pruebas del backend por módulo, que `make coverage` mide y escribe, la regla de los umbrales del núcleo, y lo que la medida deja por fuera.
+- [performance.md](performance.md): lo que midió `make load` en una máquina contra el stack local, con el simulador como DIAN: la carga sostenida, los pasos, qué cede primero, la ejecución de antes de los arreglos y las dos de después, el reloj y los límites de la medida. `make load-report` escribe sus cifras y sus gráficos desde las ejecuciones guardadas.
 - [threat-model.md](threat-model.md): los activos, los actores, las fronteras de confianza, las amenazas con sus mitigaciones y los riesgos que quedan.
 - [third-party-licenses.md](third-party-licenses.md): cada dependencia de producción con su licencia, y los archivos de terceros que guarda el repositorio. `make licenses` lo genera y `make security` lo revisa.
 - [NOTICE.es.txt](../../NOTICE.es.txt): los archivos de terceros que guarda el repositorio, como los esquemas oficiales y las fuentes tipográficas, con sus avisos y sus términos. La licencia MIT no los cubre.
@@ -60,6 +61,7 @@ Cada documento está en inglés y en español, con el mismo nombre: los de docs/
 - [assets/](../assets/): las capturas y los GIF del README. `make screenshots` los hace a partir de los datos de ejemplo sintéticos, con el reloj de la demo (jueves 19 de noviembre de 2026, en Medellín).
 - [assets/es/](../assets/es/): las mismas capturas y los mismos GIF en español, para README.es.md, con los datos de ejemplo en español y la aplicación web en español.
 - El repositorio escribe los archivos PNG y GIF con su propio codificador, [e2e/screenshots/encode.mjs](../../e2e/screenshots/encode.mjs). No necesita más que Node.js, así que no hay binarios nativos de imágenes que instalar ni en los que confiar. `make test` corre sus pruebas.
+- Los gráficos de [performance.md](performance.md), en assets/ y assets/es/, son archivos SVG que [e2e/load/charts.mjs](../../e2e/load/charts.mjs) dibuja desde las ejecuciones guardadas, sin más que Node.js. `make load-report` los escribe, y `make docs-check` falla cuando uno no es lo que dibuja.
 
 ## Glosario
 

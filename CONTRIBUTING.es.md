@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · **Español**
 
-<!-- Traducción de CONTRIBUTING.md con SHA-256 6612a49ef929c7402cb07854fc7c993999ae9310d4d04bcf1961a889c96c7e98. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CONTRIBUTING.md con SHA-256 34a139dd2823aed4982716241af828147b3f122c2233d01d7f2e3fbd3fc7066f. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Gracias por tomarte el tiempo. dian-einvoice es un proyecto personal de referencia que mantiene una sola persona. Por eso, a un cambio se le pide que cada afirmación del README siga siendo cierta y cada revisión siga en verde.
 
@@ -30,7 +30,7 @@ Gracias por tomarte el tiempo. dian-einvoice es un proyecto personal de referenc
 Corre las revisiones de las partes que tocaste. La integración continua corre los mismos objetivos (`.github/workflows/ci.yml`):
 
 ```sh
-make lint            # formateadores y linters; los enlaces, objetivos, archivos, imágenes, diagramas y traducciones de la documentación; la estimación de costos
+make lint            # formateadores y linters; los enlaces, objetivos, archivos, imágenes, diagramas y traducciones de la documentación; la estimación de costos y la página de la prueba de carga
 make analyse         # PHPStan nivel 10, vue-tsc y tsc, en modo estricto
 make test            # pruebas del backend, de la aplicación web, del simulador, de la infraestructura y de las herramientas
 make coverage        # la cobertura de líneas de las pruebas del backend: docs/coverage.md y el README, y los umbrales del núcleo
@@ -40,6 +40,8 @@ make cdk-check       # síntesis de las dos etapas, cdk-nag, cfn-lint y actionli
 ```
 
 Un comportamiento nuevo viene con una prueba o una revisión. `make fix` aplica los formateadores.
+
+Un cambio en lo que corre la prueba de carga, o en cómo juzga una ejecución, viene con una medición nueva: `make load` sobre el cambio ya en un commit, `make load-save` para cada ejecución que se publique, y `make load-report` para [docs/es/performance.md](docs/es/performance.md), sus gráficos y la frase de los README. La integración continua solo corre el escenario `smoke` de la prueba de carga.
 
 ## Commits y pull requests
 

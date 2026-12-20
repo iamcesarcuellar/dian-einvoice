@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<!-- Traducción de README.md con SHA-256 f84ad1b6b8bb3fe4cebaf5cc3635e73347df3c45e9636924ce70375a7628ee62. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de README.md con SHA-256 4186c2e344fa457c0798aa660bb2b1e4c261e3ee377e068e845014d58fb222e5. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Facturación electrónica para pequeñas y medianas empresas colombianas, con la API primero.
 
@@ -24,7 +24,7 @@ Una plataforma multiempresa para compañías y para el software que las atiende 
 - **La arquitectura de AWS como código, corriendo en un emulador.** Una app de CDK y un servicio serverless ponen la API en Lambda detrás de API Gateway y CloudFront, con SNS, SQS, S3, DynamoDB, KMS, Secrets Manager, SES y EventBridge Scheduler. `make cloud-check` prueba la etapa local de punta a punta, y la etapa de producción, con su VPC, Aurora MySQL y AWS WAF, se valida sin conexión ([infraestructura](docs/es/infrastructure.md), [estimación de costos](docs/es/cost.md)).
 - **Operada como un servicio.** Un id de correlación sigue a una factura desde su petición hasta sus webhooks, a través de registros en JSON, métricas, alarmas que nombran cada una su runbook y un notificador que publica en un chat. `make cloud-drill` tumba la DIAN y trae de vuelta cada factura una sola vez ([runbooks](docs/es/runbooks/README.md), [observabilidad](docs/es/observability.md)).
 - **En inglés y en español.** La aplicación web, los mensajes de la API y su referencia, el PDF y los correos salen en inglés o en español de Colombia: la interfaz sigue al navegador o a lo que elija cada usuario, cada petición su `Accept-Language`, y cada empresa elige el idioma de sus documentos. `make demo LOCALE=es` carga los datos de ejemplo en español ([LanguageTest](backend/tests/Integration/Security/LanguageTest.php), [la prueba en el navegador en español](e2e/tests/spanish.spec.ts)).
-- **Revisada de punta a punta.** 920 pruebas, PHPStan en el nivel 10 sin línea base, auditorías de cada dependencia y del historial de git, y una prueba en el navegador bajo la Content-Security-Policy del borde. cdk-nag y cfn-lint revisan las dos etapas ([calidad](#calidad)).
+- **Revisada de punta a punta.** 954 pruebas, PHPStan en el nivel 10 sin línea base, auditorías de cada dependencia y del historial de git, y una prueba en el navegador bajo la Content-Security-Policy del borde. cdk-nag y cfn-lint revisan las dos etapas ([calidad](#calidad)).
 
 ## Galería
 
@@ -85,6 +85,7 @@ Si algo no arranca, `make ps` muestra el estado de cada contenedor y `make logs`
 | `make seed` | Vuelve a cargar los datos de ejemplo desde cero; `LOCALE=es` los carga en español |
 | `make test`, `make lint`, `make analyse` | Pruebas sin navegador, formateadores y linters, análisis estático |
 | `make e2e`, `make checks` | La prueba en el navegador, y las revisiones contra el stack en marcha |
+| `make load` | Mide el stack local bajo carga, en un stack propio: pasos y después una carga sostenida |
 | `make security` | Audita las dependencias, sus licencias y los archivos de terceros, y busca secretos en el historial |
 | `make cloud-demo`, `make cloud-check` | Despliega la arquitectura de AWS en el emulador local y la revisa de punta a punta |
 | `make screenshots` | Vuelve a escribir las capturas y los GIF de esta página, en inglés y en español |
@@ -229,13 +230,13 @@ Más detalles: [docs/es/architecture.md](docs/es/architecture.md) para los módu
 
 ## Calidad
 
-Los resultados de las ejecuciones de este commit, en la máquina de la sección para empezar. La integración continua (`.github/workflows/ci.yml`) también corre estos comandos, menos el simulacro y parte de `make checks`. Corre en cada push a `main`, en cada pull request y a mano, y deja la nube emulada fuera de los pull requests:
+Los resultados de las ejecuciones de este commit, en la máquina de la sección para empezar. La integración continua (`.github/workflows/ci.yml`) también corre estos comandos, menos el simulacro, los pasos y la carga sostenida de la prueba de carga, y parte de `make checks`. Corre en cada push a `main`, en cada pull request y a mano, y deja la nube emulada fuera de los pull requests:
 
 | Qué | Comando | Resultado |
 | --- | --- | --- |
 | Backend: pruebas unitarias, y de integración contra MySQL, Redis y el simulador | `make test-backend` | 290 pruebas y 7.945 aserciones, en 81 s; el contenedor de las pruebas llegó a un pico de 388 MiB de sus 1.536 MiB |
-| Pruebas de la aplicación web, del simulador, de la infraestructura y de las herramientas | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 123 pruebas de la aplicación web, 121 del simulador, 206 de la app de CDK y de las funciones, cdk-nag incluido, y 180 de las herramientas: 16 del codificador de imágenes de las capturas, 31 de la revisión de las traducciones, 14 de la revisión de la referencia de la API en español, 10 de la revisión de los registros de decisión, 17 del script de cobertura, y 92 de la prueba de carga: 75 de su resumen y 17 de su revisión del producto |
-| Formateadores, linters y la documentación | `make lint` | Laravel Pint sobre 614 archivos, ESLint y Prettier: limpios; en la documentación, en los dos idiomas, 968 enlaces relativos y 114 anclas resuelven, 16 imágenes respetan su límite de tamaño y Mermaid dibuja 20 diagramas; las 48 traducciones al español siguen a sus originales, con el mismo código, los mismos enlaces, las mismas cifras y la misma estructura; los 15 registros de decisión de cada idioma mantienen su forma, su numeración y su índice; la referencia de la API en español describe el contrato en inglés, con sus 322 bloques traducidos o declarados iguales; y las dos estimaciones de costos coinciden con sus precios y supuestos |
+| Pruebas de la aplicación web, del simulador, de la infraestructura y de las herramientas | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 123 pruebas de la aplicación web, 121 del simulador, 206 de la app de CDK y de las funciones, cdk-nag incluido, y 214 de las herramientas: 16 del codificador de imágenes de las capturas, 31 de la revisión de las traducciones, 14 de la revisión de la referencia de la API en español, 10 de la revisión de los registros de decisión, 17 del script de cobertura, y 126 de la prueba de carga: 75 de su resumen, 17 de su revisión del producto, 13 de cómo se guarda una ejecución, 11 de sus gráficos y 10 de su página |
+| Formateadores, linters y la documentación | `make lint` | Laravel Pint sobre 614 archivos, ESLint y Prettier: limpios; en la documentación, en los dos idiomas, 1.002 enlaces relativos y 116 anclas resuelven, 22 imágenes respetan su límite de tamaño y Mermaid dibuja 20 diagramas; las 49 traducciones al español siguen a sus originales, con el mismo código, los mismos enlaces, las mismas cifras y la misma estructura; los 15 registros de decisión de cada idioma mantienen su forma, su numeración y su índice; la referencia de la API en español describe el contrato en inglés, con sus 322 bloques traducidos o declarados iguales; las dos estimaciones de costos coinciden con sus precios y supuestos; y la página de la prueba de carga, sus 6 gráficos y la frase de los README son lo que dan las ejecuciones guardadas |
 | Análisis estático | `make analyse` | PHPStan nivel 10 sin línea base, vue-tsc y tsc para el simulador, la app de CDK y las funciones: sin errores |
 | Dependencias, licencias y secretos | `make security` | Ningún aviso alto o crítico en las seis auditorías; 472 dependencias de producción, todas con licencia compatible con MIT; los 174 archivos de terceros en 8 grupos, como los lista NOTICE; gitleaks no encuentra secretos en el historial ni en los cambios |
 | Infraestructura como código, sin conexión | `make cdk-check` | 21 stacks entre las dos etapas y 3 paquetes de funciones: cdk-nag (AWS Solutions) sin hallazgos sin justificar, cfn-lint y actionlint limpios |
@@ -243,12 +244,19 @@ Los resultados de las ejecuciones de este commit, en la máquina de la sección 
 | Revisiones contra el stack en marcha | `make checks` | Todas pasan: los 30 ejemplos de esta página, del README en inglés y de las dos guías de la API imprimen lo que dicen los documentos, y los cuatro ejemplos de verificación de firmas de webhooks aciertan 6 de 6 casos; 60 facturas de 20 procesos quedan numeradas sin saltos y aceptadas en 4,83 s; y 40 se aceptan una sola vez cada una con los workers y el relay matados a mitad de la cadena |
 | La nube emulada, de punta a punta | `make cloud-check`, `make cloud-e2e`, `make cloud-drill` | Todas pasan; sus cifras están [más arriba](#la-nube-de-aws-en-tu-máquina) |
 | La cobertura de líneas de las pruebas del backend | `make coverage` | Las 290 pruebas del backend pasan con PCOV, en 121 s; el contenedor de las pruebas llegó a un pico de 476 MiB de sus 1.536 MiB |
+| La prueba de carga, contra el stack local: pasos hasta el primero que rompe un objetivo de servicio, y después una carga sostenida | `make load` | No se corre en cada commit. Los dos escenarios hicieron lo suyo en cada ejecución que publica [docs/es/performance.md](docs/es/performance.md) después de los arreglos, sobre el commit `5e97417`, el último que cambia lo que corre la carga o cómo juzga una ejecución; la frase de abajo da las cifras de la carga sostenida |
 
 <!-- make coverage writes from here: do not edit by hand -->
 
 Del código por el que pasa un documento, las pruebas del backend ejecutan el 93,7 % de las líneas. [docs/es/coverage.md](docs/es/coverage.md#por-módulo) da la cifra de cada módulo y dice lo que la medida deja por fuera.
 
 <!-- make coverage writes up to here -->
+
+<!-- make load-report writes "load" from here: do not edit by hand -->
+
+En una máquina con WSL 2, con 24 procesadores y 23,5 GiB de memoria, `make load` corrió su mezcla de operaciones contra el stack local, con 2 workers, a 16 operaciones por segundo durante 5 minutos. En run-028, sobre el commit `5e97417` el 20 de diciembre de 2026, envió 6.002 peticiones y ninguna falló; el p99 de su tiempo de respuesta fue de 48 ms, y el 99 % de los documentos tuvo la respuesta de la DIAN, aquí la del simulador local, en 2 s o menos. [docs/es/performance.md](docs/es/performance.md) da los pasos, qué cede primero y lo que estas cifras no dicen.
+
+<!-- make load-report writes "load" up to here -->
 
 Los vacíos conocidos están por escrito, no escondidos: [docs/es/limitations.md](docs/es/limitations.md#pruebas-y-herramientas) lista lo que las pruebas no cubren.
 

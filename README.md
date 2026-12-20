@@ -22,7 +22,7 @@ A multi-tenant platform for companies and for the software that serves them (acc
 - **The AWS architecture as code, run on an emulator.** A CDK app and a serverless service put the API on Lambda behind API Gateway and CloudFront, with SNS, SQS, S3, DynamoDB, KMS, Secrets Manager, SES and EventBridge Scheduler. `make cloud-check` proves the local stage end to end, and the prod stage, with its VPC, Aurora MySQL and AWS WAF, is validated offline ([infrastructure](docs/infrastructure.md), [cost estimate](docs/cost.md)).
 - **Operated like a service.** One correlation id follows an invoice from its request to its webhooks, through JSON logs, metrics, alarms that each name a runbook, and a notifier that posts to a chat. `make cloud-drill` takes the DIAN down and brings every invoice back once ([runbooks](docs/runbooks/README.md), [observability](docs/observability.md)).
 - **In English and in Spanish.** The web app, the API's messages and its reference, the PDF and the emails come in English or in Colombian Spanish: the interface follows the browser or the user's choice, each request its `Accept-Language`, and each company chooses the language of its documents. `make demo LOCALE=es` loads the demo data in Spanish ([LanguageTest](backend/tests/Integration/Security/LanguageTest.php), [the browser test in Spanish](e2e/tests/spanish.spec.ts)).
-- **Checked from end to end.** 920 tests, PHPStan at level 10 without a baseline, audits of every dependency and the git history, and a browser test under the edge's Content-Security-Policy. cdk-nag and cfn-lint check both stages ([Quality](#quality)).
+- **Checked from end to end.** 954 tests, PHPStan at level 10 without a baseline, audits of every dependency and the git history, and a browser test under the edge's Content-Security-Policy. cdk-nag and cfn-lint check both stages ([Quality](#quality)).
 
 ## Gallery
 
@@ -83,6 +83,7 @@ If something does not start, `make ps` shows each container's health and `make l
 | `make seed` | Reloads the demo data from scratch; `LOCALE=es` loads it in Spanish |
 | `make test`, `make lint`, `make analyse` | Tests without a browser, formatters and linters, static analysis |
 | `make e2e`, `make checks` | The browser test, and the checks against the running stack |
+| `make load` | Measures the local stack under load, in a stack of its own: steps, then a sustained load |
 | `make security` | Audits the dependencies, their licenses and the third-party files, and scans the history for secrets |
 | `make cloud-demo`, `make cloud-check` | Deploys the AWS architecture to the local emulator and checks it end to end |
 | `make screenshots` | Writes this page's screenshots and GIFs again, in English and in Spanish |
@@ -227,13 +228,13 @@ The details: [docs/architecture.md](docs/architecture.md) for the modules, the d
 
 ## Quality
 
-The results of the runs for this commit, on the quick start's machine. Continuous integration (`.github/workflows/ci.yml`) runs these targets too, except for the drill and part of `make checks`. It runs on every push to `main`, on every pull request and by hand, and leaves the emulated cloud out of pull requests:
+The results of the runs for this commit, on the quick start's machine. Continuous integration (`.github/workflows/ci.yml`) runs these targets too, except for the drill, the load test's steps and sustained load, and part of `make checks`. It runs on every push to `main`, on every pull request and by hand, and leaves the emulated cloud out of pull requests:
 
 | What | Command | Result |
 | --- | --- | --- |
 | Backend: unit tests, and integration tests against MySQL, Redis and the simulator | `make test-backend` | 290 tests and 7,945 assertions, in 81 s; the test container peaked at 388 MiB of its 1,536 MiB |
-| Web app, simulator, infrastructure and tooling tests | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 123 web app tests, 121 simulator tests, 206 tests for the CDK app and the functions, cdk-nag included, and 180 for the tooling: 16 for the screenshots' image encoder, 31 for the translations check, 14 for the check of the Spanish API reference, 10 for the decision records' check, 17 for the coverage script, and 92 for the load test: 75 for its summary and 17 for its product check |
-| Formatters, linters and the documentation | `make lint` | Laravel Pint over 614 files, ESLint and Prettier: clean; in the docs, in both languages, 968 relative links and 114 anchors resolve, 16 images stay within their size limits, and Mermaid draws 20 diagrams; the 48 Spanish translations follow their originals, with the same code, links, figures and structure; the 15 decision records in each language keep their form, their numbering and their index; the Spanish API reference describes the English contract, with its 322 blocks translated or declared the same; and both cost estimates match their prices and assumptions |
+| Web app, simulator, infrastructure and tooling tests | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 123 web app tests, 121 simulator tests, 206 tests for the CDK app and the functions, cdk-nag included, and 214 for the tooling: 16 for the screenshots' image encoder, 31 for the translations check, 14 for the check of the Spanish API reference, 10 for the decision records' check, 17 for the coverage script, and 126 for the load test: 75 for its summary, 17 for its product check, 13 for keeping a run, 11 for its charts and 10 for its page |
+| Formatters, linters and the documentation | `make lint` | Laravel Pint over 614 files, ESLint and Prettier: clean; in the docs, in both languages, 1,002 relative links and 116 anchors resolve, 22 images stay within their size limits, and Mermaid draws 20 diagrams; the 49 Spanish translations follow their originals, with the same code, links, figures and structure; the 15 decision records in each language keep their form, their numbering and their index; the Spanish API reference describes the English contract, with its 322 blocks translated or declared the same; both cost estimates match their prices and assumptions; and the load test's page, its 6 charts and the READMEs' sentence are what the saved runs give |
 | Static analysis | `make analyse` | PHPStan level 10 without a baseline, vue-tsc and tsc for the simulator, the CDK app and the functions: no errors |
 | Dependencies, licenses and secrets | `make security` | No high or critical advisory in the six audits; 472 production dependencies, every license compatible with MIT; the 174 third-party files in 8 groups, as NOTICE lists them; gitleaks finds no secret in the history or the changes |
 | Infrastructure as code, offline | `make cdk-check` | 21 stacks across both stages and 3 function packages: cdk-nag (AWS Solutions) with no finding left without a reason, cfn-lint and actionlint clean |
@@ -241,12 +242,19 @@ The results of the runs for this commit, on the quick start's machine. Continuou
 | Checks against the running stack | `make checks` | Every check passes: the 30 examples on this page, in README.es.md and in both API guides print what the docs say, and the four webhook signature examples get 6 of 6 cases right; 60 invoices from 20 processes are numbered without a gap and accepted in 4.83 s; and 40 are accepted once each with the workers and the relay killed mid-chain |
 | The emulated cloud, end to end | `make cloud-check`, `make cloud-e2e`, `make cloud-drill` | Every check passes; their figures are [above](#the-aws-cloud-on-your-machine) |
 | The backend tests' line coverage | `make coverage` | The 290 backend tests pass with PCOV, in 121 s; the test container peaked at 476 MiB of its 1,536 MiB |
+| The load test, against the local stack: steps up to the first that breaks a service objective, then a sustained load | `make load` | Not run for every commit. Both scenarios did what they must in each run [docs/performance.md](docs/performance.md) publishes after the fixes, on commit `5e97417`, the last commit to change what the load runs or how it judges a run; the sentence below gives the sustained load's figures |
 
 <!-- make coverage writes from here: do not edit by hand -->
 
 Of the code a document goes through, the backend's tests run 93.7 % of the lines. [docs/coverage.md](docs/coverage.md#by-module) gives each module's figure, and says what the measure leaves out.
 
 <!-- make coverage writes up to here -->
+
+<!-- make load-report writes "load" from here: do not edit by hand -->
+
+On one machine under WSL 2, with 24 processors and 23.5 GiB of memory, `make load` ran its mix of operations against the local stack, with 2 workers, at 16 operations a second for 5 minutes. In run-028, on commit `5e97417` on 20 December 2026, it sent 6,002 requests and none failed; the p99 of their response times was 48 ms, and 99 % of the documents had the DIAN's response, here the local simulator's, within 2 s. [docs/performance.md](docs/performance.md) gives the steps, what gives first and what these figures do not say.
+
+<!-- make load-report writes "load" up to here -->
 
 Known gaps are written down, not hidden: [docs/limitations.md](docs/limitations.md#tests-and-tooling) lists what the tests do not cover.
 

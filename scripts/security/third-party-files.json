@@ -204,6 +204,7 @@
   ],
   "own": [
     { "paths": ["docs/assets/*.png", "docs/assets/*.gif", "docs/assets/es/*.png", "docs/assets/es/*.gif"], "why": "Screenshots and GIFs of this project's web app, in English and in Spanish, written by make screenshots." },
+    { "paths": ["docs/assets/performance-*.svg", "docs/assets/es/performance-*.svg"], "why": "The charts of docs/performance.md, in English and in Spanish, drawn by make load-report from the load test's saved runs (e2e/load/charts.mjs)." },
     { "paths": ["frontend/public/favicon.svg"], "why": "The icon of the web app, drawn for this project." },
     { "paths": ["scripts/dian-schematron/codelists.sch"], "why": "A wrapper written for make dian-schematron; it includes the toolbox's code lists at run time and copies nothing of them." },
     { "paths": ["simulator/test/fixtures/*.xml"], "why": "Synthetic documents of the demo company, produced by this project (simulator/test/fixtures/README.md)." },

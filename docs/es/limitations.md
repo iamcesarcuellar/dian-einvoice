@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 bb81ada9c8242f5b8e6cfa532ed7e34b65e391556ab39f720a2a05cb2c96071c. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 9adf34c1bef32e891425eaeb4dfce6652eb032024e5d7f3c761f684b18da659d. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -123,8 +123,9 @@ Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estad
 
 - El simulador guarda el estado de cada stack en un solo archivo JSON propio, y lo escribe después de cada cambio.
 - Las búsquedas usan LIKE, sin índices de texto completo. Las consultas de la actividad reciente y de lo que requiere atención en el tablero no tienen índices propios. La cartera por edades se calcula en PHP en cada petición. El chunk del tablero en la aplicación web es grande.
-- make stress usa un solo rango de numeración y una sola empresa. Los reintentos por deadlock y las esperas por bloqueos no se midieron a escala.
-- Ninguna prueba de carga ha medido la capacidad que necesita la base de datos. [cost.md](cost.md#supuestos) la supone para cada volumen.
+- make stress usa un solo rango de numeración y una sola empresa. make load cuenta los deadlocks y las esperas por bloqueos de la base de datos bajo carga, en una sola máquina y solo contra el stack local; [performance.md](performance.md) da los deadlocks que contó. Un cambio de borrador todavía puede perder todos sus intentos por un deadlock.
+- make load midió la base de datos del stack local en una sola máquina, dentro de los límites de su contenedor ([performance.md](performance.md)). No dice nada de la capacidad que necesita Aurora en la etapa de producción, que [cost.md](cost.md#supuestos) supone para cada volumen.
+- El stack local corre la cadena y la entrega en una sola cola de Redis, con los mismos dos workers. Antes del arreglo del buzón local, el núcleo mató el buzón durante la carga sostenida de make load: cuando terminó, la cola todavía tenía trabajos y la cadena no había terminado ([performance.md](performance.md#antes-y-después)). Después del arreglo, a la tasa sostenida, la cadena y la entrega terminaron. Por encima de esa tasa, la prueba de carga no separa quién frena a quién.
 - Cuando se mata un worker en medio de un trabajo, el trabajo espera REDIS_QUEUE_RETRY_AFTER (45 segundos) antes de que otro worker lo tome.
 - Los registros operativos viejos se depuran una vez por hora (config/retention.php). En el stack local los depura el relay; en las funciones, el programador de Laravel de la función scheduler.
 - Cada servicio tiene su revisión de estado. El stack local no tiene métricas ni alertas, y conserva el formato de líneas de Laravel. Los registros estructurados, las métricas, las alarmas y las notificaciones son de las funciones (docs/es/observability.md).

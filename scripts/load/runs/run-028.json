@@ -1,0 +1,2031 @@
+{
+  "about": "A run of make load as docs/performance.md publishes it: make load-save wrote it from the run's folder in load-results/, by the rules of scripts/load/config.json. make load-report writes the document, its charts and the README's figures from it.",
+  "run": "run-028",
+  "role": "after",
+  "commit": "5e97417776b5b422272123e0f99b6196e7c220f3",
+  "uncommitted_changes": 0,
+  "rules_of_the_run": true,
+  "own_verdicts": {
+    "steps": true,
+    "sustained": true
+  },
+  "seconds": 1177,
+  "bytes": 8846770,
+  "machine": {
+    "processor": {
+      "model": "Intel(R) Core(TM) i9-14900HX",
+      "count": 24
+    },
+    "memory_bytes": 25197453312,
+    "swap_bytes": 8589934592,
+    "disk": {
+      "size_bytes": 1081101176832,
+      "available_bytes": 756515786752
+    },
+    "system": {
+      "name": "Ubuntu 24.04.4 LTS",
+      "kernel": "6.6.87.1",
+      "subsystem": "WSL 2",
+      "clock_source": "tsc"
+    },
+    "docker": {
+      "engine": "29.1.3",
+      "compose": "2.40.3+ds1-0ubuntu1~24.04.1",
+      "cgroup_version": "2",
+      "cgroup_driver": "systemd"
+    }
+  },
+  "limits": {
+    "api-1": {
+      "memory_bytes": 536870912,
+      "processors": null
+    },
+    "db-1": {
+      "memory_bytes": 1073741824,
+      "processors": null
+    },
+    "mail-1": {
+      "memory_bytes": 402653184,
+      "processors": null
+    },
+    "redis-1": {
+      "memory_bytes": 134217728,
+      "processors": null
+    },
+    "relay-1": {
+      "memory_bytes": 201326592,
+      "processors": null
+    },
+    "simulator-1": {
+      "memory_bytes": 402653184,
+      "processors": null
+    },
+    "worker-1": {
+      "memory_bytes": 268435456,
+      "processors": null
+    },
+    "worker-2": {
+      "memory_bytes": 268435456,
+      "processors": null
+    }
+  },
+  "settings": {
+    "image_target": "development",
+    "php": "8.5.12",
+    "opcache": true,
+    "jit": "disable",
+    "server": "FrankenPHP v1.13.5",
+    "laravel": "13.46.0",
+    "environment": "local",
+    "debug_mode": true,
+    "cached": {
+      "config": false,
+      "events": false,
+      "routes": false,
+      "views": false
+    },
+    "queue": "redis"
+  },
+  "config": {
+    "objectives": {
+      "availability": 0.999,
+      "latency": 0.99,
+      "latency_milliseconds": 1000,
+      "dian": 0.99,
+      "dian_seconds": 300
+    },
+    "mix": {
+      "operations": 20,
+      "issue": 5,
+      "read": 10,
+      "list": 3,
+      "pay": 2
+    },
+    "unsent_limit": 0.001,
+    "chain": 0.9,
+    "steps": {
+      "seconds": 60,
+      "rates": [
+        4,
+        8,
+        16,
+        32,
+        64,
+        128
+      ]
+    },
+    "sustained": {
+      "seconds": 300,
+      "rate": 16
+    }
+  },
+  "steps": {
+    "date": "2026-12-20T19:56:36.907Z",
+    "passed": true,
+    "reasons": [],
+    "verdict": {
+      "first_holds": true,
+      "last_holding": "step-05",
+      "breaking": "step-06",
+      "breaks": [
+        "dian"
+      ],
+      "stopped": null,
+      "unknown": [],
+      "not_measured": null,
+      "keeping_up": "step-03",
+      "falling_behind": "step-04",
+      "steady": "step-03",
+      "sustained_rate": {
+        "by_rule": 16,
+        "configured": 16
+      }
+    },
+    "runs": [
+      {
+        "label": "step-01",
+        "rate": 4,
+        "seconds": 60,
+        "k6": {
+          "arrivals": 241,
+          "iterations": 241,
+          "unsent": 0,
+          "vus_max": 10
+        },
+        "requests": {
+          "sent": 302,
+          "per_second": 5.0333,
+          "server_errors": 0,
+          "no_response": 0,
+          "client_errors": 0,
+          "within_latency": 302
+        },
+        "kinds": {
+          "create": {
+            "sent": 61,
+            "failed": {},
+            "p50": 31.8428,
+            "p95": 35.2975,
+            "p99": 38.4868
+          },
+          "issue": {
+            "sent": 61,
+            "failed": {},
+            "p50": 35.5183,
+            "p95": 38.2577,
+            "p99": 39.3361
+          },
+          "read": {
+            "sent": 120,
+            "failed": {},
+            "p50": 19.9787,
+            "p95": 23.3514,
+            "p99": 23.829
+          },
+          "list": {
+            "sent": 36,
+            "failed": {},
+            "p50": 26.165,
+            "p95": 29.3833,
+            "p99": 30.061
+          },
+          "payment": {
+            "sent": 24,
+            "failed": {},
+            "p50": 26.2186,
+            "p95": 28.2485,
+            "p99": 32.4822
+          }
+        },
+        "latency_ms": {
+          "p50": 26.2186,
+          "p95": 36.6308,
+          "p99": 38.4305,
+          "max": 39.3361
+        },
+        "availability": 1,
+        "latency": 1,
+        "dian": {
+          "documents": 61,
+          "answered": 61,
+          "within": 61,
+          "unknown": 0,
+          "share": 1,
+          "holds": true,
+          "p50": 1,
+          "p95": 2,
+          "p99": 2,
+          "max": 2,
+          "error_seconds": 1,
+          "discounted": 0
+        },
+        "dian_signal": {
+          "waiting": 2,
+          "oldest_waiting_seconds": 2,
+          "rate": 0.9651,
+          "estimate_seconds": 2.0724,
+          "holds": true
+        },
+        "chain": {
+          "issued": 60,
+          "accepted": 58,
+          "share": 0.9666666666666667,
+          "waiting": 2,
+          "keeps_up": true
+        },
+        "queue": {
+          "depth_peak": 6,
+          "oldest_peak_seconds": 1
+        },
+        "database": {
+          "accepted_per_second": 0.9651,
+          "waiting_peak": 2,
+          "deadlocks": 0,
+          "lock_waits": 0,
+          "lock_timeouts": 0,
+          "connections_peak": 5,
+          "delivered_per_second": 0.9484,
+          "delivery_pending_peak": 2
+        },
+        "containers": {
+          "api-1": {
+            "memory_peak": 95051776,
+            "memory_limit": 536870912,
+            "anon_peak": 58208256,
+            "limit_hits": 0,
+            "cpu_average": 11.0119,
+            "cpu_peak": 13.9138,
+            "oom_kills": 0
+          },
+          "db-1": {
+            "memory_peak": 561238016,
+            "memory_limit": 1073741824,
+            "anon_peak": 513437696,
+            "limit_hits": 0,
+            "cpu_average": 7.8739,
+            "cpu_peak": 10.992,
+            "oom_kills": 0
+          },
+          "db-sampler-1": {
+            "memory_peak": 5722112,
+            "memory_limit": 67108864,
+            "anon_peak": 4308992,
+            "limit_hits": 0,
+            "cpu_average": 0.1855,
+            "cpu_peak": 0.4477,
+            "oom_kills": 0
+          },
+          "k6-1": {
+            "memory_peak": 19558400,
+            "memory_limit": 2147483648,
+            "anon_peak": 17915904,
+            "limit_hits": 0,
+            "cpu_average": 0.9305,
+            "cpu_peak": 2.1619,
+            "oom_kills": 0
+          },
+          "mail-1": {
+            "memory_peak": 57348096,
+            "memory_limit": 402653184,
+            "anon_peak": 47337472,
+            "limit_hits": 0,
+            "cpu_average": 0.6829,
+            "cpu_peak": 2.8443,
+            "oom_kills": 0
+          },
+          "queue-sampler-1": {
+            "memory_peak": 1712128,
+            "memory_limit": 33554432,
+            "anon_peak": 176128,
+            "limit_hits": 0,
+            "cpu_average": 0.3877,
+            "cpu_peak": 0.7419,
+            "oom_kills": 0
+          },
+          "redis-1": {
+            "memory_peak": 5140480,
+            "memory_limit": 134217728,
+            "anon_peak": 4325376,
+            "limit_hits": 0,
+            "cpu_average": 1.1385,
+            "cpu_peak": 2.3789,
+            "oom_kills": 0
+          },
+          "relay-1": {
+            "memory_peak": 43986944,
+            "memory_limit": 201326592,
+            "anon_peak": 42631168,
+            "limit_hits": 0,
+            "cpu_average": 1.1957,
+            "cpu_peak": 13.2795,
+            "oom_kills": 0
+          },
+          "simulator-1": {
+            "memory_peak": 65327104,
+            "memory_limit": 402653184,
+            "anon_peak": 61349888,
+            "limit_hits": 0,
+            "cpu_average": 7.0647,
+            "cpu_peak": 13.9222,
+            "oom_kills": 0
+          },
+          "worker-1": {
+            "memory_peak": 97177600,
+            "memory_limit": 268435456,
+            "anon_peak": 83517440,
+            "limit_hits": 0,
+            "cpu_average": 10.1573,
+            "cpu_peak": 19.0451,
+            "oom_kills": 0
+          },
+          "worker-2": {
+            "memory_peak": 95358976,
+            "memory_limit": 268435456,
+            "anon_peak": 83603456,
+            "limit_hits": 0,
+            "cpu_average": 9.1789,
+            "cpu_peak": 25.2594,
+            "oom_kills": 0
+          }
+        },
+        "others": {
+          "count": 0,
+          "memory_peak": 0,
+          "cpu_average": 0
+        },
+        "machine": {
+          "cpu_busy_average": 0.0249,
+          "load_peak": 0.77
+        },
+        "breaks": [],
+        "unknown": [],
+        "measured": true,
+        "wall_clock_error_seconds": 0
+      },
+      {
+        "label": "step-02",
+        "rate": 8,
+        "seconds": 60,
+        "k6": {
+          "arrivals": 480,
+          "iterations": 480,
+          "unsent": 0,
+          "vus_max": 16
+        },
+        "requests": {
+          "sent": 600,
+          "per_second": 10,
+          "server_errors": 0,
+          "no_response": 0,
+          "client_errors": 0,
+          "within_latency": 600
+        },
+        "kinds": {
+          "create": {
+            "sent": 120,
+            "failed": {},
+            "p50": 32.5407,
+            "p95": 35.959,
+            "p99": 36.8588
+          },
+          "issue": {
+            "sent": 120,
+            "failed": {},
+            "p50": 35.9201,
+            "p95": 41.9085,
+            "p99": 44.995
+          },
+          "read": {
+            "sent": 240,
+            "failed": {},
+            "p50": 19.6669,
+            "p95": 22.2801,
+            "p99": 23.372
+          },
+          "list": {
+            "sent": 72,
+            "failed": {},
+            "p50": 25.3215,
+            "p95": 27.9439,
+            "p99": 29.9785
+          },
+          "payment": {
+            "sent": 48,
+            "failed": {},
+            "p50": 26.6914,
+            "p95": 29.2631,
+            "p99": 30.938
+          }
+        },
+        "latency_ms": {
+          "p50": 26.0114,
+          "p95": 37.6589,
+          "p99": 42.5683,
+          "max": 45.0321
+        },
+        "availability": 1,
+        "latency": 1,
+        "dian": {
+          "documents": 120,
+          "answered": 120,
+          "within": 120,
+          "unknown": 0,
+          "share": 1,
+          "holds": true,
+          "p50": 1,
+          "p95": 2,
+          "p99": 2,
+          "max": 2,
+          "error_seconds": 1,
+          "discounted": 0
+        },
+        "dian_signal": {
+          "waiting": 2,
+          "oldest_waiting_seconds": 1,
+          "rate": 1.9973,
+          "estimate_seconds": 1.0014,
+          "holds": true
+        },
+        "chain": {
+          "issued": 118,
+          "accepted": 118,
+          "share": 1,
+          "waiting": 2,
+          "keeps_up": true
+        },
+        "queue": {
+          "depth_peak": 13,
+          "oldest_peak_seconds": 1
+        },
+        "database": {
+          "accepted_per_second": 1.9973,
+          "waiting_peak": 4,
+          "deadlocks": 0,
+          "lock_waits": 1,
+          "lock_timeouts": 0,
+          "connections_peak": 5,
+          "delivered_per_second": 1.9634,
+          "delivery_pending_peak": 4
+        },
+        "containers": {
+          "api-1": {
+            "memory_peak": 96477184,
+            "memory_limit": 536870912,
+            "anon_peak": 59166720,
+            "limit_hits": 0,
+            "cpu_average": 21.5869,
+            "cpu_peak": 24.6774,
+            "oom_kills": 0
+          },
+          "db-1": {
+            "memory_peak": 594456576,
+            "memory_limit": 1073741824,
+            "anon_peak": 522813440,
+            "limit_hits": 0,
+            "cpu_average": 13.0218,
+            "cpu_peak": 17.3682,
+            "oom_kills": 0
+          },
+          "db-sampler-1": {
+            "memory_peak": 5648384,
+            "memory_limit": 67108864,
+            "anon_peak": 4308992,
+            "limit_hits": 0,
+            "cpu_average": 0.1477,
+            "cpu_peak": 0.3528,
+            "oom_kills": 0
+          },
+          "k6-1": {
+            "memory_peak": 22421504,
+            "memory_limit": 2147483648,
+            "anon_peak": 21143552,
+            "limit_hits": 0,
+            "cpu_average": 1.1208,
+            "cpu_peak": 1.8509,
+            "oom_kills": 0
+          },
+          "mail-1": {
+            "memory_peak": 119402496,
+            "memory_limit": 402653184,
+            "anon_peak": 103075840,
+            "limit_hits": 0,
+            "cpu_average": 0.9287,
+            "cpu_peak": 3.1585,
+            "oom_kills": 0
+          },
+          "queue-sampler-1": {
+            "memory_peak": 1744896,
+            "memory_limit": 33554432,
+            "anon_peak": 176128,
+            "limit_hits": 0,
+            "cpu_average": 0.3351,
+            "cpu_peak": 0.6034,
+            "oom_kills": 0
+          },
+          "redis-1": {
+            "memory_peak": 5242880,
+            "memory_limit": 134217728,
+            "anon_peak": 4313088,
+            "limit_hits": 0,
+            "cpu_average": 1.5598,
+            "cpu_peak": 2.8902,
+            "oom_kills": 0
+          },
+          "relay-1": {
+            "memory_peak": 43982848,
+            "memory_limit": 201326592,
+            "anon_peak": 42631168,
+            "limit_hits": 0,
+            "cpu_average": 1.29,
+            "cpu_peak": 14.0002,
+            "oom_kills": 0
+          },
+          "simulator-1": {
+            "memory_peak": 73269248,
+            "memory_limit": 402653184,
+            "anon_peak": 67911680,
+            "limit_hits": 0,
+            "cpu_average": 14.2731,
+            "cpu_peak": 28.1957,
+            "oom_kills": 0
+          },
+          "worker-1": {
+            "memory_peak": 107233280,
+            "memory_limit": 268435456,
+            "anon_peak": 83283968,
+            "limit_hits": 0,
+            "cpu_average": 19.4799,
+            "cpu_peak": 56.0739,
+            "oom_kills": 0
+          },
+          "worker-2": {
+            "memory_peak": 105848832,
+            "memory_limit": 268435456,
+            "anon_peak": 82726912,
+            "limit_hits": 0,
+            "cpu_average": 19.4547,
+            "cpu_peak": 53.8294,
+            "oom_kills": 0
+          }
+        },
+        "others": {
+          "count": 0,
+          "memory_peak": 0,
+          "cpu_average": 0
+        },
+        "machine": {
+          "cpu_busy_average": 0.0457,
+          "load_peak": 0.56
+        },
+        "breaks": [],
+        "unknown": [],
+        "measured": true,
+        "wall_clock_error_seconds": 0
+      },
+      {
+        "label": "step-03",
+        "rate": 16,
+        "seconds": 60,
+        "k6": {
+          "arrivals": 961,
+          "iterations": 961,
+          "unsent": 0,
+          "vus_max": 32
+        },
+        "requests": {
+          "sent": 1202,
+          "per_second": 20.0333,
+          "server_errors": 0,
+          "no_response": 0,
+          "client_errors": 0,
+          "within_latency": 1202
+        },
+        "kinds": {
+          "create": {
+            "sent": 241,
+            "failed": {},
+            "p50": 32.4402,
+            "p95": 36.7701,
+            "p99": 41.8352
+          },
+          "issue": {
+            "sent": 241,
+            "failed": {},
+            "p50": 37.9019,
+            "p95": 42.4172,
+            "p99": 44.0462
+          },
+          "read": {
+            "sent": 480,
+            "failed": {},
+            "p50": 19.5895,
+            "p95": 21.8031,
+            "p99": 23.1927
+          },
+          "list": {
+            "sent": 144,
+            "failed": {},
+            "p50": 26.3072,
+            "p95": 28.686,
+            "p99": 29.8431
+          },
+          "payment": {
+            "sent": 96,
+            "failed": {},
+            "p50": 26.6533,
+            "p95": 29.9313,
+            "p99": 33.5698
+          }
+        },
+        "latency_ms": {
+          "p50": 26.4673,
+          "p95": 39.9685,
+          "p99": 42.4456,
+          "max": 49.0574
+        },
+        "availability": 1,
+        "latency": 1,
+        "dian": {
+          "documents": 241,
+          "answered": 241,
+          "within": 241,
+          "unknown": 0,
+          "share": 1,
+          "holds": true,
+          "p50": 1,
+          "p95": 2,
+          "p99": 2,
+          "max": 2,
+          "error_seconds": 1,
+          "discounted": 0
+        },
+        "dian_signal": {
+          "waiting": 6,
+          "oldest_waiting_seconds": 2,
+          "rate": 3.9115,
+          "estimate_seconds": 1.534,
+          "holds": true
+        },
+        "chain": {
+          "issued": 238,
+          "accepted": 235,
+          "share": 0.9873949579831933,
+          "waiting": 6,
+          "keeps_up": true
+        },
+        "queue": {
+          "depth_peak": 22,
+          "oldest_peak_seconds": 1
+        },
+        "database": {
+          "accepted_per_second": 3.9115,
+          "waiting_peak": 8,
+          "deadlocks": 0,
+          "lock_waits": 2,
+          "lock_timeouts": 0,
+          "connections_peak": 6,
+          "delivered_per_second": 3.8782,
+          "delivery_pending_peak": 7
+        },
+        "containers": {
+          "api-1": {
+            "memory_peak": 100745216,
+            "memory_limit": 536870912,
+            "anon_peak": 63004672,
+            "limit_hits": 0,
+            "cpu_average": 43.3257,
+            "cpu_peak": 47.1487,
+            "oom_kills": 0
+          },
+          "db-1": {
+            "memory_peak": 655060992,
+            "memory_limit": 1073741824,
+            "anon_peak": 535085056,
+            "limit_hits": 0,
+            "cpu_average": 24.1007,
+            "cpu_peak": 30.5428,
+            "oom_kills": 0
+          },
+          "db-sampler-1": {
+            "memory_peak": 5767168,
+            "memory_limit": 67108864,
+            "anon_peak": 4308992,
+            "limit_hits": 0,
+            "cpu_average": 0.1382,
+            "cpu_peak": 0.1926,
+            "oom_kills": 0
+          },
+          "k6-1": {
+            "memory_peak": 32878592,
+            "memory_limit": 2147483648,
+            "anon_peak": 30904320,
+            "limit_hits": 0,
+            "cpu_average": 1.7629,
+            "cpu_peak": 2.9197,
+            "oom_kills": 0
+          },
+          "mail-1": {
+            "memory_peak": 202788864,
+            "memory_limit": 402653184,
+            "anon_peak": 173756416,
+            "limit_hits": 0,
+            "cpu_average": 1.4428,
+            "cpu_peak": 3.4677,
+            "oom_kills": 0
+          },
+          "queue-sampler-1": {
+            "memory_peak": 1654784,
+            "memory_limit": 33554432,
+            "anon_peak": 176128,
+            "limit_hits": 0,
+            "cpu_average": 0.3228,
+            "cpu_peak": 0.4023,
+            "oom_kills": 0
+          },
+          "redis-1": {
+            "memory_peak": 5099520,
+            "memory_limit": 134217728,
+            "anon_peak": 4374528,
+            "limit_hits": 0,
+            "cpu_average": 2.4808,
+            "cpu_peak": 4.5389,
+            "oom_kills": 0
+          },
+          "relay-1": {
+            "memory_peak": 43732992,
+            "memory_limit": 201326592,
+            "anon_peak": 42631168,
+            "limit_hits": 0,
+            "cpu_average": 1.6006,
+            "cpu_peak": 15.3055,
+            "oom_kills": 0
+          },
+          "simulator-1": {
+            "memory_peak": 84987904,
+            "memory_limit": 402653184,
+            "anon_peak": 78897152,
+            "limit_hits": 0,
+            "cpu_average": 29.3744,
+            "cpu_peak": 59.3583,
+            "oom_kills": 0
+          },
+          "worker-1": {
+            "memory_peak": 127655936,
+            "memory_limit": 268435456,
+            "anon_peak": 83341312,
+            "limit_hits": 0,
+            "cpu_average": 39.0386,
+            "cpu_peak": 81.4526,
+            "oom_kills": 0
+          },
+          "worker-2": {
+            "memory_peak": 153894912,
+            "memory_limit": 268435456,
+            "anon_peak": 113995776,
+            "limit_hits": 0,
+            "cpu_average": 40.5728,
+            "cpu_peak": 79.8479,
+            "oom_kills": 0
+          }
+        },
+        "others": {
+          "count": 0,
+          "memory_peak": 0,
+          "cpu_average": 0
+        },
+        "machine": {
+          "cpu_busy_average": 0.0861,
+          "load_peak": 1.35
+        },
+        "breaks": [],
+        "unknown": [],
+        "measured": true,
+        "wall_clock_error_seconds": 0
+      },
+      {
+        "label": "step-04",
+        "rate": 32,
+        "seconds": 60,
+        "k6": {
+          "arrivals": 1921,
+          "iterations": 1921,
+          "unsent": 0,
+          "vus_max": 64
+        },
+        "requests": {
+          "sent": 2402,
+          "per_second": 40.0333,
+          "server_errors": 0,
+          "no_response": 0,
+          "client_errors": 0,
+          "within_latency": 2402
+        },
+        "kinds": {
+          "create": {
+            "sent": 481,
+            "failed": {},
+            "p50": 34.6666,
+            "p95": 38.8684,
+            "p99": 42.6611
+          },
+          "read": {
+            "sent": 960,
+            "failed": {},
+            "p50": 21.1004,
+            "p95": 23.5889,
+            "p99": 25.4537
+          },
+          "issue": {
+            "sent": 481,
+            "failed": {},
+            "p50": 41.1402,
+            "p95": 46.2512,
+            "p99": 49.8805
+          },
+          "list": {
+            "sent": 288,
+            "failed": {},
+            "p50": 26.7761,
+            "p95": 29.3359,
+            "p99": 30.9781
+          },
+          "payment": {
+            "sent": 192,
+            "failed": {},
+            "p50": 28.1651,
+            "p95": 31.7025,
+            "p99": 35.7162
+          }
+        },
+        "latency_ms": {
+          "p50": 27.1842,
+          "p95": 43.0787,
+          "p99": 46.4201,
+          "max": 52.1677
+        },
+        "availability": 1,
+        "latency": 1,
+        "dian": {
+          "documents": 481,
+          "answered": 481,
+          "within": 481,
+          "unknown": 0,
+          "share": 1,
+          "holds": true,
+          "p50": 8,
+          "p95": 16,
+          "p99": 17,
+          "max": 18,
+          "error_seconds": 1,
+          "discounted": 0
+        },
+        "dian_signal": {
+          "waiting": 127,
+          "oldest_waiting_seconds": 16,
+          "rate": 5.8921,
+          "estimate_seconds": 21.5541,
+          "holds": true
+        },
+        "chain": {
+          "issued": 476,
+          "accepted": 354,
+          "share": 0.7436974789915967,
+          "waiting": 127,
+          "keeps_up": false
+        },
+        "queue": {
+          "depth_peak": 294,
+          "oldest_peak_seconds": 4
+        },
+        "database": {
+          "accepted_per_second": 5.8921,
+          "waiting_peak": 127,
+          "deadlocks": 0,
+          "lock_waits": 1,
+          "lock_timeouts": 0,
+          "connections_peak": 6,
+          "delivered_per_second": 4.7437,
+          "delivery_pending_peak": 73
+        },
+        "containers": {
+          "api-1": {
+            "memory_peak": 105832448,
+            "memory_limit": 536870912,
+            "anon_peak": 67825664,
+            "limit_hits": 0,
+            "cpu_average": 91.1663,
+            "cpu_peak": 99.5405,
+            "oom_kills": 0
+          },
+          "db-1": {
+            "memory_peak": 755290112,
+            "memory_limit": 1073741824,
+            "anon_peak": 554872832,
+            "limit_hits": 0,
+            "cpu_average": 44.1579,
+            "cpu_peak": 49.8586,
+            "oom_kills": 0
+          },
+          "db-sampler-1": {
+            "memory_peak": 5410816,
+            "memory_limit": 67108864,
+            "anon_peak": 4308992,
+            "limit_hits": 0,
+            "cpu_average": 0.1489,
+            "cpu_peak": 0.2755,
+            "oom_kills": 0
+          },
+          "k6-1": {
+            "memory_peak": 56782848,
+            "memory_limit": 2147483648,
+            "anon_peak": 54771712,
+            "limit_hits": 0,
+            "cpu_average": 3.2375,
+            "cpu_peak": 5.9015,
+            "oom_kills": 0
+          },
+          "mail-1": {
+            "memory_peak": 287305728,
+            "memory_limit": 402653184,
+            "anon_peak": 241537024,
+            "limit_hits": 0,
+            "cpu_average": 1.73,
+            "cpu_peak": 4.102,
+            "oom_kills": 0
+          },
+          "queue-sampler-1": {
+            "memory_peak": 1142784,
+            "memory_limit": 33554432,
+            "anon_peak": 176128,
+            "limit_hits": 0,
+            "cpu_average": 0.3489,
+            "cpu_peak": 0.5601,
+            "oom_kills": 0
+          },
+          "redis-1": {
+            "memory_peak": 5988352,
+            "memory_limit": 134217728,
+            "anon_peak": 5156864,
+            "limit_hits": 0,
+            "cpu_average": 4.0076,
+            "cpu_peak": 5.6391,
+            "oom_kills": 0
+          },
+          "relay-1": {
+            "memory_peak": 69537792,
+            "memory_limit": 201326592,
+            "anon_peak": 68407296,
+            "limit_hits": 0,
+            "cpu_average": 2.1613,
+            "cpu_peak": 16.5342,
+            "oom_kills": 0
+          },
+          "simulator-1": {
+            "memory_peak": 113979392,
+            "memory_limit": 402653184,
+            "anon_peak": 105312256,
+            "limit_hits": 0,
+            "cpu_average": 51.9416,
+            "cpu_peak": 61.8283,
+            "oom_kills": 0
+          },
+          "worker-1": {
+            "memory_peak": 176828416,
+            "memory_limit": 268435456,
+            "anon_peak": 109219840,
+            "limit_hits": 0,
+            "cpu_average": 59.3207,
+            "cpu_peak": 85.8574,
+            "oom_kills": 0
+          },
+          "worker-2": {
+            "memory_peak": 152743936,
+            "memory_limit": 268435456,
+            "anon_peak": 97898496,
+            "limit_hits": 0,
+            "cpu_average": 58.9213,
+            "cpu_peak": 90.8425,
+            "oom_kills": 0
+          }
+        },
+        "others": {
+          "count": 0,
+          "memory_peak": 0,
+          "cpu_average": 0
+        },
+        "machine": {
+          "cpu_busy_average": 0.1457,
+          "load_peak": 2.69
+        },
+        "breaks": [],
+        "unknown": [],
+        "measured": true,
+        "wall_clock_error_seconds": 0
+      },
+      {
+        "label": "step-05",
+        "rate": 64,
+        "seconds": 60,
+        "k6": {
+          "arrivals": 3841,
+          "iterations": 3841,
+          "unsent": 0,
+          "vus_max": 128
+        },
+        "requests": {
+          "sent": 4802,
+          "per_second": 80.0333,
+          "server_errors": 0,
+          "no_response": 0,
+          "client_errors": 0,
+          "within_latency": 4802
+        },
+        "kinds": {
+          "read": {
+            "sent": 1920,
+            "failed": {},
+            "p50": 21.173,
+            "p95": 23.6619,
+            "p99": 26.0364
+          },
+          "create": {
+            "sent": 961,
+            "failed": {},
+            "p50": 40.9134,
+            "p95": 55.4372,
+            "p99": 60.1047
+          },
+          "list": {
+            "sent": 576,
+            "failed": {},
+            "p50": 30.2075,
+            "p95": 33.6903,
+            "p99": 36.5978
+          },
+          "issue": {
+            "sent": 961,
+            "failed": {},
+            "p50": 43.1328,
+            "p95": 50.5473,
+            "p99": 63.6417
+          },
+          "payment": {
+            "sent": 384,
+            "failed": {},
+            "p50": 29.3076,
+            "p95": 33.621,
+            "p99": 40.3971
+          }
+        },
+        "latency_ms": {
+          "p50": 29.7891,
+          "p95": 49.1555,
+          "p99": 58.2857,
+          "max": 88.8919
+        },
+        "availability": 1,
+        "latency": 1,
+        "dian": {
+          "documents": 961,
+          "answered": 961,
+          "within": 961,
+          "unknown": 0,
+          "share": 1,
+          "holds": true,
+          "p50": 52,
+          "p95": 105,
+          "p99": 107,
+          "max": 108,
+          "error_seconds": 1,
+          "discounted": 0
+        },
+        "dian_signal": {
+          "waiting": 732,
+          "oldest_waiting_seconds": 46,
+          "rate": 5.7747,
+          "estimate_seconds": 126.7605,
+          "holds": true
+        },
+        "chain": {
+          "issued": 952,
+          "accepted": 347,
+          "share": 0.3644957983193277,
+          "waiting": 732,
+          "keeps_up": false
+        },
+        "queue": {
+          "depth_peak": 1440,
+          "oldest_peak_seconds": 16
+        },
+        "database": {
+          "accepted_per_second": 5.7747,
+          "waiting_peak": 732,
+          "deadlocks": 0,
+          "lock_waits": 746,
+          "lock_timeouts": 0,
+          "connections_peak": 7,
+          "delivered_per_second": 3.0954,
+          "delivery_pending_peak": 236
+        },
+        "containers": {
+          "api-1": {
+            "memory_peak": 121532416,
+            "memory_limit": 536870912,
+            "anon_peak": 81874944,
+            "limit_hits": 0,
+            "cpu_average": 184.4809,
+            "cpu_peak": 220.58,
+            "oom_kills": 0
+          },
+          "db-1": {
+            "memory_peak": 847908864,
+            "memory_limit": 1073741824,
+            "anon_peak": 587829248,
+            "limit_hits": 0,
+            "cpu_average": 74.8323,
+            "cpu_peak": 101.7227,
+            "oom_kills": 0
+          },
+          "db-sampler-1": {
+            "memory_peak": 5431296,
+            "memory_limit": 67108864,
+            "anon_peak": 4308992,
+            "limit_hits": 0,
+            "cpu_average": 0.1577,
+            "cpu_peak": 0.2456,
+            "oom_kills": 0
+          },
+          "k6-1": {
+            "memory_peak": 100597760,
+            "memory_limit": 2147483648,
+            "anon_peak": 97775616,
+            "limit_hits": 0,
+            "cpu_average": 6.1927,
+            "cpu_peak": 11.2598,
+            "oom_kills": 0
+          },
+          "mail-1": {
+            "memory_peak": 296636416,
+            "memory_limit": 402653184,
+            "anon_peak": 242561024,
+            "limit_hits": 0,
+            "cpu_average": 1.4077,
+            "cpu_peak": 4.1863,
+            "oom_kills": 0
+          },
+          "queue-sampler-1": {
+            "memory_peak": 1019904,
+            "memory_limit": 33554432,
+            "anon_peak": 176128,
+            "limit_hits": 0,
+            "cpu_average": 0.374,
+            "cpu_peak": 0.8843,
+            "oom_kills": 0
+          },
+          "redis-1": {
+            "memory_peak": 7356416,
+            "memory_limit": 134217728,
+            "anon_peak": 6635520,
+            "limit_hits": 0,
+            "cpu_average": 5.7765,
+            "cpu_peak": 9.6343,
+            "oom_kills": 0
+          },
+          "relay-1": {
+            "memory_peak": 45182976,
+            "memory_limit": 201326592,
+            "anon_peak": 44081152,
+            "limit_hits": 0,
+            "cpu_average": 2.7828,
+            "cpu_peak": 18.5466,
+            "oom_kills": 0
+          },
+          "simulator-1": {
+            "memory_peak": 135311360,
+            "memory_limit": 402653184,
+            "anon_peak": 123904000,
+            "limit_hits": 0,
+            "cpu_average": 64.6815,
+            "cpu_peak": 87.7019,
+            "oom_kills": 0
+          },
+          "worker-1": {
+            "memory_peak": 180260864,
+            "memory_limit": 268435456,
+            "anon_peak": 84746240,
+            "limit_hits": 0,
+            "cpu_average": 52.4682,
+            "cpu_peak": 84.202,
+            "oom_kills": 0
+          },
+          "worker-2": {
+            "memory_peak": 179032064,
+            "memory_limit": 268435456,
+            "anon_peak": 82788352,
+            "limit_hits": 0,
+            "cpu_average": 55.6666,
+            "cpu_peak": 85.2315,
+            "oom_kills": 0
+          }
+        },
+        "others": {
+          "count": 0,
+          "memory_peak": 0,
+          "cpu_average": 0
+        },
+        "machine": {
+          "cpu_busy_average": 0.2011,
+          "load_peak": 4.38
+        },
+        "breaks": [],
+        "unknown": [],
+        "measured": true,
+        "wall_clock_error_seconds": 0
+      },
+      {
+        "label": "step-06",
+        "rate": 128,
+        "seconds": 60,
+        "k6": {
+          "arrivals": 7680,
+          "iterations": 7680,
+          "unsent": 0,
+          "vus_max": 256
+        },
+        "requests": {
+          "sent": 9600,
+          "per_second": 160,
+          "server_errors": 0,
+          "no_response": 0,
+          "client_errors": 0,
+          "within_latency": 9600
+        },
+        "kinds": {
+          "read": {
+            "sent": 3840,
+            "failed": {},
+            "p50": 26.2024,
+            "p95": 32.9597,
+            "p99": 36.0637
+          },
+          "create": {
+            "sent": 1920,
+            "failed": {},
+            "p50": 157.1582,
+            "p95": 295.9456,
+            "p99": 345.9376
+          },
+          "list": {
+            "sent": 1152,
+            "failed": {},
+            "p50": 40.1645,
+            "p95": 50.8524,
+            "p99": 56.8184
+          },
+          "payment": {
+            "sent": 768,
+            "failed": {},
+            "p50": 36.4213,
+            "p95": 45.8789,
+            "p99": 54.2845
+          },
+          "issue": {
+            "sent": 1920,
+            "failed": {},
+            "p50": 344.5574,
+            "p95": 529.7415,
+            "p99": 575.4425
+          }
+        },
+        "latency_ms": {
+          "p50": 38.9742,
+          "p95": 404.6059,
+          "p99": 529.7415,
+          "max": 603.0845
+        },
+        "availability": 1,
+        "latency": 1,
+        "dian": {
+          "documents": 1920,
+          "answered": 1920,
+          "within": 1920,
+          "unknown": 0,
+          "share": 1,
+          "holds": true,
+          "p50": 151,
+          "p95": 187,
+          "p99": 191,
+          "max": 192,
+          "error_seconds": 1,
+          "discounted": 0
+        },
+        "dian_signal": {
+          "waiting": 2399,
+          "oldest_waiting_seconds": 92,
+          "rate": 4.1728,
+          "estimate_seconds": 574.9133,
+          "holds": false
+        },
+        "chain": {
+          "issued": 1919,
+          "accepted": 255,
+          "share": 0.13288170922355394,
+          "waiting": 2399,
+          "keeps_up": false
+        },
+        "queue": {
+          "depth_peak": 4762,
+          "oldest_peak_seconds": 39
+        },
+        "database": {
+          "accepted_per_second": 4.1728,
+          "waiting_peak": 2399,
+          "deadlocks": 0,
+          "lock_waits": 3843,
+          "lock_timeouts": 0,
+          "connections_peak": 29,
+          "delivered_per_second": 1.9637,
+          "delivery_pending_peak": 374
+        },
+        "containers": {
+          "api-1": {
+            "memory_peak": 210116608,
+            "memory_limit": 536870912,
+            "anon_peak": 167841792,
+            "limit_hits": 0,
+            "cpu_average": 466.676,
+            "cpu_peak": 517.6964,
+            "oom_kills": 0
+          },
+          "db-1": {
+            "memory_peak": 1028804608,
+            "memory_limit": 1073741824,
+            "anon_peak": 685879296,
+            "limit_hits": 0,
+            "cpu_average": 186.1458,
+            "cpu_peak": 216.4153,
+            "oom_kills": 0
+          },
+          "db-sampler-1": {
+            "memory_peak": 5431296,
+            "memory_limit": 67108864,
+            "anon_peak": 4308992,
+            "limit_hits": 0,
+            "cpu_average": 0.2014,
+            "cpu_peak": 0.3059,
+            "oom_kills": 0
+          },
+          "k6-1": {
+            "memory_peak": 175878144,
+            "memory_limit": 2147483648,
+            "anon_peak": 172392448,
+            "limit_hits": 0,
+            "cpu_average": 14.3439,
+            "cpu_peak": 24.6233,
+            "oom_kills": 0
+          },
+          "mail-1": {
+            "memory_peak": 309731328,
+            "memory_limit": 402653184,
+            "anon_peak": 247492608,
+            "limit_hits": 0,
+            "cpu_average": 1.3516,
+            "cpu_peak": 4.4855,
+            "oom_kills": 0
+          },
+          "queue-sampler-1": {
+            "memory_peak": 921600,
+            "memory_limit": 33554432,
+            "anon_peak": 176128,
+            "limit_hits": 0,
+            "cpu_average": 0.4779,
+            "cpu_peak": 0.6294,
+            "oom_kills": 0
+          },
+          "redis-1": {
+            "memory_peak": 13193216,
+            "memory_limit": 134217728,
+            "anon_peak": 12304384,
+            "limit_hits": 0,
+            "cpu_average": 10.2695,
+            "cpu_peak": 13.4652,
+            "oom_kills": 0
+          },
+          "relay-1": {
+            "memory_peak": 44015616,
+            "memory_limit": 201326592,
+            "anon_peak": 42659840,
+            "limit_hits": 0,
+            "cpu_average": 4.3617,
+            "cpu_peak": 23.7347,
+            "oom_kills": 0
+          },
+          "simulator-1": {
+            "memory_peak": 140517376,
+            "memory_limit": 402653184,
+            "anon_peak": 127905792,
+            "limit_hits": 0,
+            "cpu_average": 57.2428,
+            "cpu_peak": 77.3527,
+            "oom_kills": 0
+          },
+          "worker-1": {
+            "memory_peak": 202887168,
+            "memory_limit": 268435456,
+            "anon_peak": 83529728,
+            "limit_hits": 0,
+            "cpu_average": 55.9185,
+            "cpu_peak": 77.261,
+            "oom_kills": 0
+          },
+          "worker-2": {
+            "memory_peak": 200957952,
+            "memory_limit": 268435456,
+            "anon_peak": 82743296,
+            "limit_hits": 0,
+            "cpu_average": 55.4083,
+            "cpu_peak": 75.8291,
+            "oom_kills": 0
+          }
+        },
+        "others": {
+          "count": 0,
+          "memory_peak": 0,
+          "cpu_average": 0
+        },
+        "machine": {
+          "cpu_busy_average": 0.3732,
+          "load_peak": 9.63
+        },
+        "breaks": [
+          "dian"
+        ],
+        "unknown": [],
+        "measured": true,
+        "wall_clock_error_seconds": 0
+      }
+    ],
+    "containers": {
+      "api-1": {
+        "memory_peak": 210116608,
+        "memory_limit": 536870912,
+        "anon_peak": 167841792,
+        "limit_hits": 0,
+        "cpu_average": 136.7369,
+        "cpu_peak": 517.6964,
+        "oom_kills": 0
+      },
+      "db-1": {
+        "memory_peak": 1028804608,
+        "memory_limit": 1073741824,
+        "anon_peak": 685879296,
+        "limit_hits": 0,
+        "cpu_average": 58.5162,
+        "cpu_peak": 216.4153,
+        "oom_kills": 0
+      },
+      "db-sampler-1": {
+        "memory_peak": 5767168,
+        "memory_limit": 67108864,
+        "anon_peak": 4308992,
+        "limit_hits": 0,
+        "cpu_average": 0.1632,
+        "cpu_peak": 0.4477,
+        "oom_kills": 0
+      },
+      "k6-1": {
+        "memory_peak": 175878144,
+        "memory_limit": 2147483648,
+        "anon_peak": 172392448,
+        "limit_hits": 0,
+        "cpu_average": 4.6276,
+        "cpu_peak": 24.6233,
+        "oom_kills": 0
+      },
+      "mail-1": {
+        "memory_peak": 309731328,
+        "memory_limit": 402653184,
+        "anon_peak": 247492608,
+        "limit_hits": 0,
+        "cpu_average": 1.2519,
+        "cpu_peak": 4.4855,
+        "oom_kills": 0
+      },
+      "queue-sampler-1": {
+        "memory_peak": 1744896,
+        "memory_limit": 33554432,
+        "anon_peak": 176128,
+        "limit_hits": 0,
+        "cpu_average": 0.3742,
+        "cpu_peak": 0.8843,
+        "oom_kills": 0
+      },
+      "redis-1": {
+        "memory_peak": 13193216,
+        "memory_limit": 134217728,
+        "anon_peak": 12304384,
+        "limit_hits": 0,
+        "cpu_average": 4.2195,
+        "cpu_peak": 13.4652,
+        "oom_kills": 0
+      },
+      "relay-1": {
+        "memory_peak": 69537792,
+        "memory_limit": 201326592,
+        "anon_peak": 68407296,
+        "limit_hits": 0,
+        "cpu_average": 2.2309,
+        "cpu_peak": 23.7347,
+        "oom_kills": 0
+      },
+      "simulator-1": {
+        "memory_peak": 140517376,
+        "memory_limit": 402653184,
+        "anon_peak": 127905792,
+        "limit_hits": 0,
+        "cpu_average": 37.4297,
+        "cpu_peak": 87.7019,
+        "oom_kills": 0
+      },
+      "worker-1": {
+        "memory_peak": 202887168,
+        "memory_limit": 268435456,
+        "anon_peak": 109219840,
+        "limit_hits": 0,
+        "cpu_average": 39.3501,
+        "cpu_peak": 85.8574,
+        "oom_kills": 0
+      },
+      "worker-2": {
+        "memory_peak": 200957952,
+        "memory_limit": 268435456,
+        "anon_peak": 113995776,
+        "limit_hits": 0,
+        "cpu_average": 39.9172,
+        "cpu_peak": 90.8425,
+        "oom_kills": 0
+      }
+    },
+    "others": {
+      "count": 0,
+      "memory_peak": 0,
+      "cpu_average": 0
+    },
+    "machine": {
+      "cpu_busy_average": 0.1462,
+      "load_peak": 9.63
+    },
+    "clock": {
+      "jumps": 0,
+      "jumped_seconds": 0,
+      "drift_seconds": -0.0071,
+      "uptime_seconds": 806.82,
+      "brake": {
+        "read": true,
+        "share": 2.83506966899597e-7,
+        "signed_share": -1.3093536313407305e-7,
+        "tick_low": 10000,
+        "tick_high": 10000,
+        "frequency_ppm_low": -4.351,
+        "frequency_ppm_high": 7.2193
+      },
+      "verdict": {
+        "limits": {
+          "jumps": 0.025,
+          "brake": 0.025
+        },
+        "seconds": 806.82,
+        "jumps": {
+          "count": 0,
+          "seconds": 0,
+          "share": 0,
+          "holds": true
+        },
+        "brake": {
+          "read": true,
+          "share": 4.420983628181152e-7,
+          "signed_share": -3.1074676006479768e-9,
+          "where": "step-04",
+          "holds": true
+        },
+        "holds": true
+      }
+    },
+    "check": {
+      "passed": true,
+      "problems": [],
+      "figures": {
+        "invoices_issued": 3834,
+        "invoices_accepted": 3834,
+        "drafts": 0,
+        "payments_recorded": 1512,
+        "resubmissions": 0
+      }
+    },
+    "stopped": [],
+    "end": {
+      "delivered": 3834,
+      "delivery_pending": 0,
+      "delivery_failed": 0,
+      "waiting": 0,
+      "outbox": 0,
+      "failed_jobs": 0,
+      "queue": 0
+    }
+  },
+  "sustained": {
+    "date": "2026-12-20T20:10:29.491Z",
+    "passed": true,
+    "reasons": [],
+    "verdict": null,
+    "runs": [
+      {
+        "label": "run",
+        "rate": 16,
+        "seconds": 300,
+        "k6": {
+          "arrivals": 4801,
+          "iterations": 4801,
+          "unsent": 0,
+          "vus_max": 32
+        },
+        "requests": {
+          "sent": 6002,
+          "per_second": 20.0067,
+          "server_errors": 0,
+          "no_response": 0,
+          "client_errors": 0,
+          "within_latency": 6002
+        },
+        "kinds": {
+          "create": {
+            "sent": 1201,
+            "failed": {},
+            "p50": 32.8261,
+            "p95": 37.8047,
+            "p99": 41.7189
+          },
+          "issue": {
+            "sent": 1201,
+            "failed": {},
+            "p50": 39.3068,
+            "p95": 47.9475,
+            "p99": 68.5259
+          },
+          "read": {
+            "sent": 2400,
+            "failed": {},
+            "p50": 20.1916,
+            "p95": 23.0485,
+            "p99": 24.6729
+          },
+          "list": {
+            "sent": 720,
+            "failed": {},
+            "p50": 28.1742,
+            "p95": 31.9093,
+            "p99": 33.3388
+          },
+          "payment": {
+            "sent": 480,
+            "failed": {},
+            "p50": 27.7522,
+            "p95": 32.1574,
+            "p99": 35.8819
+          }
+        },
+        "latency_ms": {
+          "p50": 28.0297,
+          "p95": 41.8391,
+          "p99": 48.0194,
+          "max": 199.7231
+        },
+        "availability": 1,
+        "latency": 1,
+        "dian": {
+          "documents": 1201,
+          "answered": 1201,
+          "within": 1201,
+          "unknown": 0,
+          "share": 1,
+          "holds": true,
+          "p50": 1,
+          "p95": 2,
+          "p99": 2,
+          "max": 2,
+          "error_seconds": 1,
+          "discounted": 0
+        },
+        "dian_signal": {
+          "waiting": 7,
+          "oldest_waiting_seconds": 1,
+          "rate": 3.9746,
+          "estimate_seconds": 1.7612,
+          "holds": true
+        },
+        "chain": {
+          "issued": 1197,
+          "accepted": 1190,
+          "share": 0.9941520467836257,
+          "waiting": 7,
+          "keeps_up": true
+        },
+        "queue": {
+          "depth_peak": 23,
+          "oldest_peak_seconds": 1
+        },
+        "database": {
+          "accepted_per_second": 3.9746,
+          "waiting_peak": 10,
+          "deadlocks": 0,
+          "lock_waits": 18,
+          "lock_timeouts": 0,
+          "connections_peak": 6,
+          "delivered_per_second": 3.9546,
+          "delivery_pending_peak": 8
+        },
+        "containers": {
+          "api-1": {
+            "memory_peak": 101769216,
+            "memory_limit": 536870912,
+            "anon_peak": 64155648,
+            "limit_hits": 0,
+            "cpu_average": 44.7102,
+            "cpu_peak": 50.206,
+            "oom_kills": 0
+          },
+          "db-1": {
+            "memory_peak": 810172416,
+            "memory_limit": 1073741824,
+            "anon_peak": 566358016,
+            "limit_hits": 0,
+            "cpu_average": 25.023,
+            "cpu_peak": 34.6869,
+            "oom_kills": 0
+          },
+          "db-sampler-1": {
+            "memory_peak": 5718016,
+            "memory_limit": 67108864,
+            "anon_peak": 4313088,
+            "limit_hits": 0,
+            "cpu_average": 0.1467,
+            "cpu_peak": 0.3035,
+            "oom_kills": 0
+          },
+          "k6-1": {
+            "memory_peak": 53444608,
+            "memory_limit": 2147483648,
+            "anon_peak": 51277824,
+            "limit_hits": 0,
+            "cpu_average": 1.7551,
+            "cpu_peak": 4.3154,
+            "oom_kills": 0
+          },
+          "mail-1": {
+            "memory_peak": 334729216,
+            "memory_limit": 402653184,
+            "anon_peak": 264429568,
+            "limit_hits": 0,
+            "cpu_average": 1.4456,
+            "cpu_peak": 4.1916,
+            "oom_kills": 0
+          },
+          "queue-sampler-1": {
+            "memory_peak": 1892352,
+            "memory_limit": 33554432,
+            "anon_peak": 180224,
+            "limit_hits": 0,
+            "cpu_average": 0.327,
+            "cpu_peak": 0.6142,
+            "oom_kills": 0
+          },
+          "redis-1": {
+            "memory_peak": 6709248,
+            "memory_limit": 134217728,
+            "anon_peak": 5832704,
+            "limit_hits": 0,
+            "cpu_average": 2.5722,
+            "cpu_peak": 4.8495,
+            "oom_kills": 0
+          },
+          "relay-1": {
+            "memory_peak": 80949248,
+            "memory_limit": 201326592,
+            "anon_peak": 79142912,
+            "limit_hits": 0,
+            "cpu_average": 1.6347,
+            "cpu_peak": 16.5022,
+            "oom_kills": 0
+          },
+          "simulator-1": {
+            "memory_peak": 136589312,
+            "memory_limit": 402653184,
+            "anon_peak": 124624896,
+            "limit_hits": 0,
+            "cpu_average": 30.7975,
+            "cpu_peak": 62.4627,
+            "oom_kills": 0
+          },
+          "worker-1": {
+            "memory_peak": 189083648,
+            "memory_limit": 268435456,
+            "anon_peak": 119717888,
+            "limit_hits": 0,
+            "cpu_average": 41.1904,
+            "cpu_peak": 87.1171,
+            "oom_kills": 0
+          },
+          "worker-2": {
+            "memory_peak": 192667648,
+            "memory_limit": 268435456,
+            "anon_peak": 105652224,
+            "limit_hits": 0,
+            "cpu_average": 41.3804,
+            "cpu_peak": 83.9445,
+            "oom_kills": 0
+          }
+        },
+        "others": {
+          "count": 0,
+          "memory_peak": 0,
+          "cpu_average": 0
+        },
+        "machine": {
+          "cpu_busy_average": 0.0881,
+          "load_peak": 3.19
+        },
+        "breaks": [],
+        "unknown": [],
+        "measured": true,
+        "wall_clock_error_seconds": 0
+      }
+    ],
+    "containers": {
+      "api-1": {
+        "memory_peak": 101769216,
+        "memory_limit": 536870912,
+        "anon_peak": 64155648,
+        "limit_hits": 0,
+        "cpu_average": 44.7102,
+        "cpu_peak": 50.206,
+        "oom_kills": 0
+      },
+      "db-1": {
+        "memory_peak": 810172416,
+        "memory_limit": 1073741824,
+        "anon_peak": 566358016,
+        "limit_hits": 0,
+        "cpu_average": 25.023,
+        "cpu_peak": 34.6869,
+        "oom_kills": 0
+      },
+      "db-sampler-1": {
+        "memory_peak": 5718016,
+        "memory_limit": 67108864,
+        "anon_peak": 4313088,
+        "limit_hits": 0,
+        "cpu_average": 0.1467,
+        "cpu_peak": 0.3035,
+        "oom_kills": 0
+      },
+      "k6-1": {
+        "memory_peak": 53444608,
+        "memory_limit": 2147483648,
+        "anon_peak": 51277824,
+        "limit_hits": 0,
+        "cpu_average": 1.7551,
+        "cpu_peak": 4.3154,
+        "oom_kills": 0
+      },
+      "mail-1": {
+        "memory_peak": 334729216,
+        "memory_limit": 402653184,
+        "anon_peak": 264429568,
+        "limit_hits": 0,
+        "cpu_average": 1.4456,
+        "cpu_peak": 4.1916,
+        "oom_kills": 0
+      },
+      "queue-sampler-1": {
+        "memory_peak": 1892352,
+        "memory_limit": 33554432,
+        "anon_peak": 180224,
+        "limit_hits": 0,
+        "cpu_average": 0.327,
+        "cpu_peak": 0.6142,
+        "oom_kills": 0
+      },
+      "redis-1": {
+        "memory_peak": 6709248,
+        "memory_limit": 134217728,
+        "anon_peak": 5832704,
+        "limit_hits": 0,
+        "cpu_average": 2.5722,
+        "cpu_peak": 4.8495,
+        "oom_kills": 0
+      },
+      "relay-1": {
+        "memory_peak": 80949248,
+        "memory_limit": 201326592,
+        "anon_peak": 79142912,
+        "limit_hits": 0,
+        "cpu_average": 1.6347,
+        "cpu_peak": 16.5022,
+        "oom_kills": 0
+      },
+      "simulator-1": {
+        "memory_peak": 136589312,
+        "memory_limit": 402653184,
+        "anon_peak": 124624896,
+        "limit_hits": 0,
+        "cpu_average": 30.7975,
+        "cpu_peak": 62.4627,
+        "oom_kills": 0
+      },
+      "worker-1": {
+        "memory_peak": 189083648,
+        "memory_limit": 268435456,
+        "anon_peak": 119717888,
+        "limit_hits": 0,
+        "cpu_average": 41.1904,
+        "cpu_peak": 87.1171,
+        "oom_kills": 0
+      },
+      "worker-2": {
+        "memory_peak": 192667648,
+        "memory_limit": 268435456,
+        "anon_peak": 105652224,
+        "limit_hits": 0,
+        "cpu_average": 41.3804,
+        "cpu_peak": 83.9445,
+        "oom_kills": 0
+      }
+    },
+    "others": {
+      "count": 0,
+      "memory_peak": 0,
+      "cpu_average": 0
+    },
+    "machine": {
+      "cpu_busy_average": 0.0881,
+      "load_peak": 3.19
+    },
+    "clock": {
+      "jumps": 0,
+      "jumped_seconds": 0,
+      "drift_seconds": 0.0006,
+      "uptime_seconds": 321.06,
+      "brake": {
+        "read": true,
+        "share": 2.0776052373388543e-7,
+        "signed_share": -1.3934455918632938e-7,
+        "tick_low": 10000,
+        "tick_high": 10000,
+        "frequency_ppm_low": -0.7147,
+        "frequency_ppm_high": 3.3642
+      },
+      "verdict": {
+        "limits": {
+          "jumps": 0.025,
+          "brake": 0.025
+        },
+        "seconds": 321.06,
+        "jumps": {
+          "count": 0,
+          "seconds": 0,
+          "share": 0,
+          "holds": true
+        },
+        "brake": {
+          "read": true,
+          "share": 2.117152617971796e-7,
+          "signed_share": -1.3848917392959868e-7,
+          "where": "run",
+          "holds": true
+        },
+        "holds": true
+      }
+    },
+    "check": {
+      "passed": true,
+      "problems": [],
+      "figures": {
+        "invoices_issued": 1251,
+        "invoices_accepted": 1251,
+        "drafts": 0,
+        "payments_recorded": 480,
+        "resubmissions": 0
+      }
+    },
+    "stopped": [],
+    "end": {
+      "delivered": 1251,
+      "delivery_pending": 0,
+      "delivery_failed": 0,
+      "waiting": 0,
+      "outbox": 0,
+      "failed_jobs": 0,
+      "queue": 0
+    }
+  }
+}

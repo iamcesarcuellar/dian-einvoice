@@ -121,8 +121,9 @@ This page lists what the project does not do, or does only in part, as it stands
 
 - The simulator keeps each stack's state in one JSON file of its own, and writes it after every change.
 - Searches use LIKE, without full-text indexes. The dashboard's activity and attention queries have no indexes of their own. Aging is computed in PHP on each request. The web app's dashboard chunk is large.
-- make stress uses one numbering range and one company. Deadlock retries and lock waits were not measured at scale.
-- No load test has measured the capacity the database needs. [cost.md](cost.md#assumptions) assumes it for each volume.
+- make stress uses one numbering range and one company. make load counts the database's deadlocks and lock waits under load, on one machine and against the local stack only; [performance.md](performance.md) gives the deadlocks it counted. A change of a draft can still lose every attempt to a deadlock.
+- make load measured the local stack's database on one machine, within its container's limits ([performance.md](performance.md)). It says nothing of the capacity Aurora needs in the prod stage, which [cost.md](cost.md#assumptions) assumes for each volume.
+- The local stack runs the chain and the delivery on one Redis queue, with the same two workers. Before the local mailbox's fix, the kernel killed the mailbox during the load test's sustained load: when it ended, the queue still held jobs and the chain had not finished ([performance.md](performance.md#before-and-after)). After the fix, at the sustained rate, the chain and the delivery finished. Above that rate, the load test does not tell which slows which.
 - When a worker is killed during a job, the job waits REDIS_QUEUE_RETRY_AFTER (45 seconds) before another worker takes it.
 - Old operational records are pruned once an hour (config/retention.php). Locally, the relay prunes them; in the functions, the scheduler function's Laravel scheduler does.
 - Every service has a healthcheck. The local stack has no metrics or alerts, and keeps Laravel's line format. The structured logs, metrics, alarms and notifications belong to the functions (docs/observability.md).
