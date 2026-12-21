@@ -1,4 +1,4 @@
-import type { Calculation, InvoiceInput, Me, NotePrefill, NumberTemplate, Paginated, Reference, Tax } from '@/api/types'
+import type { Calculation, Invoice, InvoiceInput, Me, NotePrefill, NumberTemplate, Paginated, Reference, Tax } from '@/api/types'
 import type { VueWrapper } from '@vue/test-utils'
 import type { Router } from 'vue-router'
 import { VueQueryPlugin } from '@tanstack/vue-query'
@@ -126,8 +126,41 @@ const fake = vi.hoisted(() => {
     },
   } as unknown as NotePrefill
 
-  // The prefill answers with the draft, unless a test makes it fail.
-  const answers = { prefill: (): Promise<NotePrefill> => Promise.resolve(prefill) }
+  // A draft invoice, as the API answers with it.
+  const draft = {
+    id: 'invoice-draft',
+    type: 'invoice',
+    status: 'draft',
+    number_template_id: null,
+    full_number: null,
+    contact_id: null,
+    contact: null,
+    customer_name: null,
+    due_date: null,
+    payment_form: '1',
+    payment_means_code: '10',
+    currency: 'COP',
+    notes: null,
+    related_document_id: null,
+    related_document: null,
+    reason_code: null,
+    reason_text: null,
+    lines: [],
+    withholdings: [],
+    electronic: null,
+    delivery: null,
+  } as unknown as Invoice
+
+  const me = {
+    id: 'user-demo',
+    name: 'Demo User',
+    email: 'demo@example.com',
+    companies: [{ id: 'company-demo', name: 'Demo Comercial SAS', permissions: ['manage-documents'] }],
+  } as unknown as Me
+
+  // The prefill answers with the draft, unless a test makes it fail. The invoice and the signed-in user are as the API
+  // has them now.
+  const answers = { prefill: (): Promise<NotePrefill> => Promise.resolve(prefill), invoice: draft, me }
 
   return {
     page,
@@ -135,19 +168,15 @@ const fake = vi.hoisted(() => {
     template,
     reference,
     prefill,
+    draft,
     answers,
-    me: {
-      id: 'user-demo',
-      name: 'Demo User',
-      email: 'demo@example.com',
-      companies: [{ id: 'company-demo', name: 'Demo Comercial SAS', permissions: ['manage-documents'] }],
-    } as unknown as Me,
+    me,
     preview: vi.fn((input: InvoiceInput) => Promise.resolve(calculation(input))),
   }
 })
 
 vi.mock('@/api/auth', () => ({
-  authApi: { me: () => Promise.resolve(fake.me) },
+  authApi: { me: () => Promise.resolve(fake.answers.me) },
 }))
 
 vi.mock('@/api/resources', () => ({
@@ -156,7 +185,14 @@ vi.mock('@/api/resources', () => ({
   numberTemplatesApi: { list: () => Promise.resolve(fake.page([fake.template])) },
   taxesApi: { list: () => Promise.resolve(fake.page([fake.tax])) },
   withholdingsApi: { list: () => Promise.resolve(fake.page([])) },
-  documentsApi: () => ({ get: vi.fn(), preview: fake.preview, create: vi.fn(), update: vi.fn(), issue: vi.fn(), remove: vi.fn() }),
+  documentsApi: () => ({
+    get: () => Promise.resolve(fake.answers.invoice),
+    preview: fake.preview,
+    create: vi.fn(),
+    update: vi.fn(),
+    issue: vi.fn(),
+    remove: vi.fn(),
+  }),
   creditNotesApi: { prefill: () => fake.answers.prefill() },
   debitNotesApi: { prefill: vi.fn() },
 }))
@@ -176,6 +212,8 @@ afterEach(() => {
   vi.useRealTimers()
   queryClient.clear()
   fake.answers.prefill = () => Promise.resolve(fake.prefill)
+  fake.answers.invoice = fake.draft
+  fake.answers.me = fake.me
   useConfirmState().settle(false)
 })
 
@@ -185,9 +223,11 @@ async function settle(): Promise<void> {
   await flushPromises()
 }
 
+/** The pages the tests leave the invoice page for: nothing of theirs matters. */
+const Elsewhere = defineComponent({ render: () => null })
+
 /** The page of a new credit note for an issued invoice, with the plugins of the app, signed in to the demo company. */
 async function openNewCreditNote(): Promise<{ wrapper: VueWrapper; router: Router }> {
-  const Elsewhere = defineComponent({ render: () => null })
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -209,6 +249,70 @@ async function openNewCreditNote(): Promise<{ wrapper: VueWrapper; router: Route
 
   return { wrapper, router }
 }
+
+/** The page of the draft invoice, with the plugins of the app, signed in to the demo company; the read-only view stays out. */
+async function openDraft(): Promise<{ wrapper: VueWrapper; router: Router }> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/invoices', name: 'invoices', component: Elsewhere },
+      { path: '/invoices/new', name: 'invoice-new', component: Elsewhere },
+      { path: '/invoices/:id', name: 'invoice', component: InvoicePage },
+    ],
+  })
+  const pinia = createPinia()
+
+  useSessionStore(pinia).selectCompany('company-demo')
+  queryClient.setQueryData(queryKeys.me, fake.me)
+  await router.push('/invoices/invoice-draft')
+
+  const wrapper = mount(RouterView, {
+    attachTo: document.body,
+    global: { plugins: [router, pinia, i18n, [VueQueryPlugin, { queryClient }]], stubs: { InvoiceView: true } },
+  })
+  await settle()
+
+  return { wrapper, router }
+}
+
+// A draft opens in the editor for a user who may change documents. Two limits, kept as they are: when the draft loads
+// again issued, or the signed-in user loads again without that permission, the page shows the document read-only in
+// place of the editor. What was written in the editor goes with it, and leaving asks nothing.
+describe('InvoicePage when a draft loads again and can no longer be changed', () => {
+  it('shows the issued invoice in place of the editor and what was written in it', async () => {
+    const { wrapper, router } = await openDraft()
+
+    await wrapper.get('#invoice-notes').setValue('Delivered on Thursday')
+    fake.answers.invoice = { ...fake.draft, status: 'issued', full_number: 'SETP990000046' }
+    await invalidateTenant('invoices')
+    await settle()
+
+    expect(wrapper.find('#invoice-notes').exists(), 'the editor').toBe(false)
+    expect(wrapper.findComponent({ name: 'InvoiceView' }).exists(), 'the read-only view').toBe(true)
+
+    void router.push('/invoices')
+    await settle()
+
+    expect(useConfirmState().state.open, 'the "Leave without saving?" question').toBe(false)
+  })
+
+  it('shows the draft read-only in place of the editor and what was written in it once the permission is gone', async () => {
+    const { wrapper, router } = await openDraft()
+
+    await wrapper.get('#invoice-notes').setValue('Delivered on Thursday')
+    fake.answers.me = { ...fake.me, companies: [{ id: 'company-demo', name: 'Demo Comercial SAS', permissions: [] }] } as unknown as Me
+    await queryClient.invalidateQueries({ queryKey: queryKeys.me })
+    await settle()
+
+    expect(wrapper.find('#invoice-notes').exists(), 'the editor').toBe(false)
+    expect(wrapper.findComponent({ name: 'InvoiceView' }).exists(), 'the read-only view').toBe(true)
+
+    void router.push('/invoices')
+    await settle()
+
+    expect(useConfirmState().state.open, 'the "Leave without saving?" question').toBe(false)
+  })
+})
 
 // A new note's editor opens with the draft the API prefills from its invoice. The page asks for that draft again when
 // the documents change or the network comes back. New data never replaces text that was not sent, and neither does a

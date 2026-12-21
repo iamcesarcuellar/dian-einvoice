@@ -356,7 +356,14 @@ The network and database stacks exist in the prod stage only, and are never depl
 
 - Keyboard use, screen readers and contrast have not been reviewed.
 - The theme is kept in localStorage, and the sidebar state in a cookie. The demo account button exists only on the development server.
-- Ctrl+K is taken everywhere. Search requests are not canceled as the user types. The simulator card on the DIAN settings is outside the "Leave without saving?" question: what it holds takes effect only with its Apply button.
+- Ctrl+K is taken everywhere. Search requests are not canceled as the user types.
+- The "Leave without saving?" question leaves out two cards and the dialogs:
+  - The simulator card on the DIAN settings and the local webhook receiver card on the Developers page. What each holds takes effect only with its Apply button. The card's form follows the mode in force until the user chooses another. When the card loads the mode again, a mode chosen and not applied stays until it is applied or chosen back, and the mode in force stays shown above the form. Another company's mode replaces it.
+  - The dialogs with a form: new company, API key, webhook subscription, signing certificate, Send again, item, numbering, voiding a payment, tax or withholding, member's role and invitation. Each one starts again when it opens: empty, or with what it changes (the record, the member's role, or the delivery's address). Closing one asks nothing, and what was written and not sent is gone.
+- Three reloads leave a form that can no longer be saved. The question then stops counting what was written, and leaving asks nothing:
+  - The company settings, when the company loads again and the user may no longer change them: the form takes the stored company, and what was written is gone.
+  - The DIAN settings, when the user loads again without the permission to change them: the form goes away with what was written.
+  - An invoice draft, when it loads again issued, or the user loads again without the permission to change documents: the editor gives way to the invoice's view, and what was written is gone.
 
 ## Tests and tooling
 

@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 9adf34c1bef32e891425eaeb4dfce6652eb032024e5d7f3c761f684b18da659d. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 4f3ecd0afaa6efbf33c52a4da4a8f9be74cf8683e1a92b20c536b8d5b872ad23. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -358,7 +358,14 @@ Los stacks network y database solo existen en la etapa de producción, y nunca s
 
 - No se han revisado el uso con teclado, los lectores de pantalla ni el contraste.
 - El tema se guarda en localStorage, y el estado de la barra lateral en una cookie. El botón de la cuenta de ejemplo solo existe en el servidor de desarrollo.
-- Ctrl+K se captura en todas partes. Las peticiones de búsqueda no se cancelan mientras el usuario escribe. La tarjeta del simulador en la configuración de la DIAN queda fuera de la pregunta "¿Salir sin guardar?": lo que tiene solo surte efecto con su botón Aplicar.
+- Ctrl+K se captura en todas partes. Las peticiones de búsqueda no se cancelan mientras el usuario escribe.
+- La pregunta "¿Salir sin guardar?" deja por fuera dos tarjetas y los diálogos:
+  - La tarjeta del simulador en la configuración de la DIAN y la del receptor local de webhooks en Desarrolladores. Lo que tiene cada una solo surte efecto con su botón Aplicar. El formulario de la tarjeta sigue el modo vigente hasta que el usuario elige otro. Cuando la tarjeta vuelve a cargar el modo, el modo elegido y sin aplicar se queda hasta que se aplica o se vuelve a elegir el anterior, y el modo vigente sigue a la vista encima del formulario. El modo de otra empresa lo reemplaza.
+  - Los diálogos con formulario: nueva empresa, llave de API, suscripción de webhook, certificado de firma, Enviar de nuevo, ítem, numeración, anular un pago, impuesto o retención, rol del miembro e invitación. Cada uno empieza de nuevo al abrirse: vacío, o con lo que cambia (el registro, el rol del miembro, o el correo de la entrega). Cerrarlo no pregunta nada, y lo escrito sin enviar se pierde.
+- Tres recargas dejan un formulario que ya no se puede guardar. La pregunta deja entonces de contar lo escrito, y salir no pregunta nada:
+  - La configuración de la empresa, cuando la empresa se vuelve a cargar y el usuario ya no puede cambiarla: el formulario toma la empresa guardada, y lo escrito se pierde.
+  - La configuración de la DIAN, cuando el usuario se vuelve a cargar sin el permiso para cambiarla: el formulario desaparece con lo escrito.
+  - Un borrador de factura, cuando se vuelve a cargar ya emitido, o el usuario se vuelve a cargar sin el permiso para cambiar documentos: el editor da paso a la vista de la factura, y lo escrito se pierde.
 
 ## Pruebas y herramientas
 

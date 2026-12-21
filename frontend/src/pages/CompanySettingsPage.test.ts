@@ -142,6 +142,22 @@ describe('CompanySettingsPage when its company loads again', () => {
     expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(false)
   })
 
+  // A limit, kept as it is: once the user may no longer change the settings, the form cannot be saved, and nothing in it
+  // counts as unsent. The company that comes back fills it, and leaving asks nothing.
+  it('drops what was written when the company comes back without the permission to change it', async () => {
+    const { wrapper, router } = await openSettings()
+
+    await wrapper.get('#settings-address').setValue('Carrera 48 # 10-45, office 301')
+    fake.stored.company = { ...fake.company, role: 'viewer', permissions: [], phone: '(604) 555 0199' }
+    await queryClient.invalidateQueries({ queryKey: queryKeys.company(fake.company.id) })
+    await flushPromises()
+
+    expect(value(wrapper, 'settings-address'), 'the address written').toBe('Carrera 48 # 10-45')
+    expect(value(wrapper, 'settings-phone')).toBe('(604) 555 0199')
+    expect(wrapper.get<HTMLInputElement>('#settings-address').element.disabled).toBe(true)
+    expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(false)
+  })
+
   // A save sends the form as it is: the data that waited is not in it, and the form then shows what the save stored.
   it('saves the form as it is while the changed company waits, then shows what the save stored', async () => {
     const { wrapper, router } = await openSettings()

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ReceiverModeInput, ReceiverModeName } from '@/api/types'
+import type { ReceiverMode, ReceiverModeInput, ReceiverModeName } from '@/api/types'
 import type { Option } from '@/lib/options'
 import { FlaskConicalIcon, InfoIcon, RefreshCwIcon } from '@lucide/vue'
 import { useQueryClient } from '@tanstack/vue-query'
@@ -43,6 +43,16 @@ interface ReceiverForm {
 }
 
 const form = ref<ReceiverForm>({ mode: 'normal', count: '', delay_ms: '7000' })
+
+function formFrom(mode: ReceiverMode): ReceiverForm {
+  return { mode: mode.mode, count: '', delay_ms: String(mode.delay_ms ?? 7000) }
+}
+
+/** The receiver's mode the form took last, with the company it belongs to. */
+let shown: { company: string | null; mode: ReceiverMode } | undefined
+
+/** The form as that mode left it: while the form still holds it, nothing in it is the user's choice. */
+const taken = ref(JSON.stringify(form.value))
 
 const modeOptions = computed<Option[]>(() =>
   (receiver.value?.modes ?? ['normal', 'error_500', 'slow']).map((mode) => ({ value: mode, label: t(`developers.receiver.modes.${mode}`) })),
@@ -88,6 +98,8 @@ const { submit, isPending, error, errors } = useFormMutation({
   mutationFn: () => webhookReceiverApi.setMode(toInput()),
   success: t('developers.receiver.applied'),
   onSuccess: async () => {
+    // Once applied, the choice is the receiver's mode: the form follows the receiver again.
+    taken.value = JSON.stringify(form.value)
     await queryClient.invalidateQueries({ queryKey: tenantKey(session.currentCompanyId, 'webhook-receiver') })
   },
 })
@@ -102,13 +114,21 @@ const receivedColumns = computed<DataTableColumn[]>(() => [
 
 const receivedRows = computed(() => (receiver.value?.received ?? []).map((hook, index) => ({ ...hook, id: `${hook.received_at}-${index}` })))
 
-// The form follows the mode of the receiver, unless a change is being applied.
+// The form follows the receiver's mode, which each poll brings, unless a change is being applied. A
+// mode chosen and not applied stays until it is applied or chosen back; another company's receiver
+// replaces it. Above the form, the card always shows the receiver's mode as it is now.
 watch(
-  () => receiver.value?.mode,
-  (mode) => {
-    if (mode && !isPending.value) {
-      form.value = { mode: mode.mode, count: '', delay_ms: String(mode.delay_ms ?? 7000) }
+  [() => receiver.value?.mode, () => JSON.stringify(form.value) !== taken.value, isPending],
+  ([mode, chosen, pending]) => {
+    const company = session.currentCompanyId
+
+    if (!mode || pending || mode === shown?.mode || (chosen && company === shown?.company)) {
+      return
     }
+
+    shown = { company, mode }
+    form.value = formFrom(mode)
+    taken.value = JSON.stringify(form.value)
   },
   { immediate: true },
 )

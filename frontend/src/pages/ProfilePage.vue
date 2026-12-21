@@ -36,13 +36,13 @@ function stored(storedName: string) {
  * The name as the page last took it, from the server or from its own save. A name loaded again
  * while the page holds unsent text waits, so the password's save leaves this one as saved.
  */
-let savedName = ''
+const savedName = ref('')
 
 follow(
   () => user.value?.name,
   (value) => {
     name.value = value
-    savedName = value
+    savedName.value = value
   },
 )
 
@@ -52,7 +52,7 @@ const profile = useFormMutation({
   onSuccess: (me) => {
     queryClient.setQueryData(queryKeys.me, me)
     name.value = me.name
-    savedName = me.name
+    savedName.value = me.name
     reset(stored(me.name))
   },
 })
@@ -62,18 +62,26 @@ const passwordChange = useFormMutation({
   success: t('profile.password.changed'),
   onSuccess: () => {
     Object.assign(password, NO_PASSWORD)
-    reset(stored(savedName))
+    reset(stored(savedName.value))
   },
 })
 
-const nameChanged = computed(() => name.value.trim() !== (user.value?.name ?? ''))
+// Against the name the page took last: a name loaded again that waits is not one the user wrote.
+const nameChanged = computed(() => name.value.trim() !== savedName.value)
+
+/** Saves the name, only one the user wrote. */
+function saveName(): void {
+  if (nameChanged.value) {
+    profile.submit()
+  }
+}
 </script>
 
 <template>
   <div class="grid gap-6">
     <PageHeader :title="t('profile.title')" :description="t('profile.description')" />
 
-    <form novalidate @submit.prevent="profile.submit">
+    <form novalidate @submit.prevent="saveName">
       <FormSection :title="t('profile.details.title')" :description="t('profile.details.description')">
         <div class="grid gap-4 sm:grid-cols-2">
           <FormError :error="profile.error.value" class="sm:col-span-2" />

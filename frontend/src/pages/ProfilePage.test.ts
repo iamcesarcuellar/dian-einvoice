@@ -85,16 +85,26 @@ function disabled(wrapper: VueWrapper, id: string): boolean {
   return wrapper.get<HTMLInputElement>(`#${id}`).element.disabled
 }
 
-/** Submits the page's form that holds this field. */
-async function submit(wrapper: VueWrapper, id: string): Promise<void> {
+/** The page's form that holds this field. */
+function formOf(wrapper: VueWrapper, id: string) {
   const form = wrapper.findAll('form').find((candidate) => candidate.find(`#${id}`).exists())
 
   if (!form) {
     throw new Error(`There is no form with ${id}`)
   }
 
-  await form.trigger('submit')
+  return form
+}
+
+/** Submits the page's form that holds this field. */
+async function submit(wrapper: VueWrapper, id: string): Promise<void> {
+  await formOf(wrapper, id).trigger('submit')
   await flushPromises()
+}
+
+/** Whether the Save button of the form that holds this field is off. */
+function saveDisabled(wrapper: VueWrapper, id: string): boolean {
+  return formOf(wrapper, id).get<HTMLButtonElement>('button[type="submit"]').element.disabled
 }
 
 // The page has two forms, the name and the password, under one unsaved changes warning. Saving one of them takes
@@ -165,6 +175,32 @@ describe('ProfilePage when the user loads again', () => {
 
     expect(wrapper.get<HTMLInputElement>('#profile-name').element.value).toBe('Demo Administrator')
     expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(false)
+  })
+
+  // The name's Save compares the field with the name the page took last, not with the one that waits: a save never
+  // sends a name the user did not write, which would put the old name back.
+  it("keeps the name's Save off while a name changed elsewhere waits, and turns it on once another name is written", async () => {
+    const { wrapper } = await openProfile()
+
+    await wrapper.get('#profile-current-password').setValue('old one')
+    fake.stored.me = { ...fake.me, name: 'Demo Administrator' }
+    await queryClient.invalidateQueries({ queryKey: queryKeys.me })
+    await flushPromises()
+
+    expect(wrapper.get<HTMLInputElement>('#profile-name').element.value, 'the name, while the password is unsent').toBe('Demo User')
+    expect(saveDisabled(wrapper, 'profile-name'), "the name's Save, with the name as the page took it").toBe(true)
+
+    await submit(wrapper, 'profile-name')
+
+    expect(fake.updateProfile, 'a save of the name as the page took it').not.toHaveBeenCalled()
+
+    await wrapper.get('#profile-name').setValue('Demo Owner')
+
+    expect(saveDisabled(wrapper, 'profile-name'), "the name's Save, with another name written").toBe(false)
+
+    await submit(wrapper, 'profile-name')
+
+    expect(fake.updateProfile).toHaveBeenCalledWith({ name: 'Demo Owner' })
   })
 
   it('takes a name changed elsewhere once the password being typed is changed', async () => {

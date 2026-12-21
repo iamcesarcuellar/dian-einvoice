@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SimulatorModeInput, SimulatorModeName, SimulatorSettings } from '@/api/types'
+import type { SimulatorMode, SimulatorModeInput, SimulatorModeName, SimulatorSettings } from '@/api/types'
 import type { Option } from '@/lib/options'
 import { FlaskConicalIcon, RefreshCwIcon } from '@lucide/vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
@@ -73,9 +73,11 @@ function formFrom(value: SimulatorSettings | undefined): ModeForm {
 
 const form = ref<ModeForm>(formFrom(settings.value))
 
-watch(settings, (value) => {
-  form.value = formFrom(value)
-})
+/** The company's mode the form took last, with the company it belongs to. */
+let shown: { company: string | null; mode: SimulatorMode } | undefined
+
+/** The form as that mode left it: while the form still holds it, nothing in it is the user's choice. */
+const taken = ref(JSON.stringify(form.value))
 
 const modeOptions = computed<Option[]>(() => (settings.value?.modes ?? []).map((mode) => ({ value: mode, label: t(`settings.dian.simulator.modes.${mode}`) })))
 
@@ -151,9 +153,30 @@ const { submit, isPending, error, errors, reset } = useFormMutation({
   mutationFn: () => simulatorApi.setMode(toInput()),
   success: t('settings.dian.simulator.applied'),
   onSuccess: (mode) => {
+    // Once applied, the choice is the company's mode: the form follows the settings again.
+    taken.value = JSON.stringify(form.value)
     queryClient.setQueryData(settingsKey.value, settings.value ? { ...settings.value, mode } : settings.value)
   },
 })
+
+// The form follows the company's mode, each time the settings load, unless a change is being
+// applied. A mode chosen and not applied stays until it is applied or chosen back; another
+// company's settings replace it. Above the form, the card always shows the mode as it is now.
+watch(
+  [() => settings.value?.mode, () => JSON.stringify(form.value) !== taken.value, isPending],
+  ([mode, chosen, pending]) => {
+    const company = session.currentCompanyId
+
+    if (!mode || pending || mode === shown?.mode || (chosen && company === shown?.company)) {
+      return
+    }
+
+    shown = { company, mode }
+    form.value = formFrom(settings.value)
+    taken.value = JSON.stringify(form.value)
+  },
+  { immediate: true },
+)
 
 watch(
   () => session.currentCompanyId,

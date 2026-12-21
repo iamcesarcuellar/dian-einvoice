@@ -24,24 +24,25 @@ const fake = vi.hoisted(() => {
     test_set_id: 'synthetic-test-set',
     updated_at: '2026-11-01T00:00:00Z',
   }
-  const stored = { settings }
+  const me = {
+    id: 'user-demo',
+    name: 'Demo User',
+    email: 'demo@example.com',
+    companies: [{ id: 'company-demo', name: 'Demo Comercial SAS', permissions: ['manage-settings'] }],
+  } as unknown as Me
+  const stored = { settings, me }
 
   return {
     settings,
-    /** The DIAN settings as the API has them now. */
+    me,
+    /** The DIAN settings and the signed-in user as the API has them now. */
     stored,
-    me: {
-      id: 'user-demo',
-      name: 'Demo User',
-      email: 'demo@example.com',
-      companies: [{ id: 'company-demo', name: 'Demo Comercial SAS', permissions: ['manage-settings'] }],
-    } as unknown as Me,
     get: vi.fn(() => Promise.resolve(stored.settings)),
   }
 })
 
 vi.mock('@/api/auth', () => ({
-  authApi: { me: () => Promise.resolve(fake.me) },
+  authApi: { me: () => Promise.resolve(fake.stored.me) },
 }))
 
 vi.mock('@/api/dian', () => ({
@@ -53,6 +54,7 @@ enableAutoUnmount(afterEach)
 afterEach(() => {
   queryClient.clear()
   fake.stored.settings = fake.settings
+  fake.stored.me = fake.me
   useConfirmState().settle(false)
 })
 
@@ -118,6 +120,21 @@ describe('DianSettingsPage when its settings load again', () => {
     await flushPromises()
 
     expect(value(wrapper, 'dian-test-set')).toBe('synthetic-test-set-2')
+    expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(false)
+  })
+
+  // A limit, kept as it is: once the user may no longer manage the settings, as when the signed-in user loads again
+  // with another role, the page says so in place of the form. Nothing written counts as unsent: leaving asks nothing.
+  it('takes the form away with what was written when the user comes back without the permission', async () => {
+    const { wrapper, router } = await openSettings()
+
+    await wrapper.get('#dian-software-id').setValue('synthetic-software-2')
+    fake.stored.me = { ...fake.me, companies: [{ id: 'company-demo', name: 'Demo Comercial SAS', permissions: [] }] } as unknown as Me
+    await queryClient.invalidateQueries({ queryKey: queryKeys.me })
+    await flushPromises()
+
+    expect(wrapper.find('#dian-software-id').exists(), 'the form').toBe(false)
+    expect(wrapper.text()).toContain('Only owners and admins can view and change the DIAN settings.')
     expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(false)
   })
 })
