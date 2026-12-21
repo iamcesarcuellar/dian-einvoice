@@ -3,6 +3,7 @@
 namespace App\Modules\Catalog\Http\Requests;
 
 use App\Modules\Catalog\Models\Contact;
+use App\Modules\Delivery\Rules\DeliverableEmail;
 use App\Modules\Identity\Http\Requests\CompanyRules;
 use App\Modules\Identity\Rules\MatchesNitCheckDigit;
 use App\Modules\Identity\Tenancy\CurrentCompany;
@@ -63,7 +64,7 @@ final class ContactRequest extends FormRequest
             'tax_scheme' => [...$required, Rule::enum(TaxScheme::class)],
             'fiscal_responsibilities' => [...$required, new ValidFiscalResponsibilities],
             // Documents are delivered to this address.
-            'email' => [...$required, 'string', 'email', 'max:255'],
+            'email' => [...$required, 'string', 'email', new DeliverableEmail, 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:200'],
             'country_code' => ['sometimes', 'required', 'string', 'regex:/^[A-Z]{2}$/'],

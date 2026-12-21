@@ -2,6 +2,7 @@
 
 namespace App\Modules\Identity\Http\Requests;
 
+use App\Modules\Delivery\Rules\DeliverableEmail;
 use App\Modules\Identity\Models\Company;
 use App\Modules\Identity\Rules\MatchesNitCheckDigit;
 use App\Modules\Reference\Enums\OrganizationType;
@@ -66,7 +67,7 @@ final class CompanyRules
             $prefix.'tax_scheme' => ['nullable', Rule::enum(TaxScheme::class)],
             $prefix.'fiscal_responsibilities' => ['nullable', new ValidFiscalResponsibilities],
             $prefix.'registration_number' => ['nullable', 'string', 'max:20'],
-            $prefix.'email' => ['nullable', 'string', 'email', 'max:255'],
+            $prefix.'email' => ['nullable', 'string', 'email', new DeliverableEmail, 'max:255'],
             $prefix.'phone' => ['nullable', 'string', 'max:30'],
             $prefix.'address' => ['nullable', 'string', 'max:200'],
             $prefix.'municipality_code' => ['nullable', 'string', Rule::exists('municipalities', 'code')],

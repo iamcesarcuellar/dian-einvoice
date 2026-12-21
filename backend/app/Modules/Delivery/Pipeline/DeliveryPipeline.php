@@ -6,6 +6,7 @@ use App\Modules\Billing\Enums\DeliveryStatus;
 use App\Modules\Billing\Enums\DeliveryStep;
 use App\Modules\Billing\Enums\DocumentEventType;
 use App\Modules\Billing\Models\Document;
+use App\Modules\Delivery\Rules\DeliverableEmail;
 use App\Modules\Dian\Pipeline\ElectronicDocumentPipeline;
 use App\Modules\Identity\Models\User;
 use App\Support\Outbox\Outbox;
@@ -159,11 +160,9 @@ final class DeliveryPipeline
         return (int) ceil(2 * (float) config('mail.mailers.smtp.timeout', 10)) + 5;
     }
 
-    /** The email of the customer as frozen on issue, when it is a valid address. */
+    /** The email of the customer as frozen on issue, when the delivery sends to it. */
     public static function defaultRecipient(Document $document): ?string
     {
-        $email = trim((string) ($document->customer_snapshot['email'] ?? ''));
-
-        return $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? $email : null;
+        return DeliverableEmail::address($document->customer_snapshot['email'] ?? null);
     }
 }

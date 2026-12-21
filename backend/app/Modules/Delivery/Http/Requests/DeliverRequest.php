@@ -2,6 +2,7 @@
 
 namespace App\Modules\Delivery\Http\Requests;
 
+use App\Modules\Delivery\Rules\DeliverableEmail;
 use App\Support\Translation;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -16,7 +17,7 @@ final class DeliverRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['sometimes', 'nullable', 'string', 'email:rfc', 'max:255'],
+            'email' => ['sometimes', 'nullable', 'string', 'email:rfc', new DeliverableEmail, 'max:255'],
         ];
     }
 

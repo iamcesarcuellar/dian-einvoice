@@ -3,6 +3,7 @@
 namespace App\Modules\Delivery\Mail;
 
 use App\Modules\Billing\Models\Document;
+use App\Modules\Delivery\Rules\DeliverableEmail;
 use App\Modules\Delivery\Support\ColombianFormat;
 use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailable;
@@ -31,11 +32,11 @@ final class InvoiceDeliveryMail extends Mailable
     {
         $company = $this->document->companySnapshot();
         $name = $company['legal_name'];
-        $email = trim((string) ($company['email'] ?? ''));
+        $email = DeliverableEmail::address($company['email'] ?? null);
 
         return new Envelope(
             from: new Address((string) config('mail.from.address'), $name),
-            replyTo: $email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL) !== false ? [new Address($email, $name)] : [],
+            replyTo: $email !== null ? [new Address($email, $name)] : [],
             subject: $this->subjectLine,
         );
     }
