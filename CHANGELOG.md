@@ -148,6 +148,8 @@ The dependencies brought up to date, with every high and critical advisory close
 - docs/limitations.md no longer says that deadlock retries and lock waits were not measured at scale, or that no load test has measured the capacity the database needs. It says what `make load` counts and measured, and that a change of a draft can still lose every attempt to a deadlock. It adds the queue that the chain and the delivery share in the local stack. CONTRIBUTING.md says when a change needs a new measurement, and names `make load-save` and `make load-report`.
 - docs/limitations.md says which forms the "Leave without saving?" question leaves out: the simulator card, the local webhook receiver card and the dialogs with a form. It says what a card does with a mode chosen and not applied, and what each dialog starts with when it opens. It also counts the three reloads that leave a form that can no longer be saved, and what happens to the text in each.
 - Record 12 says that the API and the delivery check an email address the same way, so the API refuses with a 422 an address the delivery would not send to. Its Confirmation section names the new test and the renamed one.
+- The README's row for `make test-backend` gave 81 s and a peak of 388 MiB, from an earlier run. It now gives the last run's figures, and so does its row for `make coverage`. The README counts the new tests of the backend and the web app, and its row for `make lint` gives the new counts of files and relative links.
+- The name of the CI step that runs `make test-tools` named the load test's summary and product check, and left out the tests of its charts, its page and how it keeps a run. It now names them too.
 
 ## [1.1.1] - 2026-11-25
 

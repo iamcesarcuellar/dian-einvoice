@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 af9f77c0eb215fcfe98fcfe40989e57dabb40987764d5e790fb5624b505df255. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 2e03c767e39a83329b1fe91a8e81902bf0cd7b3f590a9ef69054f73a5dc57aab. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -150,6 +150,8 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - docs/es/limitations.md ya no dice que los reintentos por deadlock y las esperas por bloqueos no se midieron a escala, ni que ninguna prueba de carga ha medido la capacidad que necesita la base de datos. Dice qué cuenta y qué midió `make load`, y que un cambio de borrador todavía puede perder todos sus intentos por un deadlock. Suma la cola que comparten la cadena y la entrega en el stack local. CONTRIBUTING.es.md dice cuándo un cambio necesita una medición nueva, y nombra `make load-save` y `make load-report`.
 - docs/es/limitations.md dice qué formularios deja por fuera la pregunta "¿Salir sin guardar?": la tarjeta del simulador, la del receptor local de webhooks y los diálogos con formulario. Dice qué hace una tarjeta con un modo elegido y sin aplicar, y con qué empieza cada diálogo al abrirse. También cuenta las tres recargas que dejan un formulario que ya no se puede guardar, y qué pasa con el texto en cada una.
 - El registro 12 dice que la API y la entrega revisan una dirección de correo de la misma forma, así que la API rechaza con un 422 una dirección a la que la entrega no enviaría. Su sección Confirmación nombra la prueba nueva y la que cambió de nombre.
+- La fila de `make test-backend` del README daba 81 s y un pico de 388 MiB, de una ejecución anterior. Ahora da las cifras de la última, y lo mismo hace su fila de `make coverage`. El README cuenta las pruebas nuevas del backend y de la aplicación web, y su fila de `make lint` da las cuentas nuevas de archivos y de enlaces relativos.
+- El nombre del paso del CI que corre `make test-tools` nombraba el resumen y la revisión del producto de la prueba de carga, y dejaba por fuera las pruebas de sus gráficos, de su página y de cómo guarda una ejecución. Ahora también las nombra.
 
 ## [1.1.1] - 2026-11-25
 
