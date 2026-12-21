@@ -115,8 +115,8 @@ const receivedColumns = computed<DataTableColumn[]>(() => [
 const receivedRows = computed(() => (receiver.value?.received ?? []).map((hook, index) => ({ ...hook, id: `${hook.received_at}-${index}` })))
 
 // The form follows the receiver's mode, which each poll brings, unless a change is being applied. A
-// mode chosen and not applied stays until it is applied or chosen back; another company's receiver
-// replaces it. Above the form, the card always shows the receiver's mode as it is now.
+// mode chosen and not applied stays until it is applied or the earlier mode is chosen again;
+// another company's receiver replaces it. Above the form, the card always shows the receiver's mode as it is now.
 watch(
   [() => receiver.value?.mode, () => JSON.stringify(form.value) !== taken.value, isPending],
   ([mode, chosen, pending]) => {

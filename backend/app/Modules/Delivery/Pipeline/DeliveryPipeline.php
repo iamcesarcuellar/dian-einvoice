@@ -6,9 +6,9 @@ use App\Modules\Billing\Enums\DeliveryStatus;
 use App\Modules\Billing\Enums\DeliveryStep;
 use App\Modules\Billing\Enums\DocumentEventType;
 use App\Modules\Billing\Models\Document;
-use App\Modules\Delivery\Rules\DeliverableEmail;
 use App\Modules\Dian\Pipeline\ElectronicDocumentPipeline;
 use App\Modules\Identity\Models\User;
+use App\Rules\DeliverableEmail;
 use App\Support\Outbox\Outbox;
 use DateTimeInterface;
 use Illuminate\Support\Carbon;
@@ -41,7 +41,7 @@ final class DeliveryPipeline
         $this->begin($document, DeliveryStep::AttachedDocument, 1, self::defaultRecipient($document));
     }
 
-    /** A run of the delivery from $step, for $recipient (null: the customer has no email). */
+    /** A run of the delivery from $step, for $recipient (null: the customer has no email address the delivery sends to). */
     public function begin(Document $document, DeliveryStep $step, int $run, ?string $recipient): void
     {
         $document->fill([
@@ -69,7 +69,7 @@ final class DeliveryPipeline
     }
 
     /**
-     * The delivery ended: delivered, or not applicable when the customer has no email.
+     * The delivery ended: delivered, or not applicable when the customer has no email address the delivery sends to.
      *
      * @param  array<string, mixed>  $attributes
      */

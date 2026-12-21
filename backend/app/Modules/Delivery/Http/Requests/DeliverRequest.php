@@ -2,7 +2,7 @@
 
 namespace App\Modules\Delivery\Http\Requests;
 
-use App\Modules\Delivery\Rules\DeliverableEmail;
+use App\Rules\DeliverableEmail;
 use App\Support\Translation;
 use Illuminate\Foundation\Http\FormRequest;
 

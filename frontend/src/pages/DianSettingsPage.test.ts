@@ -124,9 +124,15 @@ describe('DianSettingsPage when its settings load again', () => {
   })
 
   // A limit, kept as it is: once the user may no longer manage the settings, as when the signed-in user loads again
-  // with another role, the page says so in place of the form. Nothing written counts as unsent: leaving asks nothing.
-  it('takes the form away with what was written when the user comes back without the permission', async () => {
+  // with another role, the page says so in place of the form and of the cards below it, with their dialogs. Nothing
+  // written counts as unsent: leaving asks nothing.
+  it('hides the form and its cards when the user comes back without the permission, and leaving asks nothing', async () => {
     const { wrapper, router } = await openSettings()
+    const cards = ['SigningCertificateCard', 'SimulatorCard']
+
+    for (const card of cards) {
+      expect(wrapper.findComponent({ name: card }).exists(), card).toBe(true)
+    }
 
     await wrapper.get('#dian-software-id').setValue('synthetic-software-2')
     fake.stored.me = { ...fake.me, companies: [{ id: 'company-demo', name: 'Demo Comercial SAS', permissions: [] }] } as unknown as Me
@@ -134,6 +140,9 @@ describe('DianSettingsPage when its settings load again', () => {
     await flushPromises()
 
     expect(wrapper.find('#dian-software-id').exists(), 'the form').toBe(false)
+    for (const card of cards) {
+      expect(wrapper.findComponent({ name: card }).exists(), card).toBe(false)
+    }
     expect(wrapper.text()).toContain('Only owners and admins can view and change the DIAN settings.')
     expect(await asksToLeave(router), 'the "Leave without saving?" question').toBe(false)
   })

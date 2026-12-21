@@ -358,12 +358,15 @@ The network and database stacks exist in the prod stage only, and are never depl
 - The theme is kept in localStorage, and the sidebar state in a cookie. The demo account button exists only on the development server.
 - Ctrl+K is taken everywhere. Search requests are not canceled as the user types.
 - The "Leave without saving?" question leaves out two cards and the dialogs:
-  - The simulator card on the DIAN settings and the local webhook receiver card on the Developers page. What each holds takes effect only with its Apply button. The card's form follows the mode in force until the user chooses another. When the card loads the mode again, a mode chosen and not applied stays until it is applied or chosen back, and the mode in force stays shown above the form. Another company's mode replaces it.
-  - The dialogs with a form: new company, API key, webhook subscription, signing certificate, Send again, item, numbering, voiding a payment, tax or withholding, member's role and invitation. Each one starts again when it opens: empty, or with what it changes (the record, the member's role, or the delivery's address). Closing one asks nothing, and what was written and not sent is gone.
-- Three reloads leave a form that can no longer be saved. The question then stops counting what was written, and leaving asks nothing:
+  - The simulator card on the DIAN settings and the local webhook receiver card on the Developers page. What each holds takes effect only with its Apply button. The card's form follows the mode in force until the user chooses another. When the card loads the mode again, a mode chosen and not applied stays until it is applied or the earlier mode is chosen again, and the card still shows the mode in force. Another company's mode replaces it.
+  - The dialogs with a form: new company, API key, webhook subscription, signing certificate, Send again, item, numbering, voiding a payment, tax or withholding, member's role and invitation. Each one starts over each time it opens, from its defaults or from what it changes (the record, the member's role, or the delivery's address). Closing one asks nothing, and what was written and not sent is gone.
+- A reload can leave a form that can no longer be saved. The question then stops counting what was written, and leaving asks nothing:
   - The company settings, when the company loads again and the user may no longer change them: the form takes the stored company, and what was written is gone.
-  - The DIAN settings, when the user loads again without the permission to change them: the form goes away with what was written.
-  - An invoice draft, when it loads again issued, or the user loads again without the permission to change documents: the editor gives way to the invoice's view, and what was written is gone.
+  - The DIAN settings, when the user's data loads again without the permission to change them: the page says so in place of the form.
+  - An invoice draft, when it loads again issued, or the user's data loads again without the permission to change documents: the editor gives way to the invoice's view, and what was written is gone.
+  - A new invoice or a new credit note, when the user's data loads again without that permission: the page says so in place of the editor, and what was written is gone.
+  - A new payment, when the user's data loads again without the permission to record payments: the page says so in place of the editor, and what was written is gone.
+- When the user's data loads again without a permission, the cards and dialogs that need it go too, with what was written or chosen in them: on the DIAN settings, the signing certificate card, with its dialog, and the simulator card; on the Developers page, its cards, with the API key and webhook subscription dialogs and the local webhook receiver's form; and on the Team page, the invitation and member's role dialogs.
 
 ## Tests and tooling
 

@@ -104,8 +104,8 @@ async function choose(wrapper: VueWrapper, mode: SimulatorModeName): Promise<voi
 
 // The form of the card follows the company's mode in the simulator, which its requests count down. The card does not
 // poll its settings: they load again when the network comes back. A mode chosen and not applied stays until it is
-// applied or chosen back, and the card still shows the current mode above it. The card stays out of "Leave without
-// saving?".
+// applied or the earlier mode is chosen again, and the card still shows the current mode. The card stays out of "Leave
+// without saving?".
 describe('SimulatorCard when its settings load again', () => {
   it('follows the settings while the form is as they left it', async () => {
     const { wrapper } = await openCard()
@@ -119,7 +119,7 @@ describe('SimulatorCard when its settings load again', () => {
     expect(wrapper.get<HTMLInputElement>('#simulator-delay').element.value).toBe('4000')
   })
 
-  it('keeps a mode chosen and not applied, shows the current mode, and follows again once the mode is chosen back', async () => {
+  it('keeps a mode chosen and not applied, shows the current mode, and follows again once the earlier mode is chosen again', async () => {
     const { wrapper } = await openCard()
 
     await choose(wrapper, 'normal')
@@ -131,6 +131,7 @@ describe('SimulatorCard when its settings load again', () => {
     expect(formMode(wrapper), 'the mode chosen, while it is not applied').toBe('normal')
     expect(wrapper.text()).toContain('Error 500 · 2 requests left')
     // The card is outside the "Leave without saving?" question: only its Apply button sets the mode.
+    expect(fake.setMode, 'the mode set, with nothing applied').not.toHaveBeenCalled()
     expect(await confirmLeave('all'), 'leaving, with a mode chosen and not applied').not.toBeNull()
     expect(useConfirmState().state.open, 'the "Leave without saving?" question').toBe(false)
 
@@ -141,7 +142,7 @@ describe('SimulatorCard when its settings load again', () => {
     expect(formMode(wrapper), 'the mode chosen, while it is not applied').toBe('normal')
     expect(wrapper.text()).toContain('Slow · 4000 ms · until changed')
 
-    // Chosen back, the form is as the settings left it: it takes the mode as it is now.
+    // With the earlier mode chosen again, the form is as the settings left it: it takes the mode as it is now.
     await choose(wrapper, 'error_500')
 
     expect(formMode(wrapper)).toBe('slow')

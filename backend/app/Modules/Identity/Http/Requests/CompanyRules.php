@@ -2,12 +2,12 @@
 
 namespace App\Modules\Identity\Http\Requests;
 
-use App\Modules\Delivery\Rules\DeliverableEmail;
 use App\Modules\Identity\Models\Company;
 use App\Modules\Identity\Rules\MatchesNitCheckDigit;
 use App\Modules\Reference\Enums\OrganizationType;
 use App\Modules\Reference\Enums\TaxScheme;
 use App\Modules\Reference\Rules\ValidFiscalResponsibilities;
+use App\Rules\DeliverableEmail;
 use App\Support\Language;
 use App\Support\Translation;
 use Illuminate\Validation\Rule;

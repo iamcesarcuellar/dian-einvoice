@@ -111,3 +111,20 @@ describe('the Spanish messages', () => {
     expect(es.format.date).toBe('{dd}/{mm}/{year}')
   })
 })
+
+describe('a delivery that does not apply', () => {
+  // The delivery skips a customer whose email address it does not send to, as it skips one without an address: the
+  // web app says that the customer has no valid address, never that the customer has none.
+  const keys = [
+    'invoices.progress.notApplicableNote',
+    'invoices.view.events.deliveryNotApplicable',
+    'invoices.delivery.statusTitle.not_applicable',
+    'invoices.delivery.notApplicable',
+    'invoices.delivery.noRecipient',
+  ]
+
+  it('is told as a customer without a valid email address, in both languages', () => {
+    expect(keys.filter((key) => !english.get(key)?.includes('no valid email address'))).toEqual([])
+    expect(keys.filter((key) => !spanish.get(key)?.includes('no tiene un correo válido'))).toEqual([])
+  })
+})

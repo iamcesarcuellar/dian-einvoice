@@ -3,8 +3,8 @@
 namespace App\Modules\Delivery\Mail;
 
 use App\Modules\Billing\Models\Document;
-use App\Modules\Delivery\Rules\DeliverableEmail;
 use App\Modules\Delivery\Support\ColombianFormat;
+use App\Rules\DeliverableEmail;
 use Illuminate\Mail\Attachment;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;

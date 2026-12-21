@@ -250,6 +250,28 @@ async function openNewCreditNote(): Promise<{ wrapper: VueWrapper; router: Route
   return { wrapper, router }
 }
 
+/** The page of a new invoice, with the plugins of the app, signed in to the demo company. */
+async function openNewInvoice(): Promise<{ wrapper: VueWrapper; router: Router }> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/invoices', name: 'invoices', component: Elsewhere },
+      { path: '/invoices/new', name: 'invoice-new', component: InvoicePage },
+      { path: '/invoices/:id', name: 'invoice', component: Elsewhere },
+    ],
+  })
+  const pinia = createPinia()
+
+  useSessionStore(pinia).selectCompany('company-demo')
+  queryClient.setQueryData(queryKeys.me, fake.me)
+  await router.push('/invoices/new')
+
+  const wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router, pinia, i18n, [VueQueryPlugin, { queryClient }]] } })
+  await settle()
+
+  return { wrapper, router }
+}
+
 /** The page of the draft invoice, with the plugins of the app, signed in to the demo company; the read-only view stays out. */
 async function openDraft(): Promise<{ wrapper: VueWrapper; router: Router }> {
   const router = createRouter({
@@ -306,6 +328,31 @@ describe('InvoicePage when a draft loads again and can no longer be changed', ()
 
     expect(wrapper.find('#invoice-notes').exists(), 'the editor').toBe(false)
     expect(wrapper.findComponent({ name: 'InvoiceView' }).exists(), 'the read-only view').toBe(true)
+
+    void router.push('/invoices')
+    await settle()
+
+    expect(useConfirmState().state.open, 'the "Leave without saving?" question').toBe(false)
+  })
+})
+
+// A new document opens in the editor for a user who may change documents. A limit, kept as it is: when the signed-in
+// user loads again without that permission, the page says so in place of the editor. What was written in the editor
+// goes with it, and leaving asks nothing.
+describe('InvoicePage when a new document loads the user again without the permission to change documents', () => {
+  it.each([
+    { document: 'an invoice', open: openNewInvoice, field: '#invoice-notes' },
+    { document: 'a credit note', open: openNewCreditNote, field: '#note-reason' },
+  ])('shows a notice in place of the editor of $document and what was written in it', async ({ open, field }) => {
+    const { wrapper, router } = await open()
+
+    await wrapper.get(field).setValue('Delivered on Thursday')
+    fake.answers.me = { ...fake.me, companies: [{ id: 'company-demo', name: 'Demo Comercial SAS', permissions: [] }] } as unknown as Me
+    await queryClient.invalidateQueries({ queryKey: queryKeys.me })
+    await settle()
+
+    expect(wrapper.find(field).exists(), 'the editor').toBe(false)
+    expect(wrapper.text()).toContain(i18n.global.t('invoices.editor.readOnly'))
 
     void router.push('/invoices')
     await settle()

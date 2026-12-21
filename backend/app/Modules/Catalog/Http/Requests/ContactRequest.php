@@ -3,7 +3,6 @@
 namespace App\Modules\Catalog\Http\Requests;
 
 use App\Modules\Catalog\Models\Contact;
-use App\Modules\Delivery\Rules\DeliverableEmail;
 use App\Modules\Identity\Http\Requests\CompanyRules;
 use App\Modules\Identity\Rules\MatchesNitCheckDigit;
 use App\Modules\Identity\Tenancy\CurrentCompany;
@@ -11,6 +10,7 @@ use App\Modules\Reference\Enums\IdentificationType;
 use App\Modules\Reference\Enums\OrganizationType;
 use App\Modules\Reference\Enums\TaxScheme;
 use App\Modules\Reference\Rules\ValidFiscalResponsibilities;
+use App\Rules\DeliverableEmail;
 use App\Support\Translation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;

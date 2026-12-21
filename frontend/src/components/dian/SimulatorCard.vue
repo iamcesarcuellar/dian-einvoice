@@ -160,8 +160,8 @@ const { submit, isPending, error, errors, reset } = useFormMutation({
 })
 
 // The form follows the company's mode, each time the settings load, unless a change is being
-// applied. A mode chosen and not applied stays until it is applied or chosen back; another
-// company's settings replace it. Above the form, the card always shows the mode as it is now.
+// applied. A mode chosen and not applied stays until it is applied or the earlier mode is chosen
+// again; another company's settings replace it. Above the form, the card always shows the mode as it is now.
 watch(
   [() => settings.value?.mode, () => JSON.stringify(form.value) !== taken.value, isPending],
   ([mode, chosen, pending]) => {
