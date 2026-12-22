@@ -16,6 +16,9 @@ use App\Modules\Dian\Services\SigningCertificates;
 use App\Modules\Dian\Transmission\DianGateway;
 use App\Modules\Dian\Transmission\TransmissionOutcome;
 use App\Modules\Reference\Enums\PaymentForm;
+use App\Support\Outbox\OutboxEvent;
+use App\Support\Outbox\OutboxSubscribers;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use LogicException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -83,6 +86,48 @@ final class ChainTest extends IntegrationTestCase
 
         $this->assertSame(ElectronicStatus::Accepted, $invoice->electronic_status);
         $this->assertSame(2, $invoice->electronic_run);
+    }
+
+    public function test_retry_now_while_a_transmission_waits_runs_its_next_attempt_at_once(): void
+    {
+        // The clock stands still: only the test moves it.
+        Carbon::setTestNow(Carbon::now());
+        $company = $this->company();
+        $this->simulator()->setMode($company->company->identification_number, ['mode' => 'error_500', 'count' => 1]);
+        $invoice = $this->issue($company, $this->draftInvoice($company));
+
+        // The first attempt gets a 500, and the second waits for its time.
+        $waiting = $this->runDue($invoice);
+        $scheduled = $waiting->electronic_next_attempt_at;
+        $this->assertSame([ElectronicStatus::Sending, 1], [$waiting->electronic_status, $waiting->electronic_attempt]);
+        $this->assertNotNull($scheduled);
+        $this->assertTrue($scheduled->isFuture());
+
+        $this->signedIn($company->user, $company)->postJson("/api/v1/invoices/{$invoice->id}/retry")
+            ->assertOk()
+            ->assertJsonPath('data.electronic.status', 'sending')
+            ->assertJsonPath('data.electronic.attempt', 1);
+        $this->assertFalse($invoice->refresh()->electronic_next_attempt_at?->isFuture() ?? true, 'The next attempt is not due now.');
+        $requested = DocumentEvent::query()->where('document_id', $invoice->id)->where('type', DocumentEventType::RetryRequested)->sole();
+        $payload = $requested->payload;
+        $this->assertIsArray($payload);
+        ksort($payload);
+        $this->assertSame(['attempt' => 2, 'step' => 'transmit', 'waiting' => true], $payload);
+        $this->assertSame($company->user->id, $requested->actor_id);
+
+        // The second attempt runs now, before the time it waited for, and the simulator accepts the invoice.
+        $accepted = $this->runDue($invoice);
+
+        $this->assertSame([ElectronicStatus::Accepted, 2], [$accepted->electronic_status, $accepted->electronic_attempt]);
+        $this->assertSame([
+            [DianGateway::SEND_BILL_SYNC, TransmissionOutcome::ServerError],
+            [DianGateway::SEND_BILL_SYNC, TransmissionOutcome::Responded],
+        ], $this->calls($accepted));
+        $this->assertTrue(Carbon::now()->lessThan($scheduled));
+
+        // When its time comes, the attempt that waited finds the invoice accepted: nothing more goes to the simulator.
+        $this->assertSame(ElectronicStatus::Accepted, $this->runChain($accepted)->electronic_status);
+        $this->assertCount(2, $this->calls($accepted));
     }
 
     public function test_each_wait_is_the_configured_one_plus_at_most_its_random_share(): void
@@ -357,6 +402,36 @@ final class ChainTest extends IntegrationTestCase
             ->map(fn (DianTransmission $call): array => [$call->operation, $call->outcome])
             ->values()
             ->all());
+    }
+
+    /**
+     * Runs the document's events whose time has come, oldest first, as the relay and the workers do, and reads the
+     * document again. An event scheduled for later waits: the clock does not move.
+     */
+    private function runDue(Document $document): Document
+    {
+        for ($handled = 0; $handled < 90; $handled++) {
+            $event = OutboxEvent::query()
+                ->where('aggregate_id', $document->id)
+                ->whereNull('published_at')
+                ->where(fn (Builder $query) => $query->whereNull('available_at')->orWhere('available_at', '<=', Carbon::now()))
+                ->orderBy('id')
+                ->first();
+
+            if ($event === null) {
+                return $document->refresh();
+            }
+
+            $event->forceFill(['published_at' => Carbon::now()])->save();
+
+            foreach (app(OutboxSubscribers::class)->jobsFor($event) as $job) {
+                $handle = [$job, 'handle'];
+                $this->assertTrue(is_callable($handle), $job::class.' has no handle() method.');
+                app()->call($handle);
+            }
+        }
+
+        throw new LogicException("The chain of document {$document->id} did not end.");
     }
 
     /**

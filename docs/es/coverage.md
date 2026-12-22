@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · **Español**
 
-<!-- Traducción de docs/coverage.md con SHA-256 73a120fe5a128b01440faf49c879ca9f9c1ae1075d811f61405d3594c9c14f0a. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/coverage.md con SHA-256 a633ccf62578936bb2a177cd554c2c1ff391b353afacc45060b5e7e0f06f01c3. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo. `make coverage` la mide, escribe la tabla de abajo y la cifra del README, y revisa los umbrales del núcleo. Una línea cubierta es una línea que una prueba ejecutó, no una línea que una prueba revisó: una prueba puede ejecutar una línea sin hacer ninguna aserción sobre lo que hizo.
 
@@ -19,21 +19,21 @@ Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo. 
 
 | Módulo | Líneas cubiertas | Líneas | Cobertura | Umbral |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 1.973 | 2.056 | 96,0 % | 95 % |
-| Catalog | 487 | 546 | 89,2 % | — |
-| Delivery | 1.417 | 1.572 | 90,1 % | 90 % |
+| Billing | 1.991 | 2.056 | 96,8 % | 95 % |
+| Catalog | 503 | 546 | 92,1 % | — |
+| Delivery | 1.490 | 1.572 | 94,8 % | 90 % |
 | Developers | 1.069 | 1.246 | 85,8 % | — |
-| Dian | 2.042 | 2.181 | 93,6 % | 90 % |
+| Dian | 2.053 | 2.181 | 94,1 % | 90 % |
 | Identity | 1.051 | 1.119 | 93,9 % | — |
 | Payments | 441 | 456 | 96,7 % | 95 % |
 | Reference | 78 | 194 | 40,2 % | — |
 | Workspace | 316 | 472 | 66,9 % | — |
-| Código común: Http, Providers, Rules, Support | 1.534 | 1.902 | 80,7 % | — |
+| Código común: Http, Providers, Rules, Support | 1.544 | 1.902 | 81,2 % | — |
 | Comandos de revisión | 21 | 1.836 | 1,1 % | — |
 | Datos de ejemplo | 116 | 404 | 28,7 % | — |
-| Total | 10.545 | 13.984 | 75,4 % | — |
+| Total | 10.673 | 13.984 | 76,3 % | — |
 
-El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 5.873 de 6.265 líneas, 93,7 %.
+El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 5.975 de 6.265 líneas, 95,4 %.
 
 <!-- make coverage writes up to here -->
 
@@ -69,7 +69,7 @@ Cada módulo del núcleo tiene un umbral: Billing, 95 %, que sale del 95,9 % que
 
 ## Qué no se mide
 
-- El código que solo ejecutan procesos que las pruebas arrancan aparte: los que las pruebas de concurrencia bifurcan (`backend/tests/Support/Parallel.php`), y el `php artisan scramble:export` de la prueba de la referencia de la API (`backend/tests/Integration/Developers/ApiReferenceTest.php`). Cada uno de esos procesos termina sin devolverle sus líneas a PHPUnit, así que una línea que solo ellos ejecutan cuenta como no cubierta.
+- El código que solo ejecutan procesos que las pruebas arrancan aparte. Las pruebas bifurcan algunos (`backend/tests/Support/Parallel.php`): los clientes de las pruebas de concurrencia, y los workers que las pruebas de recuperación de la entrega detienen en medio de un paso. La prueba de la referencia de la API corre `php artisan scramble:export` (`backend/tests/Integration/Developers/ApiReferenceTest.php`). Cada uno de esos procesos termina sin devolverle sus líneas a PHPUnit, así que una línea que solo ellos ejecutan cuenta como no cubierta.
 - Lo que ejecutan `make e2e`, `make checks` y la nube emulada: las pruebas en el navegador, las revisiones contra el stack en marcha, los workers de la cola, el relay y las funciones Lambda. Los comandos de revisión cuentan en su fila propia. El código que usan cuenta en la fila de su módulo o en la del código común, donde una línea que solo ejecuta una revisión cuenta como no cubierta.
 - Las plantillas de Blade del PDF y de los correos, bajo `backend/app/Modules/Delivery/Views` y `backend/app/Modules/Identity/Views`. PHP ejecuta las copias que Blade compila en `backend/storage/framework/views`, así que ninguna ejecución podría contar sus líneas, y `backend/phpunit.xml` las deja por fuera. Las pruebas las renderizan de todos modos: las pruebas del PDF leen de vuelta su texto.
 - Las ramas y los caminos: una línea con una condición cuenta como cubierta en cuanto se ejecuta, sin importar qué camino tome la condición.
@@ -87,4 +87,4 @@ make coverage CHECK=1   # mide y compara con lo publicado, sin escribir
 
 Con `CHECK=1` no escribe nada, y además falla cuando una cifra publicada se aleja más de medio punto de la medida. La integración continua la corre en su trabajo Coverage, que escribe la tabla en el resumen del trabajo y guarda el reporte HTML como artefacto por 3 días.
 
-Las cifras llevan un decimal: las dos ejecuciones de `make coverage` que las midieron contaron las mismas líneas cubiertas en cada fila.
+Las cifras llevan un decimal. Las midió una ejecución de `make coverage`.

@@ -57,6 +57,15 @@ final class Parallel
     }
 
     /**
+     * Waits until a process started with spawn() has ended: its task ended it from inside, as a worker that its
+     * host kills during a call, or it ran to the end.
+     */
+    public static function wait(int $pid): void
+    {
+        pcntl_waitpid($pid, $status);
+    }
+
+    /**
      * @template T
      *
      * @param  callable(int): T  $task  Receives the index of its process.

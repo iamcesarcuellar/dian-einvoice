@@ -17,21 +17,21 @@ Which lines of the backend's code its tests run, module by module. `make coverag
 
 | Module | Covered lines | Lines | Coverage | Threshold |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 1,973 | 2,056 | 96.0 % | 95 % |
-| Catalog | 487 | 546 | 89.2 % | — |
-| Delivery | 1,417 | 1,572 | 90.1 % | 90 % |
+| Billing | 1,991 | 2,056 | 96.8 % | 95 % |
+| Catalog | 503 | 546 | 92.1 % | — |
+| Delivery | 1,490 | 1,572 | 94.8 % | 90 % |
 | Developers | 1,069 | 1,246 | 85.8 % | — |
-| Dian | 2,042 | 2,181 | 93.6 % | 90 % |
+| Dian | 2,053 | 2,181 | 94.1 % | 90 % |
 | Identity | 1,051 | 1,119 | 93.9 % | — |
 | Payments | 441 | 456 | 96.7 % | 95 % |
 | Reference | 78 | 194 | 40.2 % | — |
 | Workspace | 316 | 472 | 66.9 % | — |
-| Common code: Http, Providers, Rules, Support | 1,534 | 1,902 | 80.7 % | — |
+| Common code: Http, Providers, Rules, Support | 1,544 | 1,902 | 81.2 % | — |
 | Check commands | 21 | 1,836 | 1.1 % | — |
 | Demo data | 116 | 404 | 28.7 % | — |
-| Total | 10,545 | 13,984 | 75.4 % | — |
+| Total | 10,673 | 13,984 | 76.3 % | — |
 
-The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 5,873 of 6,265 lines, 93.7 %.
+The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 5,975 of 6,265 lines, 95.4 %.
 
 <!-- make coverage writes up to here -->
 
@@ -67,7 +67,7 @@ Each module of the core has a threshold: Billing 95 %, from the 95.9 % it measur
 
 ## What is not measured
 
-- Code that only processes the tests start apart run: those the concurrency tests fork (`backend/tests/Support/Parallel.php`), and the `php artisan scramble:export` of the API reference's test (`backend/tests/Integration/Developers/ApiReferenceTest.php`). Each of those processes ends without handing its lines back to PHPUnit, so a line that only they run counts as not covered.
+- Code that only processes the tests start apart run. The tests fork some (`backend/tests/Support/Parallel.php`): the concurrency tests' clients, and the workers that the delivery's recovery tests stop in the middle of a step. The API reference's test runs `php artisan scramble:export` (`backend/tests/Integration/Developers/ApiReferenceTest.php`). Each of those processes ends without handing its lines back to PHPUnit, so a line that only they run counts as not covered.
 - What `make e2e`, `make checks` and the emulated cloud run: the browser tests, the checks against the running stack, the queue workers, the relay and the Lambda functions. The check commands count in their row of their own. The code they use counts in its module's row or the common code's, where a line that only a check runs counts as not covered.
 - The Blade templates of the PDF and the emails, under `backend/app/Modules/Delivery/Views` and `backend/app/Modules/Identity/Views`. PHP runs the copies Blade compiles to `backend/storage/framework/views`, so no run could count their lines, and `backend/phpunit.xml` leaves them out. The tests render them all the same: the PDF's tests read its text back.
 - Branches and paths: a line with a condition counts as covered once it runs, whichever way the condition goes.
@@ -85,4 +85,4 @@ make coverage CHECK=1   # measure and compare with what is published, without wr
 
 With `CHECK=1` it writes nothing, and it also fails when a published figure is more than half a point from the measured one. Continuous integration runs it in its Coverage job, which writes the table in the job's summary and keeps the HTML report as an artifact for 3 days.
 
-The figures carry one decimal: the two runs of `make coverage` that measured them counted the same covered lines in every row.
+The figures carry one decimal. One run of `make coverage` measured them.
