@@ -18,7 +18,7 @@ Every document also comes in Spanish, under the same name: those of docs/ in doc
 - [dian-conformance.md](dian-conformance.md): which parts of the DIAN's technical annex 1.9 the project implements, how to check each one, what is not implemented, and the official sources.
 - [cost.md](cost.md): what the prod stage would cost a month in us-east-1. `make cost` generates this estimate from the prices and assumptions in `scripts/cost`.
 - [limitations.md](limitations.md): what the project does not do, or does only in part: the DIAN, the signature, the XML, the delivery, the API, the emulated cloud, the edge, observability and the tests.
-- [coverage.md](coverage.md): the backend tests' line coverage by module, which `make coverage` measures and writes, the rule of the core's thresholds, and what the measure leaves out.
+- [coverage.md](coverage.md): the line coverage of the backend's tests by module and of the web app's unit tests by folder, which `make coverage` measures and writes, the rule of the core's thresholds, and what the measure leaves out.
 - [performance.md](performance.md): what `make load` measured on one machine against the local stack, with the simulator as the DIAN: the sustained load, the steps, what gives first, the run before the fixes and the two after, the clock, and the limits of the measure. `make load-report` writes its figures and charts from the saved runs.
 - [threat-model.md](threat-model.md): the assets, the actors, the trust boundaries, the threats with their mitigations, and the risks that remain.
 - [third-party-licenses.md](third-party-licenses.md): every production dependency with its license, and the third-party files in the repository. `make licenses` generates it and `make security` checks it.

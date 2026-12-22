@@ -19,6 +19,7 @@
 
 # The reports of make coverage
 /backend/coverage/
+/frontend/coverage/
 
 # The raw data and the summaries of make load (scripts/load.sh)
 /load-results/

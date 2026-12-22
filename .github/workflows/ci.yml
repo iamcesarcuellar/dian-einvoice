@@ -61,13 +61,15 @@ jobs:
       - name: The load test's smoke scenario and its product check (make load-scenario SCENARIO=smoke)
         run: make load-scenario SCENARIO=smoke
 
-  # The backend tests' line coverage, with PCOV in the image of api-coverage, which no other job runs (docs/coverage.md).
-  # It fails when a file of backend/app falls in no row; when the rows file, e2e/docs/coverage-rows.json, leaves a row of
-  # its own without files, names a file that backend/app does not hold, names a file twice or names another row; when
-  # the thresholds file breaks its rule; when a module of the core measures below its threshold; or when a figure
-  # published in docs/coverage.md or the README is more than half a point from the measured one. It writes the measured
-  # table in the job's summary, and keeps the HTML report as an artifact, pass or fail, whenever the job wrote one. With
-  # PCOV the tests take longer than in the backend job.
+  # The line coverage of the backend's tests, with PCOV in the image of api-coverage, which no other job runs, and of
+  # the web app's unit tests, with Vitest's V8 coverage in the web container (docs/coverage.md). It fails when a file of
+  # backend/app, or a .ts or .vue file of frontend/src, falls in no row; when the rows file, e2e/docs/coverage-rows.json,
+  # leaves a row of its own without files, names a file that backend/app does not hold, names a file twice or names
+  # another row; when the web app's report leaves out a file it counts, counts another or does not add up to its total;
+  # when the thresholds file breaks its rule; when a module of the core measures below its threshold; or when a figure
+  # published in docs/coverage.md or the README is more than half a point from the measured one. It writes both measured
+  # tables in the job's summary, and keeps the backend's HTML report and the web app's reports as artifacts, pass or
+  # fail, whenever the job wrote them. With PCOV the backend's tests take longer than in the backend job.
   coverage:
     name: Coverage
     runs-on: ubuntu-24.04
@@ -76,12 +78,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/prepare
         with:
-          images: api api-coverage simulator
+          images: api api-coverage simulator web
           backend: "true"
-      - name: The backend tests with PCOV, the core's thresholds and the figures published in docs/coverage.md and the README (make coverage CHECK=1)
+          frontend: "true"
+      - name: The backend tests with PCOV and the web app's unit tests with V8, the core's thresholds and the figures published in docs/coverage.md and the README (make coverage CHECK=1)
         run: make coverage CHECK=1
-      - name: The measured table in the job's summary
-        if: ${{ !cancelled() && hashFiles('backend/coverage/jsonl/meta.json') != '' }}
+      - name: The measured tables in the job's summary
+        if: ${{ !cancelled() && hashFiles('backend/coverage/jsonl/meta.json') != '' && hashFiles('frontend/coverage/coverage-summary.json') != '' }}
         run: docker compose --env-file backend/.env --profile e2e run --rm --no-deps -T -v "$PWD:/repo:ro" e2e node docs/coverage.mjs --summary /repo >> "$GITHUB_STEP_SUMMARY"
       - name: HTML report of the coverage
         if: ${{ !cancelled() }}
@@ -89,6 +92,14 @@ jobs:
         with:
           name: coverage-report
           path: backend/coverage/html
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: The web app's reports of the coverage
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-coverage-report
+          path: frontend/coverage
           if-no-files-found: ignore
           retention-days: 3
 

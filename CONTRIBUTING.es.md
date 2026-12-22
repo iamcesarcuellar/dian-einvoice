@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · **Español**
 
-<!-- Traducción de CONTRIBUTING.md con SHA-256 34a139dd2823aed4982716241af828147b3f122c2233d01d7f2e3fbd3fc7066f. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CONTRIBUTING.md con SHA-256 638bd50160a322a20a075920f185933ddbf970250b0bb61c6c8f859f7b080ee9. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Gracias por tomarte el tiempo. dian-einvoice es un proyecto personal de referencia que mantiene una sola persona. Por eso, a un cambio se le pide que cada afirmación del README siga siendo cierta y cada revisión siga en verde.
 
@@ -33,7 +33,7 @@ Corre las revisiones de las partes que tocaste. La integración continua corre l
 make lint            # formateadores y linters; los enlaces, objetivos, archivos, imágenes, diagramas y traducciones de la documentación; la estimación de costos y la página de la prueba de carga
 make analyse         # PHPStan nivel 10, vue-tsc y tsc, en modo estricto
 make test            # pruebas del backend, de la aplicación web, del simulador, de la infraestructura y de las herramientas
-make coverage        # la cobertura de líneas de las pruebas del backend: docs/coverage.md y el README, y los umbrales del núcleo
+make coverage        # la cobertura de líneas de las pruebas del backend y de las pruebas unitarias de la aplicación web: docs/coverage.md y el README, y los umbrales del núcleo
 make demo && make e2e && make checks   # las revisiones incluyen los ejemplos de los dos README y de las dos guías de la API
 make security        # auditorías de las dependencias, las licencias, los archivos de terceros (NOTICE) y la búsqueda de secretos
 make cdk-check       # síntesis de las dos etapas, cdk-nag, cfn-lint y actionlint

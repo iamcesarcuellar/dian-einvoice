@@ -31,7 +31,7 @@ Run the checks for the parts you touched. Continuous integration runs the same t
 make lint            # formatters and linters; the docs' links, targets, files, images, diagrams and translations; the cost estimate and the load test's page
 make analyse         # PHPStan level 10, vue-tsc and tsc, strict
 make test            # backend, web app, simulator, infrastructure and tooling tests
-make coverage        # the backend tests' line coverage: docs/coverage.md and the README, and the core's thresholds
+make coverage        # the line coverage of the backend's tests and the web app's unit tests: docs/coverage.md and the README, and the core's thresholds
 make demo && make e2e && make checks   # the checks include the examples of both READMEs and both API guides
 make security        # dependency audits, licenses, the files of third parties (NOTICE) and the secret scan
 make cdk-check       # synthesis of both stages, cdk-nag, cfn-lint and actionlint

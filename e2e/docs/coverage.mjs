@@ -13,6 +13,14 @@
 // prints the measured table in Markdown, for the summary of a CI job. No dependencies: make test-tools tests it
 // (coverage.test.mjs).
 //
+// Then the web app's unit tests: Vitest runs the tests of make test-frontend with its V8 coverage and writes the
+// summary of frontend/coverage, which counts each .ts and .vue file of frontend/src except for the tests and the type
+// declarations, a file that no test loads included. This script sums its lines by row: one row for each folder of the
+// first level of frontend/src, and two rows of their own, the shadcn-vue components of components/ui and the files at
+// the root. It writes that second table to docs/coverage.md and docs/es/coverage.md, between marks of its own, and
+// compares it as it compares the first. It fails when the report leaves out a file it counts, counts a file it does not,
+// or its files do not add up to its total, and when a file falls in no row. The web app takes no threshold.
+//
 //   node docs/coverage.mjs [--check | --summary] <root of the repository>
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -62,6 +70,50 @@ export const PUBLISHED = [
   { path: 'README.md', language: 'en', kind: 'sentence' },
   { path: 'README.es.md', language: 'es', kind: 'sentence' },
 ]
+
+/** The web app's code: the files of the web report are under it. */
+export const WEB_SOURCE = 'frontend/src'
+
+/** The summary of Vitest's V8 coverage (frontend/vitest.config.ts), which make coverage writes. */
+export const WEB_REPORT = 'frontend/coverage/coverage-summary.json'
+
+/** Where compose.yaml mounts frontend in the web container, where Vitest runs: the web report's paths start there. */
+export const WEB_MOUNT = '/app'
+
+/** The folders of the first level of frontend/src, one row each, in the order of the web app's table. */
+export const WEB_FOLDERS = ['api', 'components', 'composables', 'config', 'i18n', 'layouts', 'lib', 'pages', 'router', 'stores']
+
+/**
+ * The rows of their own of the web app's table, after its folders: the shadcn-vue components of components/ui, which
+ * are the work of others (scripts/security/third-party-files.json), and the files at the root of frontend/src.
+ */
+export const WEB_OWN_ROWS = ['components/ui', 'Root']
+
+/** Every row of the web app's table, in its order. */
+const WEB_TABLE_ROWS = [...WEB_FOLDERS, ...WEB_OWN_ROWS]
+
+/** The marks make coverage writes the web app's table between, in docs/coverage.md and docs/es/coverage.md. */
+export const WEB_MARKS = { start: "<!-- make coverage writes the web app's table from here: do not edit by hand -->", end: "<!-- make coverage writes the web app's table up to here -->" }
+
+/** The documents that publish the web app's table, one in each language. */
+export const WEB_PUBLISHED = [
+  { path: 'docs/coverage.md', language: 'en' },
+  { path: 'docs/es/coverage.md', language: 'es' },
+]
+
+/** What each language writes in the web app's table. */
+const WEB_WORDS = {
+  en: {
+    header: '| Folder | Covered lines | Lines | Coverage |',
+    rows: { components: 'components, except for components/ui', 'components/ui': 'components/ui, from shadcn-vue', Root: 'Root files' },
+    total: 'Total',
+  },
+  es: {
+    header: '| Carpeta | Líneas cubiertas | Líneas | Cobertura |',
+    rows: { components: 'components, salvo components/ui', 'components/ui': 'components/ui, de shadcn-vue', Root: 'Archivos de la raíz' },
+    total: 'Total',
+  },
+}
 
 /** What each language writes. */
 const WORDS = {
@@ -212,6 +264,90 @@ export function tableOf({ meta, records, files, rows: rowsFile }) {
   return { rows, total: sum(TABLE_ROWS), core: sum(CORE), problems }
 }
 
+/** Whether the web app's measure counts a file of frontend/src (its path from there): a .ts or .vue file, except for the tests and the type declarations. */
+const countedWeb = (file) => /\.(ts|vue)$/.test(file) && !file.endsWith('.test.ts') && !file.endsWith('.d.ts')
+
+/** The row of a file of frontend/src (its path from there): its folder of the first level, components/ui, Root, or null when it falls in none. */
+export function webRowOf(file) {
+  const [top, next, ...rest] = file.split('/')
+
+  if (next === undefined) {
+    return 'Root'
+  }
+
+  if (top === 'components' && next === 'ui' && rest.length > 0) {
+    return 'components/ui'
+  }
+
+  return WEB_FOLDERS.includes(top) ? top : null
+}
+
+const NO_ROW_WEB = `in no row; a .ts or .vue file of frontend/src falls in the row of its folder of the first level (${WEB_FOLDERS.slice(0, -1).join(', ')} or ${WEB_FOLDERS.at(-1)}), or in a row of its own: components/ui, or the root files`
+
+/**
+ * The web app's table of its report: the covered lines and lines of each row, with its files, the total, and the
+ * problems. `summary` is the summary Vitest writes, each file by its path in the web container and the total, and
+ * `files` every file of frontend/src, from there. The report counts each .ts and .vue file of frontend/src except for
+ * the tests and the type declarations, a file that no test loads included, and no other file; its files add up to its
+ * total; and each file it counts falls in a row.
+ */
+export function webTableOf({ summary, files }) {
+  const problems = []
+  const counted = new Set(files.filter(countedWeb))
+  const rows = WEB_TABLE_ROWS.map((row) => ({ row, covered: 0, lines: 0, files: [] }))
+  const byName = new Map(rows.map((row) => [row.row, row]))
+  const prefix = `${WEB_MOUNT}/src/`
+  const reported = new Set()
+  let covered = 0
+  let lines = 0
+  let entries = 0
+
+  for (const [path, { lines: counts }] of Object.entries(summary).filter(([key]) => key !== 'total')) {
+    entries += 1
+    covered += counts.covered
+    lines += counts.total
+
+    if (!path.startsWith(prefix)) {
+      problems.push(`${WEB_REPORT}: ${path} is not under ${WEB_MOUNT}/src, where the web container holds ${WEB_SOURCE}`)
+      continue
+    }
+
+    const file = path.slice(prefix.length)
+    const row = byName.get(webRowOf(file))
+    reported.add(file)
+
+    if (!counted.has(file)) {
+      problems.push(`${WEB_SOURCE}/${file}: in the report, and not a .ts or .vue file of frontend/src that the measure counts; run make coverage again`)
+    }
+
+    if (row === undefined) {
+      problems.push(`${WEB_SOURCE}/${file}: ${NO_ROW_WEB}`)
+    } else {
+      row.covered += counts.covered
+      row.lines += counts.total
+      row.files.push(file)
+    }
+  }
+
+  for (const file of [...counted].filter((path) => !reported.has(path))) {
+    problems.push(`${WEB_SOURCE}/${file}: not in the report, which counts every .ts and .vue file of frontend/src except for the tests and the type declarations, those no test loads included (coverage.include in frontend/vitest.config.ts)`)
+
+    if (webRowOf(file) === null) {
+      problems.push(`${WEB_SOURCE}/${file}: ${NO_ROW_WEB}`)
+    }
+  }
+
+  const total = summary.total?.lines ?? {}
+
+  if (total.covered !== covered || total.total !== lines) {
+    problems.push(`${WEB_REPORT}: its files add up to ${integer(covered, 'en')} covered lines of ${integer(lines, 'en')} in ${entries} files, and its total counts ${integer(total.covered, 'en')} of ${integer(total.total, 'en')}`)
+  }
+
+  const sum = rows.reduce((all, row) => ({ covered: all.covered + row.covered, lines: all.lines + row.lines }), { covered: 0, lines: 0 })
+
+  return { rows, total: sum, problems }
+}
+
 /**
  * The problems of the thresholds file. Only the core takes a threshold, and the file names each module of the core. A
  * threshold is what its module measured when it was set (measured), rounded down to a multiple of five, and never below
@@ -293,23 +429,44 @@ export function blockOf(table, file, language) {
 /** What make coverage writes between the marks of a README: the core's figure. */
 export const sentenceOf = (table, language) => WORDS[language].sentence(percent(table.core.covered, table.core.lines, language))
 
-/** Where a text's marks are, when it holds each once and in order. */
-function marksIn(text) {
-  const start = text.indexOf(MARKS.start)
-  const end = text.indexOf(MARKS.end)
+/** A row of the web app's table in a language: a folder's name, or what WEB_WORDS calls it. */
+const webLabelOf = (row, language) => WEB_WORDS[language].rows[row] ?? row
+
+/** What make coverage writes between the web app's marks: its table, with the total and without a threshold. A row without lines takes a dash. */
+export function webBlockOf(table, language) {
+  const words = WEB_WORDS[language]
+  const line = (label, covered, lines) => `| ${label} | ${integer(covered, language)} | ${integer(lines, language)} | ${lines === 0 ? '—' : percent(covered, lines, language)} |`
+
+  return [words.header, '| --- | ---: | ---: | ---: |', ...table.rows.map(({ row, covered, lines }) => line(webLabelOf(row, language), covered, lines)), line(words.total, table.total.covered, table.total.lines)].join('\n')
+}
+
+/** Where a text's marks are, when it holds each once and in order: the backend's, or those of `marks`. */
+function marksIn(text, marks = MARKS) {
+  const start = text.indexOf(marks.start)
+  const end = text.indexOf(marks.end)
   const once = (mark) => text.split(mark).length === 2
 
-  return once(MARKS.start) && once(MARKS.end) && start < end ? { start: start + MARKS.start.length, end } : null
+  return once(marks.start) && once(marks.end) && start < end ? { start: start + marks.start.length, end } : null
 }
 
-const marksProblem = (path) => `${path}: needs the marks "${MARKS.start}" and "${MARKS.end}", once each and in this order`
+const marksProblem = (path, marks = MARKS) => `${path}: needs the marks "${marks.start}" and "${marks.end}", once each and in this order`
 
-/** A text with a block between its marks, or null when it does not hold them once each and in order. */
-export function between(text, block) {
-  const marks = marksIn(text)
+/** A text with a block between its marks (the backend's, or those of `marks`), or null when it does not hold them once each and in order. */
+export function between(text, block, marks = MARKS) {
+  const found = marksIn(text, marks)
 
-  return marks === null ? null : `${text.slice(0, marks.start)}\n\n${block}\n\n${text.slice(marks.end)}`
+  return found === null ? null : `${text.slice(0, found.start)}\n\n${block}\n\n${text.slice(found.end)}`
 }
+
+/** The last percentage of a text, as written without the language's notation, or null when it holds none. */
+function percentageIn(text, language) {
+  const found = [...text.matchAll(/(\d+(?:[.,]\d+)*)\s*%/g)].at(-1)
+
+  return found === undefined ? null : number(found[1], language)
+}
+
+/** The cells of a row of a Markdown table, trimmed. */
+const cellsOf = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
 
 /**
  * The percentages a file publishes between its marks, as written without the language's notation: each row's, the
@@ -325,28 +482,49 @@ export function publishedOf(text, language, kind) {
   const words = WORDS[language]
   const block = text.slice(marks.start, marks.end)
   const figures = new Map()
-  const percentage = (cell) => {
-    const found = [...cell.matchAll(/(\d+(?:[.,]\d+)*)\s*%/g)].at(-1)
-
-    return found === undefined ? null : number(found[1], language)
-  }
 
   if (kind === 'sentence') {
-    figures.set('Core', percentage(block))
+    figures.set('Core', percentageIn(block, language))
 
     return figures
   }
 
   for (const line of block.split('\n')) {
     if (line.trim().startsWith('|')) {
-      const cells = line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim())
+      const cells = cellsOf(line)
       const key = cells[0] === words.total ? 'Total' : (TABLE_ROWS.find((row) => labelOf(row, language) === cells[0]) ?? null)
 
       if (key !== null) {
-        figures.set(key, percentage(cells[3] ?? ''))
+        figures.set(key, percentageIn(cells[3] ?? '', language))
       }
     } else if (line.startsWith(words.core)) {
-      figures.set('Core', percentage(line))
+      figures.set('Core', percentageIn(line, language))
+    }
+  }
+
+  return figures
+}
+
+/**
+ * The percentages a document publishes between the web app's marks, as written without the language's notation: each
+ * row's and the total's, null for a row's dash. Null when the marks are not there.
+ */
+export function webPublishedOf(text, language) {
+  const marks = marksIn(text, WEB_MARKS)
+
+  if (marks === null) {
+    return null
+  }
+
+  const words = WEB_WORDS[language]
+  const figures = new Map()
+
+  for (const line of text.slice(marks.start, marks.end).split('\n').filter((candidate) => candidate.trim().startsWith('|'))) {
+    const cells = cellsOf(line)
+    const key = cells[0] === words.total ? 'Total' : (WEB_TABLE_ROWS.find((row) => webLabelOf(row, language) === cells[0]) ?? null)
+
+    if (key !== null) {
+      figures.set(key, percentageIn(cells[3] ?? '', language))
     }
   }
 
@@ -374,6 +552,31 @@ function compared(figures, table, kind, path) {
   })
 }
 
+/**
+ * The problems of a document's web app's table against the measured one: a figure missing, more than TOLERANCE apart,
+ * or published for a row that has no lines now. A row without lines publishes a dash.
+ */
+function webCompared(figures, table, path) {
+  const name = (key) => (key === 'Total' ? "the web app's total" : key === 'Root' ? "the web app's root files" : `the web app's ${key} row`)
+
+  return [...WEB_TABLE_ROWS, 'Total'].flatMap((key) => {
+    const { covered, lines } = key === 'Total' ? table.total : table.rows.find((row) => row.row === key)
+    const published = figures.get(key) ?? null
+
+    if (lines === 0 && figures.has(key)) {
+      return published === null ? [] : [`${path}: ${name(key)} is published as ${published} % and has no lines now; run make coverage to publish it again`]
+    }
+
+    if (published === null) {
+      return [`${path}: no published figure for ${name(key)}; run make coverage to publish it again`]
+    }
+
+    return Math.abs(Number(published) - (covered * 100) / lines) > TOLERANCE + 1e-9
+      ? [`${path}: ${name(key)} is published as ${published} % and measures ${hundredths(covered, lines)} %, more than ${TOLERANCE} points apart; run make coverage to publish it again`]
+      : []
+  })
+}
+
 /** Every file under a folder, its path from there. */
 function filesUnder(folder, base = folder) {
   return existsSync(folder) ? readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesUnder(join(folder, entry.name), base) : [relative(base, join(folder, entry.name))])) : []
@@ -395,9 +598,23 @@ function printed(table, thresholds, meta, files) {
   ]
 }
 
+/** The web app's table as make coverage prints it. */
+function webPrinted(table) {
+  const label = (row) => webLabelOf(row, 'en')
+  const width = Math.max(...table.rows.map((row) => label(row.row).length))
+  const line = (name, covered, lines) => `  ${name.padEnd(width)}  ${integer(covered, 'en').padStart(6)} of ${integer(lines, 'en').padStart(6)} lines  ${(lines === 0 ? '—' : percent(covered, lines, 'en')).padStart(7)}`
+  const files = table.rows.reduce((count, row) => count + row.files.length, 0)
+
+  return [
+    `coverage: the lines of ${WEB_SOURCE} the web app's unit tests ran, from ${WEB_REPORT} (Vitest's V8 coverage): its ${files} .ts and .vue files, except for the tests and the type declarations.`,
+    ...table.rows.map(({ row, covered, lines }) => line(label(row), covered, lines)),
+    line('Total', table.total.covered, table.total.lines),
+  ]
+}
+
 /**
- * make coverage over a repository: 'write' writes the four files, 'check' compares them with the report and writes
- * nothing, and 'summary' gives the measured table in Markdown and writes nothing. The lines to print, and the problems.
+ * make coverage over a repository: 'write' writes the four files, 'check' compares them with the reports and writes
+ * nothing, and 'summary' gives both measured tables in Markdown and writes nothing. The lines to print, and the problems.
  */
 export function run(root, mode = 'write') {
   const read = (path) => readFileSync(join(root, path), 'utf8')
@@ -405,6 +622,10 @@ export function run(root, mode = 'write') {
 
   if (!exists(`${REPORT}/meta.json`) || !exists(`${REPORT}/coverage.jsonl`)) {
     return { lines: [], problems: [`${REPORT}: no report; make coverage writes it`] }
+  }
+
+  if (!exists(WEB_REPORT)) {
+    return { lines: [], problems: [`${WEB_REPORT}: no report; make coverage writes it`] }
   }
 
   const meta = JSON.parse(read(`${REPORT}/meta.json`))
@@ -415,13 +636,17 @@ export function run(root, mode = 'write') {
   const files = filesUnder(join(root, SOURCE))
   const table = tableOf({ meta, records, files, rows: exists(ROWS) ? JSON.parse(read(ROWS)) : {} })
   const thresholds = exists(THRESHOLDS) ? JSON.parse(read(THRESHOLDS)) : {}
+  const web = webTableOf({ summary: JSON.parse(read(WEB_REPORT)), files: filesUnder(join(root, WEB_SOURCE)) })
 
   if (mode === 'summary') {
-    return { lines: ["### Line coverage of the backend's tests", '', blockOf(table, thresholds, 'en')], problems: table.problems }
+    return {
+      lines: ["### Line coverage of the backend's tests", '', blockOf(table, thresholds, 'en'), '', "### Line coverage of the web app's unit tests", '', webBlockOf(web, 'en')],
+      problems: [...table.problems, ...web.problems],
+    }
   }
 
-  const lines = printed(table, thresholds, meta, files)
-  const problems = [...table.problems, ...thresholdProblems(thresholds)]
+  const lines = [...printed(table, thresholds, meta, files), ...webPrinted(web)]
+  const problems = [...table.problems, ...thresholdProblems(thresholds), ...web.problems]
 
   if (problems.length > 0) {
     return { lines, problems }
@@ -433,22 +658,49 @@ export function run(root, mode = 'write') {
       problems.push(...(figures === null ? [marksProblem(path)] : compared(figures, table, kind, path)))
     }
 
+    for (const { path, language } of WEB_PUBLISHED) {
+      const figures = exists(path) ? webPublishedOf(read(path), language) : null
+      problems.push(...(figures === null ? [marksProblem(path, WEB_MARKS)] : webCompared(figures, web, path)))
+    }
+
     if (problems.length === 0) {
       lines.push(`coverage: every figure published in ${list(PUBLISHED.map(({ path }) => path))} is within ${TOLERANCE} points of the measured one.`)
     }
   } else {
-    const texts = PUBLISHED.map(({ path, language, kind }) => ({ path, text: between(exists(path) ? read(path) : '', kind === 'table' ? blockOf(table, thresholds, language) : sentenceOf(table, language)) }))
-    const unmarked = texts.filter(({ text }) => text === null).map(({ path }) => marksProblem(path))
+    // Each file's text with its blocks: the backend's table or the core's figure, then the web app's table, which goes
+    // into the same documents. Nothing is written while a file lacks its marks.
+    const texts = new Map(PUBLISHED.map(({ path }) => [path, exists(path) ? read(path) : '']))
+    const unmarked = []
+
+    for (const { path, language, kind } of PUBLISHED) {
+      const text = between(texts.get(path), kind === 'table' ? blockOf(table, thresholds, language) : sentenceOf(table, language))
+
+      if (text === null) {
+        unmarked.push(marksProblem(path))
+      } else {
+        texts.set(path, text)
+      }
+    }
+
+    for (const { path, language } of WEB_PUBLISHED) {
+      const text = between(texts.get(path) ?? (exists(path) ? read(path) : ''), webBlockOf(web, language), WEB_MARKS)
+
+      if (text === null) {
+        unmarked.push(marksProblem(path, WEB_MARKS))
+      } else {
+        texts.set(path, text)
+      }
+    }
 
     if (unmarked.length > 0) {
       return { lines, problems: unmarked }
     }
 
-    texts.forEach(({ path, text }) => writeFileSync(join(root, path), text))
-    lines.push(`coverage: the table written to docs/coverage.md and docs/es/coverage.md, and the core's figure to README.md and README.es.md.`)
+    texts.forEach((text, path) => writeFileSync(join(root, path), text))
+    lines.push(`coverage: the backend's table and the web app's written to docs/coverage.md and docs/es/coverage.md, and the core's figure to README.md and README.es.md.`)
   }
 
-  lines.push('coverage: the HTML report is backend/coverage/html/index.html.')
+  lines.push("coverage: the HTML report is backend/coverage/html/index.html, and the web app's report of each file's lines frontend/coverage/lcov.info.")
 
   return { lines, problems: [...problems, ...belowThreshold(table, thresholds)] }
 }

@@ -292,23 +292,29 @@ test-backend: ## Quality | Run the backend's unit and integration tests, against
 	$(COMPOSE) exec -T db sh -c 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -uroot' < backend/tests/database.sql
 	$(COMPOSE) --profile tools run --rm $(BUILD) --no-deps -T -v $(CURDIR):/repository:ro -e RUNBOOKS_DIR=/repository/docs/runbooks -e OPENAPI_DIR=/repository api-test sh tests/run.sh
 
-# The line coverage of the backend's tests (docs/coverage.md): the tests of make test-backend, against the same MySQL,
-# Redis and simulator, in api-coverage, the image of api with PCOV (target coverage of backend/Dockerfile), which make
-# test-backend and the local stack do not run. PHPUnit writes its HTML report to backend/coverage/html and its JSON Lines
-# report to backend/coverage/jsonl, which git ignores, and the container's memory peak is printed as make test-backend
-# prints it. Then e2e/docs/coverage.mjs sums the lines by row: one row for each module, one for the common code, and two
-# rows of their own, the check commands and the demo data, whose files e2e/docs/coverage-rows.json names one by one. It
-# writes the table to docs/coverage.md and the core's figure to the README, in both languages, between their marks, and
-# make docs-stamp's script seals again every Spanish translation that follows its original, as make docs-stamp does. It
-# fails when a file of backend/app falls in no row; when e2e/docs/coverage-rows.json leaves a row of its own without
-# files, names a file that backend/app does not hold, names a file twice or names another row; when
-# e2e/docs/coverage-thresholds.json breaks its rule; and when a module of the core measures below its threshold. With
-# CHECK=1 it writes nothing, as in CI, and it also fails when a published figure is more than half a point from the
-# measured one.
-coverage: ## Quality | Measure the backend tests' line coverage with PCOV, write it to docs/coverage.md and the README, and check the core's thresholds; with CHECK=1, write nothing and compare the published figures instead
+# The line coverage of the backend's tests and of the web app's unit tests (docs/coverage.md). First the tests of make
+# test-backend, against the same MySQL, Redis and simulator, in api-coverage, the image of api with PCOV (target
+# coverage of backend/Dockerfile), which make test-backend and the local stack do not run. PHPUnit writes its HTML report
+# to backend/coverage/html and its JSON Lines report to backend/coverage/jsonl, which git ignores, and the container's
+# memory peak is printed as make test-backend prints it. Then the tests of make test-frontend, in the web container,
+# with Vitest's V8 coverage (@vitest/coverage-v8, frontend/vitest.config.ts): it writes its summary and lcov.info to
+# frontend/coverage, which git ignores too. Then e2e/docs/coverage.mjs sums the lines by row. In the backend: one row for
+# each module, one for the common code, and two rows of their own, the check commands and the demo data, whose files
+# e2e/docs/coverage-rows.json names one by one. In the web app: one row for each folder of the first level of
+# frontend/src, and two rows of their own, components/ui and the root files. It writes both tables to docs/coverage.md
+# and the core's figure to the README, in both languages, between their marks, and make docs-stamp's script seals again
+# every Spanish translation that follows its original, as make docs-stamp does. It fails when a file of backend/app, or
+# a .ts or .vue file of frontend/src, falls in no row; when e2e/docs/coverage-rows.json leaves a row of its own without
+# files, names a file that backend/app does not hold, names a file twice or names another row; when the web app's report
+# leaves out a .ts or .vue file of frontend/src, counts another file or does not add up to its total; when
+# e2e/docs/coverage-thresholds.json breaks its rule; and when a module of the core measures below its threshold. The web
+# app takes no threshold. With CHECK=1 it writes nothing, as in CI, and it also fails when a published figure is more
+# than half a point from the measured one.
+coverage: ## Quality | Measure the line coverage of the backend's tests with PCOV and of the web app's unit tests with V8, write it to docs/coverage.md and the README, and check the core's thresholds; with CHECK=1, write nothing and compare the published figures instead
 	$(COMPOSE) up -d $(BUILD) --wait db redis simulator
 	$(COMPOSE) exec -T db sh -c 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -uroot' < backend/tests/database.sql
 	$(COMPOSE) --profile tools run --rm $(BUILD) --no-deps -T -v $(CURDIR):/repository:ro -e RUNBOOKS_DIR=/repository/docs/runbooks -e OPENAPI_DIR=/repository api-coverage sh tests/run.sh --coverage-html coverage/html --coverage-jsonl coverage/jsonl
+	$(COMPOSE) run --rm --no-deps -T web pnpm test --coverage
 	$(COMPOSE) --profile e2e run --rm --no-deps -T -v $(CURDIR):/repo$(if $(CHECK),:ro) e2e sh -c '$(if $(CHECK),node docs/coverage.mjs --check /repo,node docs/coverage.mjs /repo && node docs/stamp.mjs /repo)'
 
 # Unit tests of the web app (Vitest).

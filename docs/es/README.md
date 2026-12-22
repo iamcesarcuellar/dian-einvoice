@@ -2,7 +2,7 @@
 
 [English](../README.md) · **Español**
 
-<!-- Traducción de docs/README.md con SHA-256 2898961f73a50b58a4c0cc135d11cc567c2dc0da7bd059e1ff73c60f40abe161. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/README.md con SHA-256 f0ef0dbced9343fbffd57cac8bc06338a9b25d84bfd0ea5601e7f640403c12c9. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Todos los documentos del repositorio, uno por línea, y un glosario de los términos que comparten con la aplicación web. Empieza por el [README](../../README.es.md): qué es el proyecto, cómo correrlo con `make demo` y un recorrido de cinco minutos.
 
@@ -20,7 +20,7 @@ Cada documento está en inglés y en español, con el mismo nombre: los de docs/
 - [dian-conformance.md](dian-conformance.md): qué partes del anexo técnico 1.9 de la DIAN implementa el proyecto, cómo revisar cada una, qué no está implementado y las fuentes oficiales.
 - [cost.md](cost.md): lo que costaría al mes la etapa de producción en us-east-1. `make cost` genera esta estimación a partir de los precios y los supuestos de `scripts/cost`.
 - [limitations.md](limitations.md): lo que el proyecto no hace, o hace solo en parte: la DIAN, la firma, el XML, la entrega, la API, la nube emulada, el borde, la observabilidad y las pruebas.
-- [coverage.md](coverage.md): la cobertura de líneas de las pruebas del backend por módulo, que `make coverage` mide y escribe, la regla de los umbrales del núcleo, y lo que la medida deja por fuera.
+- [coverage.md](coverage.md): la cobertura de líneas de las pruebas del backend por módulo y de las pruebas unitarias de la aplicación web por carpeta, que `make coverage` mide y escribe, la regla de los umbrales del núcleo, y lo que la medida deja por fuera.
 - [performance.md](performance.md): lo que midió `make load` en una máquina contra el stack local, con el simulador como DIAN: la carga sostenida, los pasos, qué cede primero, la ejecución de antes de los arreglos y las dos de después, el reloj y los límites de la medida. `make load-report` escribe sus cifras y sus gráficos desde las ejecuciones guardadas.
 - [threat-model.md](threat-model.md): los activos, los actores, las fronteras de confianza, las amenazas con sus mitigaciones y los riesgos que quedan.
 - [third-party-licenses.md](third-party-licenses.md): cada dependencia de producción con su licencia, y los archivos de terceros que guarda el repositorio. `make licenses` lo genera y `make security` lo revisa.

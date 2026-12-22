@@ -1,17 +1,22 @@
-// The coverage script (coverage.mjs) on a small report and repository written here: how it sums each file of
+// The coverage script (coverage.mjs) on small reports and a repository written here: how it sums each file of
 // backend/app into one row, a row of its own when the rows file names it, holds the rows file to its rules, writes the
 // table and the sentence between their marks in both languages, holds the thresholds file to its rule and the core to
-// its thresholds, and compares what is published with what is measured without writing. make test-tools runs it.
+// its thresholds, and compares what is published with what is measured without writing. And the web app's report: how
+// it sums each file of frontend/src into the row of its folder, or into the rows of components/ui and of the root,
+// holds the report to every .ts and .vue file of frontend/src and to its total, writes the second table between its own
+// marks, and compares it. make test-tools runs it.
 import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { describe, it } from 'node:test'
-import { belowThreshold, blockOf, run, sentenceOf, tableOf, thresholdProblems } from './coverage.mjs'
+import { belowThreshold, blockOf, run, sentenceOf, tableOf, thresholdProblems, webBlockOf, webTableOf } from './coverage.mjs'
 import { compareMarkdown, Exceptions } from './translations.mjs'
 
 const START = '<!-- make coverage writes from here: do not edit by hand -->'
 const END = '<!-- make coverage writes up to here -->'
+const WEB_START = "<!-- make coverage writes the web app's table from here: do not edit by hand -->"
+const WEB_END = "<!-- make coverage writes the web app's table up to here -->"
 
 /** The files of the sample report: their path under backend/app, their executable lines and those the tests ran. */
 const RECORDS = [
@@ -61,9 +66,36 @@ const THRESHOLDS = {
   },
 }
 
+/** The files of the sample web report: their path under frontend/src, their lines and those the tests ran. */
+const WEB_RECORDS = [
+  ['App.vue', 1, 0],
+  ['main.ts', 6, 0],
+  ['api/client.ts', 40, 30],
+  ['api/types.ts', 0, 0],
+  ['components/InvoiceTable.vue', 120, 90],
+  ['components/invoice/InvoiceEditor.vue', 1200, 840],
+  ['components/ui/button/Button.vue', 10, 4],
+  ['components/ui/button/index.ts', 5, 5],
+  ['components/ui/card/index.ts', 0, 0],
+  ['composables/useTheme.ts', 30, 27],
+  ['config/product.ts', 4, 4],
+  ['i18n/en.ts', 0, 0],
+  ['i18n/index.ts', 20, 15],
+  ['layouts/AppLayout.vue', 60, 0],
+  ['lib/money.ts', 50, 48],
+  ['pages/InvoicePage.vue', 200, 120],
+  ['router/index.ts', 40, 10],
+  ['stores/session.ts', 25, 20],
+]
+
+/** Files of frontend/src the web report leaves out: tests, a type declaration, a style sheet and data. */
+const WEB_OTHER_FILES = ['lib/money.test.ts', 'pages/InvoicePage.test.ts', 'env.d.ts', 'main.css', 'config/product.json']
+
+const WEB_FILES = [...WEB_RECORDS.map(([file]) => file), ...WEB_OTHER_FILES]
+
 const DOCS = {
-  'docs/coverage.md': `# Test coverage\n\n**English** · [Español](es/coverage.md)\n\nWhat the backend's tests run.\n\n## By module\n\n${START}\n\nNot measured yet.\n\n${END}\n\nThe last run wrote this table.\n`,
-  'docs/es/coverage.md': `# Cobertura de las pruebas\n\n[English](../coverage.md) · **Español**\n\nLo que recorren las pruebas del backend.\n\n## Por módulo\n\n${START}\n\nTodavía sin medir.\n\n${END}\n\nLa última corrida escribió esta tabla.\n`,
+  'docs/coverage.md': `# Test coverage\n\n**English** · [Español](es/coverage.md)\n\nWhat the backend's tests run.\n\n## By module\n\n${START}\n\nNot measured yet.\n\n${END}\n\nThe last run wrote this table.\n\n## The web app\n\n${WEB_START}\n\nThe web app is not measured yet.\n\n${WEB_END}\n\nThe last run wrote this table too.\n`,
+  'docs/es/coverage.md': `# Cobertura de las pruebas\n\n[English](../coverage.md) · **Español**\n\nLo que recorren las pruebas del backend.\n\n## Por módulo\n\n${START}\n\nTodavía sin medir.\n\n${END}\n\nLa última corrida escribió esta tabla.\n\n## La aplicación web\n\n${WEB_START}\n\nLa aplicación web todavía sin medir.\n\n${WEB_END}\n\nLa última corrida también escribió esta tabla.\n`,
   'README.md': `# dian-einvoice\n\n**English** · [Español](README.es.md)\n\nElectronic invoicing.\n\n## Quality\n\n${START}\n\nNot measured yet.\n\n${END}\n\nKnown gaps are written down.\n`,
   'README.es.md': `# dian-einvoice\n\n[English](README.md) · **Español**\n\nFacturación electrónica.\n\n## Calidad\n\n${START}\n\nTodavía sin medir.\n\n${END}\n\nLos vacíos conocidos están por escrito.\n`,
 }
@@ -102,15 +134,49 @@ function measure(root, records) {
   write(root, 'backend/coverage/jsonl/coverage.jsonl', list.map((record) => `${JSON.stringify(record)}\n`).join(''))
 }
 
-/** A repository in a temporary folder: the files of backend/app, the report, the rows file, the thresholds and the four documents. */
-function repository({ records = RECORDS, files = FILES, texts = {} } = {}) {
+/**
+ * The summary Vitest writes for a list of web records, as its V8 coverage writes it in the web container, where
+ * frontend is /app: each file by its path there, and the total its files give unless told otherwise.
+ */
+function webReport(records = WEB_RECORDS, totals = {}) {
+  const counts = (total, covered) => ({ total, covered, skipped: 0, pct: total === 0 ? 100 : Math.floor((10000 * covered) / total) / 100 })
+  const sum = records.reduce((all, [, total, covered]) => ({ total: all.total + total, covered: all.covered + covered }), { total: 0, covered: 0 })
+  const summary = { total: { lines: counts(totals.total ?? sum.total, totals.covered ?? sum.covered), functions: counts(0, 0) } }
+
+  for (const [file, total, covered] of records) {
+    summary[`/app/src/${file}`] = { lines: counts(total, covered), functions: counts(0, 0) }
+  }
+
+  return summary
+}
+
+/** The web app's table of a list of web records, with the files of frontend/src the report holds and those it leaves out. */
+const webTableFor = (records = WEB_RECORDS) => webTableOf({ summary: webReport(records), files: [...records.map(([file]) => file), ...WEB_OTHER_FILES] })
+
+/** Writes the web report of a list of web records where make coverage leaves it. */
+const measureWeb = (root, records) => write(root, 'frontend/coverage/coverage-summary.json', `${JSON.stringify(webReport(records))}\n`)
+
+/**
+ * A repository in a temporary folder: the files of backend/app and frontend/src, both reports (the web one unless
+ * web is false), the rows file, the thresholds and the four documents.
+ */
+function repository({ records = RECORDS, files = FILES, webRecords = WEB_RECORDS, webFiles = WEB_FILES, web = true, texts = {} } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'coverage-'))
 
   for (const file of files) {
     write(root, `backend/app/${file}`, '<?php\n')
   }
 
+  for (const file of webFiles) {
+    write(root, `frontend/src/${file}`, '\n')
+  }
+
   measure(root, records)
+
+  if (web) {
+    measureWeb(root, webRecords)
+  }
+
   write(root, 'e2e/docs/coverage-rows.json', `${JSON.stringify(ROWS, null, 2)}\n`)
   write(root, 'e2e/docs/coverage-thresholds.json', `${JSON.stringify(THRESHOLDS, null, 2)}\n`)
 
@@ -277,16 +343,17 @@ describe('the table', () => {
 })
 
 describe('the marks', () => {
-  it('write the table and the sentence between the marks of the four files, and nothing else', () => {
+  it('write the table and the sentence between the marks of the four files, the web app’s table between its own, and nothing else', () => {
     const root = repository()
     const before = snapshot(root)
     const table = tableFor()
+    const web = webTableFor()
 
     assert.deepEqual(run(root, 'write').problems, [])
 
     const after = snapshot(root)
-    assert.equal(after['docs/coverage.md'].text, DOCS['docs/coverage.md'].replace('Not measured yet.', blockOf(table, THRESHOLDS, 'en')))
-    assert.equal(after['docs/es/coverage.md'].text, DOCS['docs/es/coverage.md'].replace('Todavía sin medir.', blockOf(table, THRESHOLDS, 'es')))
+    assert.equal(after['docs/coverage.md'].text, DOCS['docs/coverage.md'].replace('Not measured yet.', blockOf(table, THRESHOLDS, 'en')).replace('The web app is not measured yet.', webBlockOf(web, 'en')))
+    assert.equal(after['docs/es/coverage.md'].text, DOCS['docs/es/coverage.md'].replace('Todavía sin medir.', blockOf(table, THRESHOLDS, 'es')).replace('La aplicación web todavía sin medir.', webBlockOf(web, 'es')))
     assert.equal(after['README.md'].text, DOCS['README.md'].replace('Not measured yet.', sentenceOf(table, 'en')))
     assert.equal(after['README.es.md'].text, DOCS['README.es.md'].replace('Todavía sin medir.', sentenceOf(table, 'es')))
 
@@ -450,13 +517,208 @@ describe('the comparison', () => {
     ])
   })
 
-  it('prints the measured table for the summary of a CI job, and writes nothing', () => {
+  it('prints the measured tables for the summary of a CI job, the backend’s and then the web app’s, and writes nothing', () => {
     const root = repository()
     const before = snapshot(root)
     const { lines, problems } = run(root, 'summary')
 
     assert.deepEqual(problems, [])
-    assert.equal(lines.join('\n'), `### Line coverage of the backend's tests\n\n${blockOf(tableFor(), THRESHOLDS, 'en')}`)
+    assert.equal(lines.join('\n'), `### Line coverage of the backend's tests\n\n${blockOf(tableFor(), THRESHOLDS, 'en')}\n\n### Line coverage of the web app's unit tests\n\n${webBlockOf(webTableFor(), 'en')}`)
     assert.deepEqual(snapshot(root), before)
+  })
+})
+
+describe('the web app’s table', () => {
+  const NO_ROW_WEB = 'in no row; a .ts or .vue file of frontend/src falls in the row of its folder of the first level (api, components, composables, config, i18n, layouts, lib, pages, router or stores), or in a row of its own: components/ui, or the root files'
+  const NOT_IN_REPORT = 'not in the report, which counts every .ts and .vue file of frontend/src except for the tests and the type declarations, those no test loads included (coverage.include in frontend/vitest.config.ts)'
+  const NOT_COUNTED = 'in the report, and not a .ts or .vue file of frontend/src that the measure counts; run make coverage again'
+  const MARKS = `needs the marks "${WEB_START}" and "${WEB_END}", once each and in this order`
+  const row = (table, name) => table.rows.find((candidate) => candidate.row === name)
+
+  it('sums each file of the web report into the row of its folder of the first level, components/ui and the root files into rows of their own, and the rows add up to the report’s total', () => {
+    const table = webTableFor()
+
+    assert.deepEqual(table.problems, [])
+    assert.deepEqual(
+      table.rows.map(({ row: name, covered, lines }) => [name, covered, lines]),
+      [
+        ['api', 30, 40],
+        ['components', 930, 1320],
+        ['composables', 27, 30],
+        ['config', 4, 4],
+        ['i18n', 15, 20],
+        ['layouts', 0, 60],
+        ['lib', 48, 50],
+        ['pages', 120, 200],
+        ['router', 10, 40],
+        ['stores', 20, 25],
+        ['components/ui', 9, 15],
+        ['Root', 0, 7],
+      ],
+    )
+    assert.deepEqual(table.rows.flatMap((candidate) => candidate.files).sort(), WEB_RECORDS.map(([file]) => file).sort())
+    assert.deepEqual(row(table, 'components').files, ['components/InvoiceTable.vue', 'components/invoice/InvoiceEditor.vue'])
+    assert.deepEqual(row(table, 'components/ui').files, ['components/ui/button/Button.vue', 'components/ui/button/index.ts', 'components/ui/card/index.ts'])
+    assert.deepEqual(row(table, 'Root').files, ['App.vue', 'main.ts'])
+    assert.deepEqual(table.total, { covered: 1213, lines: 1811 })
+  })
+
+  it('fails on a .ts or .vue file of frontend/src in no row, whether the report counts it or leaves it out, and writes nothing', () => {
+    const records = [...WEB_RECORDS, ['utils/format.ts', 10, 5]]
+    const files = [...WEB_FILES, 'utils/format.ts']
+
+    assert.deepEqual(webTableOf({ summary: webReport(records), files }).problems, [`frontend/src/utils/format.ts: ${NO_ROW_WEB}`])
+    assert.deepEqual(webTableOf({ summary: webReport(), files: [...WEB_FILES, 'helpers/dates.vue'] }).problems, [
+      `frontend/src/helpers/dates.vue: ${NOT_IN_REPORT}`,
+      `frontend/src/helpers/dates.vue: ${NO_ROW_WEB}`,
+    ])
+
+    const root = repository({ webRecords: records, webFiles: files })
+    const before = snapshot(root)
+
+    assert.deepEqual(run(root, 'write').problems, [`frontend/src/utils/format.ts: ${NO_ROW_WEB}`])
+    assert.deepEqual(run(root, 'check').problems, [`frontend/src/utils/format.ts: ${NO_ROW_WEB}`])
+    assert.deepEqual(snapshot(root), before)
+  })
+
+  it('fails on a .ts or .vue file of frontend/src that the report leaves out, and writes nothing', () => {
+    const records = WEB_RECORDS.filter(([file]) => file !== 'layouts/AppLayout.vue' && file !== 'components/ui/card/index.ts')
+    const problems = [`frontend/src/components/ui/card/index.ts: ${NOT_IN_REPORT}`, `frontend/src/layouts/AppLayout.vue: ${NOT_IN_REPORT}`]
+
+    assert.deepEqual(webTableOf({ summary: webReport(records), files: WEB_FILES }).problems, problems)
+
+    const root = repository({ webRecords: records })
+    const before = snapshot(root)
+
+    assert.deepEqual(run(root, 'write').problems, problems)
+    assert.deepEqual(run(root, 'check').problems, problems)
+    assert.deepEqual(snapshot(root), before)
+  })
+
+  it('fails on a file in the report that frontend/src does not hold or the measure does not count, a path outside the web container’s frontend/src, and a report whose files do not add up to its total', () => {
+    const extra = webTableOf({ summary: webReport([...WEB_RECORDS, ['lib/money.test.ts', 30, 30], ['env.d.ts', 0, 0], ['pages/RemovedPage.vue', 10, 0]]), files: WEB_FILES })
+    const moved = Object.fromEntries(Object.entries(webReport()).map(([path, entry]) => [path === '/app/src/App.vue' ? '/repo/frontend/src/App.vue' : path, entry]))
+    const totals = (changes) => webTableOf({ summary: webReport(WEB_RECORDS, changes), files: WEB_FILES }).problems
+    const counts = (covered, lines) => `frontend/coverage/coverage-summary.json: its files add up to 1,213 covered lines of 1,811 in 18 files, and its total counts ${covered} of ${lines}`
+
+    assert.deepEqual(extra.problems, [`frontend/src/lib/money.test.ts: ${NOT_COUNTED}`, `frontend/src/env.d.ts: ${NOT_COUNTED}`, `frontend/src/pages/RemovedPage.vue: ${NOT_COUNTED}`])
+    assert.deepEqual(webTableOf({ summary: moved, files: WEB_FILES }).problems, [
+      'frontend/coverage/coverage-summary.json: /repo/frontend/src/App.vue is not under /app/src, where the web container holds frontend/src',
+      `frontend/src/App.vue: ${NOT_IN_REPORT}`,
+    ])
+    assert.deepEqual(totals({ total: 1812 }), [counts('1,213', '1,812')])
+    assert.deepEqual(totals({ covered: 1212 }), [counts('1,212', '1,811')])
+  })
+
+  it('fails, and writes nothing, without the web app’s report', () => {
+    const root = repository({ web: false })
+    const before = snapshot(root)
+
+    for (const mode of ['write', 'check', 'summary']) {
+      assert.deepEqual(run(root, mode).problems, ['frontend/coverage/coverage-summary.json: no report; make coverage writes it'], mode)
+    }
+
+    assert.deepEqual(snapshot(root), before)
+  })
+
+  it('writes the figures in each language’s notation, without a threshold, which the translations check reads as the same figures', () => {
+    const table = webTableFor()
+    const en = webBlockOf(table, 'en')
+    const es = webBlockOf(table, 'es')
+
+    assert.equal(
+      en,
+      [
+        '| Folder | Covered lines | Lines | Coverage |',
+        '| --- | ---: | ---: | ---: |',
+        '| api | 30 | 40 | 75.0 % |',
+        '| components, except for components/ui | 930 | 1,320 | 70.5 % |',
+        '| composables | 27 | 30 | 90.0 % |',
+        '| config | 4 | 4 | 100.0 % |',
+        '| i18n | 15 | 20 | 75.0 % |',
+        '| layouts | 0 | 60 | 0.0 % |',
+        '| lib | 48 | 50 | 96.0 % |',
+        '| pages | 120 | 200 | 60.0 % |',
+        '| router | 10 | 40 | 25.0 % |',
+        '| stores | 20 | 25 | 80.0 % |',
+        '| components/ui, from shadcn-vue | 9 | 15 | 60.0 % |',
+        '| Root files | 0 | 7 | 0.0 % |',
+        '| Total | 1,213 | 1,811 | 67.0 % |',
+      ].join('\n'),
+    )
+    assert.ok(es.startsWith('| Carpeta | Líneas cubiertas | Líneas | Cobertura |\n| --- | ---: | ---: | ---: |\n| api | 30 | 40 | 75,0 % |\n| components, salvo components/ui | 930 | 1.320 | 70,5 % |\n'), es)
+    assert.ok(es.endsWith('\n| components/ui, de shadcn-vue | 9 | 15 | 60,0 % |\n| Archivos de la raíz | 0 | 7 | 0,0 % |\n| Total | 1.213 | 1.811 | 67,0 % |'), es)
+
+    const documents = compare('docs/coverage.md', 'docs/es/coverage.md', DOCS['docs/coverage.md'].replace('The web app is not measured yet.', en), DOCS['docs/es/coverage.md'].replace('La aplicación web todavía sin medir.', es))
+    assert.deepEqual(documents.problems, [])
+    assert.equal(documents.counts.figures, 39)
+  })
+
+  it('writes a dash for a row without lines, which takes a figure once it has lines, and loses it once it has none', () => {
+    const empty = WEB_RECORDS.map((record) => (record[0] === 'stores/session.ts' ? [record[0], 0, 0] : record))
+    const root = repository({ webRecords: empty })
+    const published = (path) => `${path}: the web app's stores row is published as 80.0 % and has no lines now; run make coverage to publish it again`
+
+    assert.deepEqual(run(root, 'write').problems, [])
+    assert.ok(read(root, 'docs/coverage.md').includes('\n| stores | 0 | 0 | — |\n'))
+    assert.ok(read(root, 'docs/es/coverage.md').includes('\n| stores | 0 | 0 | — |\n'))
+    assert.deepEqual(run(root, 'check').problems, [])
+
+    measureWeb(root, WEB_RECORDS)
+    assert.deepEqual(run(root, 'check').problems, [
+      "docs/coverage.md: no published figure for the web app's stores row; run make coverage to publish it again",
+      "docs/es/coverage.md: no published figure for the web app's stores row; run make coverage to publish it again",
+    ])
+
+    const full = repository()
+    assert.deepEqual(run(full, 'write').problems, [])
+    measureWeb(full, empty)
+    assert.deepEqual(run(full, 'check').problems, [published('docs/coverage.md'), published('docs/es/coverage.md')])
+  })
+
+  it('fails, and nothing is written, when a document lacks the web app’s marks, holds one twice or holds them out of order', () => {
+    const root = repository({
+      texts: {
+        'docs/coverage.md': DOCS['docs/coverage.md'].replace(WEB_END, ''),
+        'docs/es/coverage.md': DOCS['docs/es/coverage.md'].replace(WEB_START, `${WEB_START}\n\n${WEB_START}`),
+      },
+    })
+    const before = snapshot(root)
+
+    assert.deepEqual(run(root, 'write').problems, [`docs/coverage.md: ${MARKS}`, `docs/es/coverage.md: ${MARKS}`])
+    assert.deepEqual(snapshot(root), before)
+
+    const swapped = repository()
+    assert.deepEqual(run(swapped, 'write').problems, [])
+    write(swapped, 'docs/coverage.md', read(swapped, 'docs/coverage.md').replace(WEB_START, '(start)').replace(WEB_END, WEB_START).replace('(start)', WEB_END))
+
+    assert.deepEqual(run(swapped, 'check').problems, [`docs/coverage.md: ${MARKS}`])
+  })
+
+  it('passes when its published figures are within half a point of the measured ones, and fails, writing nothing, when one is further or missing', () => {
+    const editor = (executed) => WEB_RECORDS.map((record) => (record[0] === 'components/invoice/InvoiceEditor.vue' ? [record[0], 1200, executed] : record))
+    const apart = (path, what, published, measured) => `${path}: ${what} is published as ${published} % and measures ${measured} %, more than 0.5 points apart; run make coverage to publish it again`
+    const root = repository()
+
+    assert.deepEqual(run(root, 'write').problems, [])
+    measureWeb(root, editor(845))
+    assert.deepEqual(run(root, 'check').problems, [])
+
+    measureWeb(root, editor(850))
+    const before = snapshot(root)
+
+    assert.deepEqual(run(root, 'check').problems, [
+      apart('docs/coverage.md', "the web app's components row", '70.5', '71.21'),
+      apart('docs/coverage.md', "the web app's total", '67.0', '67.53'),
+      apart('docs/es/coverage.md', "the web app's components row", '70.5', '71.21'),
+      apart('docs/es/coverage.md', "the web app's total", '67.0', '67.53'),
+    ])
+    assert.deepEqual(snapshot(root), before)
+
+    measureWeb(root, WEB_RECORDS)
+    write(root, 'docs/coverage.md', read(root, 'docs/coverage.md').replace(/^\| lib .*\n/m, ''))
+    write(root, 'docs/es/coverage.md', read(root, 'docs/es/coverage.md').replace(WEB_END, ''))
+
+    assert.deepEqual(run(root, 'check').problems, ["docs/coverage.md: no published figure for the web app's lib row; run make coverage to publish it again", `docs/es/coverage.md: ${MARKS}`])
   })
 })
