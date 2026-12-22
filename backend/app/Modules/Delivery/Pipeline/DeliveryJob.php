@@ -115,7 +115,7 @@ abstract class DeliveryJob implements ConsumesOutboxEvents
             try {
                 return app(DeliveryActions::class)->sendAgain($this->documentId, null);
             } catch (ValidationException|HttpExceptionInterface) {
-                // The delivery cannot start again by itself (a customer without an email): the message does nothing.
+                // The delivery cannot start again by itself (a customer without a valid email address): the message does nothing.
                 return null;
             }
         }, 3);

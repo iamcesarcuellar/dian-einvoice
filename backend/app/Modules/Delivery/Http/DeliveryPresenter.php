@@ -45,7 +45,7 @@ final class DeliveryPresenter
             'retrying' => $waiting,
             'next_attempt_at' => $document->delivery_next_attempt_at,
             'recipient' => $document->delivery_recipient,
-            // The email frozen with the customer on issue; null for the final consumer.
+            // The email frozen with the customer on issue, when the delivery sends to it; null when the customer has no valid email address, such as the final consumer, who has none.
             'customer_email' => DeliveryPipeline::defaultRecipient($document),
             'delivered_at' => $document->delivered_at,
             'error' => $status === DeliveryStatus::Failed ? $document->delivery_error : null,

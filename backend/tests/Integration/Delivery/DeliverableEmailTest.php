@@ -5,9 +5,11 @@ namespace Tests\Integration\Delivery;
 use App\Modules\Billing\Enums\DeliveryStatus;
 use App\Modules\Billing\Models\Document;
 use App\Modules\Delivery\Mail\InvoiceDeliveryMail;
+use App\Modules\Delivery\Models\DeliveryAttempt;
 use App\Modules\Delivery\Pipeline\DeliveryPipeline;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
@@ -83,10 +85,15 @@ final class DeliverableEmailTest extends IntegrationTestCase
             return;
         }
 
-        foreach ([$contact, $settings, $newCompany, $sendAgain] as $response) {
+        foreach ([$contact, $sendAgain] as $response) {
             $response->assertUnprocessable()->assertJsonPath('errors.email', ['The email field must be a valid email address.']);
         }
-        $this->assertSame(['The company.email field must be a valid email address.'], $this->errors($registration->assertUnprocessable())['company.email'] ?? null);
+        // A company's address is its billing email, as the web app labels it: in its settings, a new company and a
+        // registration, whose company fields come under company.
+        foreach ([$settings, $newCompany] as $response) {
+            $response->assertUnprocessable()->assertJsonPath('errors.email', ['The billing email field must be a valid email address.']);
+        }
+        $this->assertSame(['The billing email field must be a valid email address.'], $this->errors($registration->assertUnprocessable())['company.email'] ?? null);
     }
 
     public function test_the_refusal_is_the_email_fields_message_in_spanish_too(): void
@@ -112,6 +119,36 @@ final class DeliverableEmailTest extends IntegrationTestCase
         $api->postJson("/api/v1/invoices/{$draft->id}/deliver", ['email' => $address], self::SPANISH)
             ->assertUnprocessable()
             ->assertJsonPath('errors.email', ['El campo correo debe ser un correo válido.']);
+    }
+
+    public function test_send_again_without_an_address_asks_for_one_when_the_customer_has_no_valid_email_address(): void
+    {
+        $company = $this->company();
+        $api = $this->signedIn($company->user, $company);
+
+        // The final consumer has no email address. The other customer's address was stored before the API checked
+        // addresses as the delivery does, and the delivery does not send to it.
+        $finalConsumer = $this->acceptedInvoice($company);
+        $customer = $this->text($api->postJson('/api/v1/contacts', $this->contact('billing@synthetic-customer.example'))->assertCreated()->json('data.id'));
+        DB::table('contacts')->where('id', $customer)->update(['email' => 'billing@localhost']);
+        $storedAddress = $this->acceptedInvoice($company, header: ['contact_id' => $customer]);
+        $this->assertSame('billing@localhost', $storedAddress->customer_snapshot['email'] ?? null);
+
+        foreach ([$finalConsumer, $storedAddress] as $invoice) {
+            $this->assertSame([DeliveryStatus::NotApplicable, null], [$invoice->delivery_status, DeliveryPipeline::defaultRecipient($invoice)]);
+
+            // Send again without an address: there is none to send to, and the API asks for one.
+            $api->postJson("/api/v1/invoices/{$invoice->id}/deliver")
+                ->assertUnprocessable()
+                ->assertJsonPath('errors.email', ['The customer has no valid email address. Enter the address to send the invoice to.']);
+            $api->postJson("/api/v1/invoices/{$invoice->id}/deliver", [], self::SPANISH)
+                ->assertUnprocessable()
+                ->assertJsonPath('errors.email', ['El cliente no tiene un correo válido. Escribe el correo al que quieres enviar la factura.']);
+
+            // Nothing starts: the delivery keeps its run, and no email is tried.
+            $this->assertSame([DeliveryStatus::NotApplicable, 1, null], [$invoice->refresh()->delivery_status, $invoice->delivery_run, $invoice->delivery_recipient]);
+            $this->assertSame(0, DeliveryAttempt::query()->where('document_id', $invoice->id)->count());
+        }
     }
 
     public function test_the_delivery_sends_to_the_addresses_the_api_takes(): void

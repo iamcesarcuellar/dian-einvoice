@@ -4,7 +4,7 @@
 
 return [
 
-    'no_email' => 'El cliente no tiene correo. Escribe el correo al que quieres enviar la factura.',
+    'no_email' => 'El cliente no tiene un correo válido. Escribe el correo al que quieres enviar la factura.',
     'regenerate_unavailable' => 'Regenerar PDF solo está disponible cuando el PDF falló o no existe.',
     'not_accepted' => 'Solo se entregan al cliente las facturas que el simulador local aceptó.',
     'running' => 'La entrega de esta factura está en curso en este momento.',

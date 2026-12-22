@@ -23,8 +23,8 @@ use Throwable;
  *
  * 1. Claim, in a transaction: lock the document and check the attempt the event asks for is the
  *    next one, or one whose worker stopped during its call (never finished, older than the lease).
- *    The zip is built. A customer without email ends the delivery here as not applicable. The
- *    attempt is written to delivery_attempts before the mailer is called.
+ *    The zip is built. A customer without a valid email address ends the delivery here as not
+ *    applicable. The attempt is written to delivery_attempts before the mailer is called.
  * 2. Send, outside any transaction, through Laravel's mailer (SMTP to the local mailbox).
  * 3. Record, in a transaction: the outcome, its timeline entry and the next event. Sent: delivered.
  *    A transient failure schedules the next attempt with the waits of the transmission; after the
@@ -95,7 +95,7 @@ final class SendDeliveryEmail extends DeliveryJob
             return [null, new ChainFailure("The zip of {$document->full_number} could not be built.", previous: $exception)];
         }
 
-        // The final consumer and any customer without an email: the files exist, nothing is sent.
+        // The final consumer and any customer without a valid email address: the files exist, nothing is sent.
         if ($document->delivery_recipient === null) {
             $pipeline->finish($document, DeliveryStatus::NotApplicable, ['delivery_attempt' => 0]);
             $pipeline->timeline($document, DocumentEventType::DeliveryNotApplicable, ['run' => $document->delivery_run, 'package' => $package->file_name]);

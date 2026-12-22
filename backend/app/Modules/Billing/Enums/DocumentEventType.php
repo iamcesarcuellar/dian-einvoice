@@ -67,7 +67,10 @@ enum DocumentEventType: string
      */
     case EmailAttempt = 'email_attempt';
 
-    /** The customer has no email address, so nothing was sent; payload: run and package. */
+    /**
+     * Nothing was sent: the customer has no valid email address, such as the final consumer, who has
+     * none. Payload: run and package.
+     */
     case DeliveryNotApplicable = 'delivery_not_applicable';
 
     /** A delivery step failed, or every email attempt did; payload: step, reason and attempts. */

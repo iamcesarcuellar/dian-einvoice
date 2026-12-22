@@ -66,7 +66,7 @@ final class DeliveryController
      *
      * Once the delivery has ended, the document goes again to the current recipient, or to the email
      * in the body. It starts from the step that failed, if one did. 409 while a delivery runs; 422
-     * when there is no address at all.
+     * when there is no valid address to send to.
      */
     public function deliver(DeliverRequest $request, Document $document, DeliveryActions $actions): DocumentResource
     {
