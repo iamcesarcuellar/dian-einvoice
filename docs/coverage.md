@@ -71,7 +71,7 @@ A second measure, apart from the backend's: which lines of the web app's code it
 
 - **The tests:** the web app's unit tests, the same ones `make test-frontend` runs: the files `frontend/src/**/*.test.ts`, which Vitest runs in a simulated browser (happy-dom).
 - **The code:** the `.ts` and `.vue` files of `frontend/src`, except for the tests and the type declarations (`.d.ts`). A file that no test loads counts too: the provider compiles it and counts its lines, none of them run. Each file falls in one row: one row for each folder of the first level of `frontend/src` (`api`, `components`, `composables`, `config`, `i18n`, `layouts`, `lib`, `pages`, `router` and `stores`), and two rows of their own. `components/ui` holds the shadcn-vue components, third-party code that `NOTICE` lists, so the `components` row holds the rest of `components`. The root files are `App.vue` and `main.ts`. The rows add up to the total, and `make coverage` fails when a file falls in no row.
-- **The measure:** lines only, as in the backend. A `.vue` file counts the lines of its script, and some of its template's: the lines that the template's compiled code maps back to. Some files count no lines: the files of types alone, the files that only re-export others, and the translation catalogs `en.ts` and `es.ts` of `frontend/src/i18n`, each one exported object.
+- **The measure:** lines only, as in the backend. A `.vue` file counts the lines of its script, and some of its template's: the lines that the template's compiled code maps back to. Some files count no lines: the files of types alone, the files that only re-export others, and the translation catalogs `en.ts` and `es.ts` of `frontend/src/i18n`, each a single exported object.
 - **The provider:** Vitest's coverage with V8, the JavaScript engine of Node.js: `@vitest/coverage-v8` 5.1.2, the same version as Vitest, on Node.js 26 (26.13.1 in the runs that measured these figures). Only `make coverage` turns it on (`frontend/vitest.config.ts`). `make test-frontend` runs the same tests without it.
 
 ### By folder
@@ -120,4 +120,4 @@ make coverage CHECK=1   # measure and compare with what is published, without wr
 
 With `CHECK=1` it writes nothing, and it also fails when a published figure, the backend's or the web app's, is more than half a point from the measured one. Continuous integration runs it in its Coverage job, which writes both tables in the job's summary and keeps the backend's HTML report and the web app's reports as artifacts for 3 days.
 
-The figures carry one decimal. Two runs of `make coverage` counted the same covered lines in every row of both tables.
+The figures carry one decimal. One run of `make coverage` measured them.

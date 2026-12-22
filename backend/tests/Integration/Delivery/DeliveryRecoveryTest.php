@@ -155,7 +155,7 @@ final class DeliveryRecoveryTest extends IntegrationTestCase
 
         $this->assertInstanceOf(RuntimeException::class, $failure);
         $this->assertSame('Synthetic failure: the PDF service could not start.', $failure->getMessage());
-        // The queue retries the job 10 times, with these waits, before it gives up.
+        // The queue tries the job up to 10 times before it gives up, with these waits between tries, the last one repeated.
         $this->assertSame([10, '1,2,5,10,30'], [$payloads[GeneratePdf::class]['maxTries'] ?? null, $payloads[GeneratePdf::class]['backoff'] ?? null]);
         $this->assertSame([['GeneratePdf', 'Synthetic failure: the PDF service could not start.']], $failures);
 

@@ -68,8 +68,9 @@ jobs:
   # another row; when the web app's report leaves out a file it counts, counts another or does not add up to its total;
   # when the thresholds file breaks its rule; when a module of the core measures below its threshold; or when a figure
   # published in docs/coverage.md or the README is more than half a point from the measured one. It writes both measured
-  # tables in the job's summary, and keeps the backend's HTML report and the web app's reports as artifacts, pass or
-  # fail, whenever the job wrote them. With PCOV the backend's tests take longer than in the backend job.
+  # tables in the job's summary when both test runs wrote their reports, and keeps the backend's HTML report and the web
+  # app's reports as artifacts, pass or fail, whenever the job wrote them. With PCOV the backend's tests take longer
+  # than in the backend job.
   coverage:
     name: Coverage
     runs-on: ubuntu-24.04

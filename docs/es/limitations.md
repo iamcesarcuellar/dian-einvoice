@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 b7434e2448ce9213a2590cf6161f291b4072928d13e8bfebfd2dc7216a938dec. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 ad3e718845bbfe77599ce693da0ab20500556881437277d60268bd75be06af01. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -385,7 +385,7 @@ Los stacks network y database solo existen en la etapa de producción, y nunca s
 - make test-tools prueba el codificador de imágenes de make screenshots (e2e/screenshots/encode.mjs). Las pruebas leen de vuelta su salida con decodificadores de PNG, LZW y GIF escritos aparte del codificador, en el mismo archivo de prueba. Ninguna librería de imágenes la revisa.
 - PHPStan corre con un solo worker en el contenedor api-analyse (2 GB), porque las formas de tipos del AWS SDK ocupan alrededor de 1,4 GB.
 - PHPUnit corre en un contenedor propio, api-test (1,5 GB). Las pruebas de concurrencia lo bifurcan en hasta 12 procesos, y cada proceso copia cada página que escribe. En dos ejecuciones completas, el pico del contenedor fue de 416 y 428 MiB, y make test-backend imprime el pico y el límite al final de cada ejecución.
-- make coverage corre las mismas pruebas con PCOV en otro contenedor, api-coverage (1,5 GB), con una imagen que solo él corre. En tres ejecuciones completas, el pico fue de 527, 441 y 444 MiB. [coverage.md](coverage.md) da la cobertura de líneas de cada módulo, los umbrales del núcleo y lo que la medida deja por fuera: los procesos que las pruebas arrancan aparte, las plantillas de Blade, lo que corren make e2e, make checks y la nube emulada, las ramas, y las pruebas de las demás partes.
+- make coverage corre las mismas pruebas con PCOV en otro contenedor, api-coverage (1,5 GB), con una imagen que solo él corre. En tres ejecuciones completas, el pico fue de 527, 441 y 444 MiB. [coverage.md](coverage.md) da la cobertura de líneas de cada módulo, los umbrales del núcleo y lo que la medida deja por fuera: los procesos que las pruebas arrancan aparte, las plantillas de Blade, lo que corren make e2e, make checks y la nube emulada, las ramas, y las pruebas de las demás partes, salvo las pruebas unitarias de la aplicación web, que make coverage mide aparte.
 - checkUnknownProps y checkUnknownEvents de vue-tsc siguen apagados: 390 atributos y listeners pasan directo a los wrappers de shadcn-vue y reka-ui.
 - Las reglas de ESLint que están apagadas llevan su razón en eslint.config.ts.
 - Scramble muestra las reglas de creación para los cuerpos PATCH de los impuestos y las retenciones.
