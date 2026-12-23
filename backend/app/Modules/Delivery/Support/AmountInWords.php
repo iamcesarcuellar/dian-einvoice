@@ -36,10 +36,10 @@ final class AmountInWords
         }
 
         // ICU marks where long Spanish words may break with soft hyphens ("nove\u{AD}cientos"); a whole million takes
-        // "de" before the noun: "un millón de pesos".
+        // "de" before the noun, "un millón de pesos", and so does a whole billón, a million millions.
         $words = str_replace("\u{AD}", '', $words);
 
-        if ($spanish && preg_match('/(millón|millones)$/u', $words) === 1) {
+        if ($spanish && preg_match('/(millón|millones|billón|billones)$/u', $words) === 1) {
             $words .= ' de';
         }
 

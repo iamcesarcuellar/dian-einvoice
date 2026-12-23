@@ -136,6 +136,17 @@ final class LanguageTest extends IntegrationTestCase
         $this->assertSame('Siete millones setecientos mil pesos colombianos', AmountInWords::pesos('7700000', 'es'));
     }
 
+    /** A Spanish billón is a million millions, and it takes "de" before the noun as a million does. */
+    public function test_whole_billones_in_spanish_words_take_de(): void
+    {
+        $this->assertSame('Un billón de pesos colombianos', AmountInWords::pesos('1000000000000', 'es'));
+        $this->assertSame('Dos mil doscientos billones de pesos colombianos', AmountInWords::pesos('2200000000000000', 'es'));
+        $this->assertSame('Un billón de pesos colombianos con 50/100', AmountInWords::pesos('1000000000000.50', 'es'));
+        $this->assertSame('Un billón un millón de pesos colombianos', AmountInWords::pesos('1000001000000', 'es'));
+        $this->assertSame('Un billón un pesos colombianos', AmountInWords::pesos('1000000000001', 'es'));
+        $this->assertSame('One trillion Colombian pesos', AmountInWords::pesos('1000000000000', 'en'));
+    }
+
     /**
      * The validation messages of a problem, by field.
      *
