@@ -10,11 +10,14 @@ body {
     padding: 0;
 }
 
+/* A word wider than its box goes on in the next line. A table would rather grow to hold it, past the edge of the page: the
+   cells whose text someone writes have a max-width, the most a word of theirs may ask for. */
 body {
     font-family: Inter;
     font-size: 8.4pt;
     line-height: 1.45;
     color: #18181b;
+    overflow-wrap: break-word;
 }
 
 table {
@@ -89,10 +92,10 @@ td.foot-qr {
 }
 
 td.foot-text {
+    max-width: 100mm;
     padding-top: 3mm;
     border-top: 0.15mm solid #e4e4e7;
     font-size: 6.4pt;
-    line-height: 1.45;
     color: #52525b;
 }
 
@@ -103,14 +106,38 @@ div.cufe {
     padding-bottom: 1.4mm;
 }
 
+/* With more lines than the box holds: the text starts higher, and its title is as close as the lines (footer.blade.php) */
+td.closer {
+    padding-top: 1mm;
+}
+
+td.closer .label {
+    line-height: inherit;
+}
+
+td.closer div.cufe {
+    padding-top: 0.4mm;
+    padding-bottom: 0.4mm;
+}
+
 div.validation {
     color: #4f46e5;
 }
 
-/* Masthead: the issuer and the document */
-td.masthead {
+/* Masthead: the issuer, at least as tall as the document on its right, which has room for the longest number on one line */
+div.masthead {
     padding-bottom: 6mm;
     border-bottom: 0.25mm solid #18181b;
+}
+
+div.document {
+    float: right;
+    width: 72.8mm;
+}
+
+div.issuer {
+    width: 103.05mm;
+    min-height: 22.2mm;
 }
 
 div.issuer-name {
@@ -155,16 +182,21 @@ div.doc-test {
     padding-top: 1.2mm;
 }
 
-/* Customer, dates and payment */
-td.party {
+/* The customer on the left half, less a gap of 8 mm, and the dates and the payment on the right one, on one page when they
+   fit on it */
+div.parties {
+    page-break-inside: avoid;
     padding-top: 6mm;
     padding-bottom: 8mm;
-    padding-right: 8mm;
 }
 
-td.facts {
-    padding-top: 6mm;
-    padding-bottom: 8mm;
+div.facts {
+    float: right;
+    width: 50%;
+}
+
+div.party {
+    width: 79.95mm;
 }
 
 div.party-name {
@@ -184,7 +216,11 @@ td.fact-value {
     text-align: right;
 }
 
-/* Lines; the header row repeats on every page the table runs over */
+/* Lines; their titles repeat on every page the table runs over, and never stay alone at the end of one */
+tr.titles {
+    page-break-after: avoid;
+}
+
 th.col, th.col-r {
     font-weight: 500;
     font-size: 6.4pt;
@@ -210,6 +246,14 @@ td.cell, td.cell-r, td.cell-muted {
     border-bottom: 0.15mm solid #e4e4e7;
 }
 
+td.cell, td.cell-muted {
+    max-width: 24mm;
+}
+
+td.description {
+    max-width: 15mm;
+}
+
 td.cell-r {
     text-align: right;
     white-space: nowrap;
@@ -219,14 +263,39 @@ td.cell-muted {
     color: #71717a;
 }
 
-/* Totals, amount in words and notes, kept together on the last page */
+/* A line in two rows, its texts above its numbers, with no rule between them and on the same page */
+tr.texts {
+    page-break-after: avoid;
+}
+
+tr.texts th {
+    padding-bottom: 0.8mm;
+    border-bottom: none;
+}
+
+tr.texts td {
+    padding-bottom: 0.8mm;
+    border-bottom: none;
+}
+
+tr.numbers td {
+    padding-top: 0;
+}
+
+/* Totals, amount in words and notes, kept together on the last page when they fit on one: the totals on the right half, and
+   the words on the left one, less a gap of 10 mm */
 div.summary {
     page-break-inside: avoid;
     padding-top: 7mm;
 }
 
-td.words {
-    padding-right: 10mm;
+div.totals {
+    float: right;
+    width: 50%;
+}
+
+div.words {
+    width: 77.95mm;
 }
 
 div.words-text {
@@ -235,7 +304,7 @@ div.words-text {
 }
 
 td.t-label {
-    padding: 1.3mm 0;
+    padding: 1.3mm 1mm 1.3mm 0;
     color: #52525b;
 }
 
