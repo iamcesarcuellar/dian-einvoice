@@ -79,10 +79,14 @@ function eventDetail(event: PaymentEvent): string | null {
       </AlertDescription>
     </Alert>
 
-    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <!--
+      Two columns from 1280 px: the details, and the amount beside them, as wide as it needs. Below that, the amount goes
+      first, across the whole width: beside the details, a long amount would leave them a narrow column.
+    -->
+    <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,max-content)]">
       <div class="grid min-w-0 gap-6">
         <FormSection :title="t('payments.view.details')">
-          <dl class="grid items-start gap-4 sm:grid-cols-3">
+          <dl class="grid items-start gap-4 break-words sm:grid-cols-3">
             <div class="grid gap-0.5 sm:col-span-2">
               <dt class="text-xs text-muted-foreground">{{ t('payments.columns.customer') }}</dt>
               <dd>
@@ -146,9 +150,9 @@ function eventDetail(event: PaymentEvent): string | null {
           <ol class="grid gap-4">
             <li v-for="event in payment.events ?? []" :key="event.id" class="flex gap-3">
               <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="event.type === 'voided' ? 'bg-destructive' : 'bg-success'" aria-hidden="true" />
-              <div class="grid min-w-0 gap-0.5">
+              <div class="grid min-w-0 gap-0.5 break-words">
                 <p class="font-medium">{{ eventLabel(event) }}</p>
-                <p v-if="eventDetail(event)" class="text-xs break-words text-muted-foreground">{{ eventDetail(event) }}</p>
+                <p v-if="eventDetail(event)" class="text-xs text-muted-foreground">{{ eventDetail(event) }}</p>
                 <p class="text-xs text-muted-foreground">
                   {{ formatDateTime(event.occurred_at) }}
                   <template v-if="event.actor"
@@ -161,10 +165,11 @@ function eventDetail(event: PaymentEvent): string | null {
         </FormSection>
       </div>
 
-      <div class="lg:sticky lg:top-20">
+      <div class="order-first xl:sticky xl:top-20 xl:order-none">
         <div class="grid gap-2 rounded-xl border p-5">
           <p class="text-sm font-medium">{{ t('payments.view.amount') }}</p>
-          <p class="text-2xl font-semibold tabular-nums" :class="payment.status === 'voided' ? 'text-muted-foreground line-through' : ''">
+          <!-- An amount is never cut or split: it stays on one line, and the box grows to hold it. -->
+          <p class="text-2xl font-semibold whitespace-nowrap tabular-nums" :class="payment.status === 'voided' ? 'text-muted-foreground line-through' : ''">
             {{ formatMoney(payment.amount) }}
           </p>
           <p class="text-xs text-muted-foreground">

@@ -366,11 +366,13 @@ migrations-check: ## Quality | Refuse a migration that drops or renames without 
 
 # The end-to-end test in a browser (Playwright, profile e2e) against the full stack with the demo data (make demo):
 # sign in, issue an invoice, see it accepted and delivered, open its PDF, record its payment and see it paid; one more
-# in Spanish; then the layout check: every route of the web app and its main dialogs at 1280×720, 1440×900 and
-# 1920×1080, in English and in Spanish, with nothing out of its box and every list at 1440×900 or more in its box; and
-# the unsaved changes warning: in the invoice editor, with the API's responses to its options and its saves held back,
-# and before a company switch from the invoice editor and the company settings, or a sign out.
-e2e: ## Checks on the running stack | Run the browser tests: an invoice from draft to paid, one in Spanish, nothing out of its box at three window sizes, and the unsaved changes warning
+# in Spanish; then the layout check: every route of the web app and its main dialogs at 1024×768, 1280×720, 1440×900
+# and 1920×1080, in English and in Spanish, with the demo data, and the signed-in pages again with the longest values
+# the API accepts, which the test writes into the API's responses: no element or text out of its box, and with the demo
+# data every list at 1440×900 or more in its box; and the unsaved changes warning: in the invoice editor, with the API's
+# responses to its options and its saves held back, and before a company switch from the invoice editor and the company
+# settings, or a sign out.
+e2e: ## Checks on the running stack | Run the browser tests: an invoice from draft to paid, one in Spanish, nothing out of its box at four window sizes and with the longest values, and the unsaved changes warning
 	$(COMPOSE) --profile e2e run --rm --no-deps -T e2e sh -c 'npm ci --no-audit --no-fund && npx playwright test'
 
 # The checks of the stack, in a row, against the demo data (make demo). make dian-schematron stays optional, apart.

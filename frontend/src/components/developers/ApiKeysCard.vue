@@ -89,8 +89,8 @@ function askRevoke(key: ApiKey): void {
         </Button>
       </template>
       <template #cell-name="{ row }">
-        <span class="grid gap-0.5">
-          <span class="font-medium">{{ row.name }}</span>
+        <span class="grid max-w-72 gap-0.5">
+          <span class="truncate font-medium" :title="row.name">{{ row.name }}</span>
           <span v-if="row.custom_rate_limit" class="text-xs text-muted-foreground">{{
             t('developers.keys.perMinute', { count: formatInteger(row.rate_limit_per_minute) }, row.rate_limit_per_minute)
           }}</span>

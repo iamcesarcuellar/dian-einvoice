@@ -85,9 +85,12 @@ function sentence(entry: ActivityEntry): string {
           {{ sentence(entry) }}
           <RouterLink :to="link(entry)" class="font-medium tabular-nums hover:underline">{{ entry.subject.number ?? t('invoices.draft') }}</RouterLink>
           <span v-if="entry.amount" class="text-muted-foreground tabular-nums" :title="formatMoney(entry.amount)"> · {{ formatWholeMoney(entry.amount) }}</span>
-          <span v-if="entry.detail" class="text-muted-foreground"> · {{ entry.detail }}</span>
+          <span v-if="entry.detail" class="wrap-anywhere text-muted-foreground"> · {{ entry.detail }}</span>
         </p>
-        <p class="truncate text-xs text-muted-foreground tabular-nums">
+        <p
+          class="truncate text-xs text-muted-foreground tabular-nums"
+          :title="[entry.subject.customer_name, formatDateTime(entry.occurred_at)].filter(Boolean).join(' · ')"
+        >
           {{ [entry.subject.customer_name, formatDateTime(entry.occurred_at)].filter(Boolean).join(' · ') }}
         </p>
       </div>

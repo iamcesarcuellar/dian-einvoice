@@ -301,7 +301,9 @@ function modeLabel(mode: string): string {
             <span class="block truncate tabular-nums" :title="row.document ?? undefined">{{ row.document ?? '—' }}</span>
           </template>
           <template #cell-result="{ row }">
-            <span class="grid gap-0.5">
+            <!-- A flex column, not a grid, whose items may be narrower than their words (main.css): the column is never
+              narrower than the longest word of the mode and its rules. -->
+            <span class="flex flex-col gap-0.5">
               <span>{{ resultLabel(row.result) }}</span>
               <span v-if="row.mode || row.rules.length > 0" class="text-xs text-muted-foreground">
                 {{ [row.mode ? modeLabel(row.mode) : null, row.rules.join(', ')].filter(Boolean).join(' · ') }}

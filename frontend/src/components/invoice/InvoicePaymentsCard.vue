@@ -52,18 +52,20 @@ const canRecord = computed(() => can('record-payments') && owes.value && props.i
         }}</span>
       </div>
 
-      <dl class="grid gap-3 sm:grid-cols-3">
-        <div class="grid gap-0.5 rounded-lg bg-muted/50 p-3">
+      <!-- Each box is as wide as its label and its amount, which stays on one line: the boxes that do not fit side by side
+        go on to the next line. -->
+      <dl class="flex flex-wrap gap-3">
+        <div class="grid min-w-max flex-1 gap-0.5 rounded-lg bg-muted/50 p-3">
           <dt class="text-xs text-muted-foreground">{{ t('invoices.payments.amountDue') }}</dt>
-          <dd class="font-medium tabular-nums">{{ formatMoney(invoice.totals.amount_due) }}</dd>
+          <dd class="font-medium whitespace-nowrap tabular-nums">{{ formatMoney(invoice.totals.amount_due) }}</dd>
         </div>
-        <div class="grid gap-0.5 rounded-lg bg-muted/50 p-3">
+        <div class="grid min-w-max flex-1 gap-0.5 rounded-lg bg-muted/50 p-3">
           <dt class="text-xs text-muted-foreground">{{ t('invoices.payments.paid') }}</dt>
-          <dd class="font-medium tabular-nums">{{ formatMoney(invoice.paid_amount ?? '0') }}</dd>
+          <dd class="font-medium whitespace-nowrap tabular-nums">{{ formatMoney(invoice.paid_amount ?? '0') }}</dd>
         </div>
-        <div class="grid gap-0.5 rounded-lg p-3" :class="credit ? 'bg-success/10' : 'bg-muted/50'">
+        <div class="grid min-w-max flex-1 gap-0.5 rounded-lg p-3" :class="credit ? 'bg-success/10' : 'bg-muted/50'">
           <dt class="text-xs text-muted-foreground">{{ credit ? t('invoices.payments.customerCredit') : t('invoices.payments.balance') }}</dt>
-          <dd class="font-semibold tabular-nums">{{ formatMoney(credit ? balance.slice(1) : balance) }}</dd>
+          <dd class="font-semibold whitespace-nowrap tabular-nums">{{ formatMoney(credit ? balance.slice(1) : balance) }}</dd>
         </div>
       </dl>
       <p class="-mt-2 text-xs text-muted-foreground">{{ credit ? t('invoices.payments.creditHint') : t('invoices.payments.balanceHint') }}</p>

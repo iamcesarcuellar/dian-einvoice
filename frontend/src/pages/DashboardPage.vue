@@ -125,8 +125,8 @@ const kpis = computed(() => {
       <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Skeleton v-for="index in 4" :key="index" class="h-36 rounded-xl" />
       </div>
-      <div class="grid gap-4 lg:grid-cols-3">
-        <Skeleton class="h-80 rounded-xl lg:col-span-2" />
+      <div class="grid gap-4 xl:grid-cols-3">
+        <Skeleton class="h-80 rounded-xl xl:col-span-2" />
         <Skeleton class="h-80 rounded-xl" />
       </div>
     </div>
@@ -164,7 +164,11 @@ const kpis = computed(() => {
     </template>
 
     <template v-else>
-      <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" :aria-label="t('dashboard.kpis.label')">
+      <!--
+        Two cards to a row below 1280 px, four from there. A card is at least as wide as its amount, which stays on one
+        line: a card that does not fit beside the others goes on to the next row.
+      -->
+      <section class="flex flex-wrap gap-4 *:grow *:basis-full sm:*:basis-[calc(50%-0.75rem)] xl:*:basis-0" :aria-label="t('dashboard.kpis.label')">
         <KpiCard
           v-for="item in kpis"
           :key="item.key"
@@ -177,8 +181,12 @@ const kpis = computed(() => {
         />
       </section>
 
-      <div class="grid gap-4 lg:grid-cols-3">
-        <Card class="lg:col-span-2">
+      <!--
+        Each row splits into columns from 1280 px. Below that, the sidebar leaves the page a tablet's width, and a third of
+        it is too narrow for a chart's axis: each card takes the whole width.
+      -->
+      <div class="grid gap-4 xl:grid-cols-3">
+        <Card class="xl:col-span-2">
           <CardHeader>
             <CardTitle>{{ t('dashboard.monthly.title') }}</CardTitle>
             <CardDescription>{{ t('dashboard.monthly.description') }}</CardDescription>
@@ -204,8 +212,8 @@ const kpis = computed(() => {
         </Card>
       </div>
 
-      <div class="grid gap-4 lg:grid-cols-3">
-        <Card class="lg:col-span-2">
+      <div class="grid gap-4 xl:grid-cols-3">
+        <Card class="xl:col-span-2">
           <CardHeader>
             <CardTitle>{{ t('dashboard.electronic.title') }}</CardTitle>
             <CardDescription>{{
@@ -224,10 +232,10 @@ const kpis = computed(() => {
           </CardContent>
         </Card>
 
-        <NoticesCard :notices="dashboard.notices" />
+        <NoticesCard :notices="dashboard.notices" class="sm:grid-cols-2 xl:grid-cols-1" />
       </div>
 
-      <div class="grid gap-4 lg:grid-cols-3">
+      <div class="grid gap-4 xl:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>{{ t('dashboard.topCustomers.title') }}</CardTitle>
@@ -238,7 +246,7 @@ const kpis = computed(() => {
           </CardContent>
         </Card>
 
-        <Card class="lg:col-span-2">
+        <Card class="xl:col-span-2">
           <CardHeader>
             <CardTitle>{{ t('dashboard.activity.title') }}</CardTitle>
             <CardDescription>{{ t('dashboard.activity.description') }}</CardDescription>

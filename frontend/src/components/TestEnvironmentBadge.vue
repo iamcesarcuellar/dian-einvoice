@@ -12,9 +12,10 @@ const { t } = useI18n()
 <template>
   <Tooltip>
     <TooltipTrigger as-child>
+      <!-- One line, as the top bar measures it: a label that could wrap would let the bar count it narrower than it is. -->
       <button
         type="button"
-        :class="cn('inline-flex h-6 shrink-0 items-center gap-1.5 rounded-4xl border px-2.5 text-xs font-medium', TONE_BADGE.warning)"
+        :class="cn('inline-flex h-6 shrink-0 items-center gap-1.5 rounded-4xl border px-2.5 text-xs font-medium whitespace-nowrap', TONE_BADGE.warning)"
         :aria-label="`${t('environment.label')}. ${t('environment.description')}`"
       >
         <FlaskConicalIcon class="size-3.5" aria-hidden="true" />

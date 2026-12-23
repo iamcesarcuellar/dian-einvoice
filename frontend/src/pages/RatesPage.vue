@@ -134,7 +134,7 @@ function actions(rate: Rate): RowAction[] {
         </Button>
       </template>
       <template #cell-name="{ row }">
-        <span class="font-medium">{{ row.name }}</span>
+        <span class="block max-w-72 truncate font-medium" :title="row.name">{{ row.name }}</span>
       </template>
       <template #cell-type="{ row }">
         <span class="text-muted-foreground">{{ label(typeGroup, row.dian_code) }}</span>

@@ -38,7 +38,7 @@ defineProps<{
     </Breadcrumb>
 
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div class="grid min-w-0 gap-1">
+      <div class="grid min-w-0 gap-1 break-words">
         <div class="flex flex-wrap items-center gap-2">
           <h1 class="text-2xl font-semibold tracking-tight">{{ title }}</h1>
           <slot name="badge" />

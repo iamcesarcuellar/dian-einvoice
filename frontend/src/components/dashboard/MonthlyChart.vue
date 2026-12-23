@@ -119,8 +119,9 @@ function amountTick(tick: number | Date): string {
       </li>
     </ul>
 
-    <!-- The same figures as a table, for screen readers. -->
-    <table class="sr-only">
+    <!-- The same figures as a table, for screen readers. Fixed layout: a table is never narrower than its text otherwise, and
+    the hidden one would reach past the card. -->
+    <table class="sr-only table-fixed">
       <caption>
         {{
           t('dashboard.monthly.title')

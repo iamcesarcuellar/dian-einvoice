@@ -178,12 +178,12 @@ const cancel = useMutation({
           </Button>
         </template>
         <template #cell-name="{ row }">
-          <span class="grid min-w-48 gap-0.5">
-            <span class="inline-flex items-center gap-2 font-medium">
-              {{ row.name }}
+          <span class="grid max-w-80 min-w-48 gap-0.5">
+            <span class="flex min-w-0 items-center gap-2 font-medium">
+              <span class="truncate" :title="row.name">{{ row.name }}</span>
               <Badge v-if="row.is_current_user" variant="outline" class="font-normal">{{ t('team.you') }}</Badge>
             </span>
-            <span class="text-xs text-muted-foreground">{{ row.email }}</span>
+            <span class="truncate text-xs text-muted-foreground" :title="row.email">{{ row.email }}</span>
           </span>
         </template>
         <template #cell-role="{ row }">
@@ -211,7 +211,7 @@ const cancel = useMutation({
         @retry="invitations.refetch()"
       >
         <template #cell-email="{ row }">
-          <span class="font-medium">{{ row.email }}</span>
+          <span class="block max-w-72 truncate font-medium" :title="row.email">{{ row.email }}</span>
         </template>
         <template #cell-role="{ row }">
           <Badge variant="secondary">{{ t(`companies.roles.${row.role}`) }}</Badge>
@@ -220,7 +220,7 @@ const cancel = useMutation({
           <StatusBadge domain="invitation" :status="row.status" />
         </template>
         <template #cell-invited_by="{ row }">
-          <span class="whitespace-nowrap">{{ row.invited_by?.name ?? '—' }}</span>
+          <span class="block max-w-56 truncate" :title="row.invited_by?.name">{{ row.invited_by?.name ?? '—' }}</span>
         </template>
         <template #cell-expires_at="{ row }">
           <span class="whitespace-nowrap tabular-nums" :class="row.status === 'expired' ? 'text-destructive' : ''">{{ formatDateTime(row.expires_at) }}</span>

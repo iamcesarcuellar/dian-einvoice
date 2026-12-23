@@ -81,18 +81,18 @@ A second measure, apart from the backend's: which lines of the web app's code it
 | Folder | Covered lines | Lines | Coverage |
 | --- | ---: | ---: | ---: |
 | api | 17 | 158 | 10.8 % |
-| components, except for components/ui | 1,411 | 2,690 | 52.5 % |
+| components, except for components/ui | 1,431 | 2,693 | 53.1 % |
 | composables | 92 | 124 | 74.2 % |
 | config | 3 | 3 | 100.0 % |
 | i18n | 14 | 19 | 73.7 % |
 | layouts | 0 | 68 | 0.0 % |
 | lib | 127 | 149 | 85.2 % |
-| pages | 277 | 938 | 29.5 % |
+| pages | 274 | 931 | 29.4 % |
 | router | 0 | 52 | 0.0 % |
 | stores | 12 | 15 | 80.0 % |
-| components/ui, from shadcn-vue | 255 | 555 | 45.9 % |
+| components/ui, from shadcn-vue | 265 | 555 | 47.7 % |
 | Root files | 0 | 7 | 0.0 % |
-| Total | 2,208 | 4,778 | 46.2 % |
+| Total | 2,235 | 4,774 | 46.8 % |
 
 <!-- make coverage writes the web app's table up to here -->
 

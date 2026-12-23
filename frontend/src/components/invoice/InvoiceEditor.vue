@@ -437,8 +437,13 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
       <div class="grid min-w-0 gap-6">
         <FormSection v-if="isNote && related" :title="t('notes.reference.title')" :description="t('notes.reference.description')">
           <div class="grid gap-4">
-            <dl class="grid gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-4">
-              <div class="grid min-w-0 gap-0.5">
+            <!--
+              Four columns while the block is 32rem wide or more: the number, the date and the customer, then the total and
+              what is left. Narrower, each takes the room it needs, and what does not fit beside the one before goes on to the
+              next row. An amount is never cut: it keeps to one line.
+            -->
+            <dl class="@container flex flex-wrap gap-3 rounded-lg bg-muted/50 p-3">
+              <div class="grid min-w-0 grow gap-0.5 @lg:grow-0 @lg:basis-[calc(25%-0.5625rem)]">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.number') }}</dt>
                 <dd class="truncate font-medium tabular-nums">
                   <RouterLink :to="{ name: 'invoice', params: { id: related.id } }" class="inline-flex items-center gap-1 hover:underline">
@@ -447,21 +452,21 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                   </RouterLink>
                 </dd>
               </div>
-              <div class="grid min-w-0 gap-0.5">
+              <div class="grid min-w-0 grow gap-0.5 @lg:grow-0 @lg:basis-[calc(25%-0.5625rem)]">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.date') }}</dt>
                 <dd class="truncate tabular-nums">{{ formatDate(related.issue_date) || '—' }}</dd>
               </div>
-              <div class="grid min-w-0 gap-0.5 sm:col-span-2">
+              <div class="grid min-w-0 grow basis-full gap-0.5 @lg:basis-[calc(50%-0.5rem)]">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.customer') }}</dt>
-                <dd class="truncate">{{ related.customer_name ?? '—' }}</dd>
+                <dd class="truncate" :title="related.customer_name ?? undefined">{{ related.customer_name ?? '—' }}</dd>
               </div>
-              <div class="grid min-w-0 gap-0.5">
+              <div class="grid min-w-max grow gap-0.5 @lg:grow-0 @lg:basis-[calc(25%-0.5625rem)]">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.total') }}</dt>
-                <dd class="truncate tabular-nums">{{ formatMoney(related.payable_amount) || '—' }}</dd>
+                <dd class="whitespace-nowrap tabular-nums">{{ formatMoney(related.payable_amount) || '—' }}</dd>
               </div>
-              <div v-if="remaining !== null" class="grid min-w-0 gap-0.5 sm:col-span-3">
+              <div v-if="remaining !== null" class="grid min-w-max grow gap-0.5 @lg:basis-[calc(75%-0.25rem)]">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.remaining') }}</dt>
-                <dd class="truncate font-medium tabular-nums">{{ formatMoney(remaining) }}</dd>
+                <dd class="font-medium whitespace-nowrap tabular-nums">{{ formatMoney(remaining) }}</dd>
               </div>
             </dl>
             <p v-if="remaining !== null" class="text-xs text-muted-foreground">{{ t('notes.reference.remainingHint') }}</p>
@@ -538,7 +543,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
               </div>
               <div class="grid min-w-0 gap-0.5">
                 <dt class="text-xs text-muted-foreground">{{ t('invoices.editor.email') }}</dt>
-                <dd class="truncate">{{ form.contact.email ?? '—' }}</dd>
+                <dd class="truncate" :title="form.contact.email ?? undefined">{{ form.contact.email ?? '—' }}</dd>
               </div>
             </dl>
           </div>
@@ -611,8 +616,9 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
           <div class="grid gap-3">
             <p v-if="errors.lines" class="text-xs text-destructive">{{ errors.lines[0] }}</p>
 
-            <div v-for="(line, index) in form.lines" :key="line.key" class="grid gap-3 rounded-lg border p-3">
-              <div class="grid items-start gap-3 sm:grid-cols-[16rem_minmax(0,1fr)_auto]">
+            <!-- Each line lays out its fields by its own width, not the window's: the totals take a column beside it from 1024 px. -->
+            <div v-for="(line, index) in form.lines" :key="line.key" class="@container grid gap-3 rounded-lg border p-3">
+              <div class="grid items-start gap-3 @lg:grid-cols-[16rem_minmax(0,1fr)_auto]">
                 <FormField :id="`${line.key}-item`" :label="t('invoices.editor.item')" :error="lineError(line.key, 'item_id')">
                   <SearchSelect
                     :id="`${line.key}-item`"
@@ -647,12 +653,19 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                   />
                 </FormField>
 
-                <Button variant="ghost" size="icon" class="sm:mt-6" :disabled="locked" :aria-label="t('invoices.editor.removeLine')" @click="removeLine(index)">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  class="justify-self-end @lg:mt-6 @lg:justify-self-auto"
+                  :disabled="locked"
+                  :aria-label="t('invoices.editor.removeLine')"
+                  @click="removeLine(index)"
+                >
                   <Trash2Icon />
                 </Button>
               </div>
 
-              <div class="grid grid-cols-2 items-start gap-3 sm:grid-cols-[6rem_8rem_minmax(0,1fr)_6.5rem_10rem]">
+              <div class="grid grid-cols-2 items-start gap-3 @lg:grid-cols-3 @2xl:grid-cols-[6rem_8rem_minmax(0,1fr)_6.5rem_10rem]">
                 <FormField :id="`${line.key}-quantity`" :label="t('invoices.editor.quantity')" :error="lineError(line.key, 'quantity')">
                   <DecimalInput
                     :id="`${line.key}-quantity`"
@@ -721,7 +734,8 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                 :disabled="locked"
                 @update:model-value="(checked) => toggleWithholding(withholding.id, checked === true)"
               />
-              {{ withholding.name }}
+              <!-- In a span of its own, the name can be narrower than its longest word, which then breaks. -->
+              <span class="min-w-0 break-words">{{ withholding.name }}</span>
             </label>
           </div>
         </FormSection>

@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · **Español**
 
-<!-- Traducción de docs/coverage.md con SHA-256 588e038cfadf4a95ae3aa41936a545486ca546996feb35c6c971a8da82d784c4. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/coverage.md con SHA-256 516802c9d21220f27652731bae4795924113dd1873ea470178918b139abf611b. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo, y qué líneas del código de la aplicación web ejecutan sus pruebas unitarias, carpeta por carpeta. `make coverage` mide las dos, escribe las dos tablas de abajo y la cifra del README, y revisa los umbrales del núcleo. Una línea cubierta es una línea que una prueba ejecutó, no una línea que una prueba revisó: una prueba puede ejecutar una línea sin hacer ninguna aserción sobre lo que hizo.
 
@@ -83,18 +83,18 @@ Una segunda medida, aparte de la del backend: qué líneas del código de la apl
 | Carpeta | Líneas cubiertas | Líneas | Cobertura |
 | --- | ---: | ---: | ---: |
 | api | 17 | 158 | 10,8 % |
-| components, salvo components/ui | 1.411 | 2.690 | 52,5 % |
+| components, salvo components/ui | 1.431 | 2.693 | 53,1 % |
 | composables | 92 | 124 | 74,2 % |
 | config | 3 | 3 | 100,0 % |
 | i18n | 14 | 19 | 73,7 % |
 | layouts | 0 | 68 | 0,0 % |
 | lib | 127 | 149 | 85,2 % |
-| pages | 277 | 938 | 29,5 % |
+| pages | 274 | 931 | 29,4 % |
 | router | 0 | 52 | 0,0 % |
 | stores | 12 | 15 | 80,0 % |
-| components/ui, de shadcn-vue | 255 | 555 | 45,9 % |
+| components/ui, de shadcn-vue | 265 | 555 | 47,7 % |
 | Archivos de la raíz | 0 | 7 | 0,0 % |
-| Total | 2.208 | 4.778 | 46,2 % |
+| Total | 2.235 | 4.774 | 46,8 % |
 
 <!-- make coverage writes the web app's table up to here -->
 

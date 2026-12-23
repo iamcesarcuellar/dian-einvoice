@@ -173,9 +173,13 @@ function eventsLabel(subscription: WebhookSubscription): string {
           </Button>
         </template>
         <template #cell-url="{ row }">
+          <!-- The address and the description wrap, though a table cell does not, and take two lines at most, with the whole
+            of each in its title. -->
           <span class="grid max-w-md gap-0.5">
-            <span class="font-mono text-xs break-all">{{ row.url }}</span>
-            <span v-if="row.description" class="text-xs text-muted-foreground">{{ row.description }}</span>
+            <span class="line-clamp-2 font-mono text-xs break-all whitespace-normal" :title="row.url">{{ row.url }}</span>
+            <span v-if="row.description" class="line-clamp-2 text-xs whitespace-normal text-muted-foreground" :title="row.description">{{
+              row.description
+            }}</span>
           </span>
         </template>
         <template #cell-events="{ row }">

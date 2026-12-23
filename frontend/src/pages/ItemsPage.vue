@@ -123,8 +123,8 @@ function actions(item: Item): RowAction[] {
       </template>
       <template #cell-name="{ row }">
         <div class="grid min-w-0 max-w-72">
-          <span class="truncate">{{ row.name }}</span>
-          <span v-if="row.description" class="truncate text-xs text-muted-foreground">{{ row.description }}</span>
+          <span class="truncate" :title="row.name">{{ row.name }}</span>
+          <span v-if="row.description" class="truncate text-xs text-muted-foreground" :title="row.description">{{ row.description }}</span>
         </div>
       </template>
       <template #cell-type="{ row }">
@@ -137,7 +137,7 @@ function actions(item: Item): RowAction[] {
         <span class="whitespace-nowrap tabular-nums">{{ formatMoney(row.unit_price) }}</span>
       </template>
       <template #cell-tax="{ row }">
-        <span v-if="row.tax" class="whitespace-nowrap">{{ row.tax.name }}</span>
+        <span v-if="row.tax" class="block max-w-48 truncate" :title="row.tax.name">{{ row.tax.name }}</span>
         <span v-else class="whitespace-nowrap text-muted-foreground">{{ t('items.excluded') }}</span>
       </template>
       <template #cell-status="{ row }">

@@ -164,7 +164,8 @@ const error = computed(() => downloadPdf.error.value ?? downloadPackage.error.va
       <dl class="grid items-start gap-4 sm:grid-cols-2">
         <div class="grid gap-0.5">
           <dt class="text-xs text-muted-foreground">{{ t('invoices.delivery.recipient') }}</dt>
-          <dd class="break-all">{{ delivery?.recipient ?? t('invoices.delivery.noRecipient') }}</dd>
+          <!-- An address breaks where the line ends; the words of the text that says there is none stay whole. -->
+          <dd class="break-words">{{ delivery?.recipient ?? t('invoices.delivery.noRecipient') }}</dd>
         </div>
         <div v-if="time" class="grid gap-0.5">
           <dt class="text-xs text-muted-foreground">{{ time.label }}</dt>

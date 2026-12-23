@@ -158,8 +158,10 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 
 <template>
   <FormSection :title="t('invoices.dian.title')" :description="t('invoices.dian.description')">
-    <div class="grid gap-5">
-      <div class="grid items-start gap-5 sm:grid-cols-[minmax(0,1fr)_auto]">
+    <!-- The QR code goes beside the texts when the card is 28rem wide or more, as from 1280 px. At 1024 px, the sidebar
+         and the invoice's side column leave too little room beside it, and it goes below them. -->
+    <div class="grid gap-5 @container">
+      <div class="grid items-start gap-5 @md:grid-cols-[minmax(0,1fr)_auto]">
         <div class="grid min-w-0 gap-4">
           <div class="flex flex-wrap items-center gap-2">
             <StatusBadge v-if="electronic" domain="electronic" :status="electronicGroup(electronic.status)" />

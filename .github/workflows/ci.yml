@@ -180,7 +180,7 @@ jobs:
           frontend: "true"
       - name: The stack with the synthetic demo data (make demo)
         run: make demo
-      - name: End-to-end test in the browser, and nothing out of its box at three window sizes (make e2e)
+      - name: End-to-end test in the browser, and nothing out of its box at four window sizes and with the longest values (make e2e)
         run: make e2e
       - name: The screenshots' image encoder, the checks on the translations, the Spanish API reference and the decision records, the coverage script, and the load test's summary, product check, charts and page, and how it keeps a run, in the browser tooling's image (make test-tools)
         run: make test-tools

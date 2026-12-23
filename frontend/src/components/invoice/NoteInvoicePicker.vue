@@ -62,9 +62,16 @@ watch(chosen, (invoice) => {
           list-class="min-w-96"
         >
           <template #option="{ option }">
+            <!-- The amount stays whole beside the number; the customer and the date are cut, whole in their tooltip. -->
             <span class="grid min-w-0">
-              <span class="truncate tabular-nums">{{ option.full_number }} · {{ formatMoney(option.totals.payable_amount) }}</span>
-              <span class="truncate text-xs text-muted-foreground">{{ option.customer_name }} · {{ formatDate(option.issue_date) }}</span>
+              <span class="flex min-w-0 gap-1 tabular-nums">
+                <span class="truncate">{{ option.full_number }}</span>
+                <span>·</span>
+                <span class="shrink-0 whitespace-nowrap">{{ formatMoney(option.totals.payable_amount) }}</span>
+              </span>
+              <span class="truncate text-xs text-muted-foreground" :title="`${option.customer_name} · ${formatDate(option.issue_date)}`"
+                >{{ option.customer_name }} · {{ formatDate(option.issue_date) }}</span
+              >
             </span>
           </template>
         </SearchSelect>

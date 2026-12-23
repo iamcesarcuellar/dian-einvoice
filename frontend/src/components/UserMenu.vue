@@ -97,8 +97,8 @@ async function signOut(): Promise<void> {
 
     <DropdownMenuContent align="end" class="w-60">
       <DropdownMenuLabel class="grid gap-0.5 py-2">
-        <span class="truncate text-sm font-medium text-foreground">{{ user?.name }}</span>
-        <span class="truncate text-xs font-normal text-muted-foreground">{{ user?.email }}</span>
+        <span class="truncate text-sm font-medium text-foreground" :title="user?.name">{{ user?.name }}</span>
+        <span class="truncate text-xs font-normal text-muted-foreground" :title="user?.email">{{ user?.email }}</span>
       </DropdownMenuLabel>
       <DropdownMenuSeparator />
       <DropdownMenuItem @select="router.push({ name: 'profile' })">

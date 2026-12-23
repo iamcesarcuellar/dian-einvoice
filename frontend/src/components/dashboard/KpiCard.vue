@@ -51,13 +51,21 @@ const icon = computed(() => (direction.value === 'up' ? TrendingUpIcon : directi
 </script>
 
 <template>
-  <Card class="gap-0 py-0">
+  <Card class="min-w-min gap-0 py-0">
+    <!--
+      The card clips what runs out of it, so its minimum width is its content's narrowest. main.css lets a grid's items be
+      narrower than their content, and Chromium then leaves them out of that width: the amount takes its whole width as
+      its own minimum, so the card is at least as wide as it.
+    -->
     <CardContent class="grid gap-2 p-5">
       <p class="flex items-baseline justify-between gap-2 text-sm font-medium text-muted-foreground">
         <span>{{ label }}</span>
         <span v-if="hint" class="text-xs font-normal">{{ hint }}</span>
       </p>
-      <p class="truncate text-2xl font-semibold tracking-tight tabular-nums" :title="formatMoney(kpi.amount)">{{ formatWholeMoney(kpi.amount) }}</p>
+      <!-- An amount is never cut or split: it stays on one line, and the card is at least as wide as it. -->
+      <p class="min-w-max text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums" :title="formatMoney(kpi.amount)">
+        {{ formatWholeMoney(kpi.amount) }}
+      </p>
       <p class="text-xs text-muted-foreground">{{ countLabel }}</p>
       <p class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
         <span :class="cn('inline-flex items-center gap-1 font-medium tabular-nums', tone)">

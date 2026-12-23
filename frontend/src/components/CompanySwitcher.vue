@@ -41,12 +41,13 @@ async function switchTo(id: string): Promise<void> {
 <template>
   <DropdownMenu :modal="false">
     <DropdownMenuTrigger as-child>
-      <Button variant="ghost" class="h-11 max-w-80 justify-start gap-3 px-2" :aria-label="t('companies.switcher.trigger')">
+      <!-- It gives way first in a narrow header: the name is cut, and the search, the environment and the user menu keep their room. -->
+      <Button variant="ghost" class="h-11 max-w-80 min-w-0 shrink justify-start gap-3 px-2" :aria-label="t('companies.switcher.trigger')">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-md border bg-background text-muted-foreground">
           <Building2Icon class="size-4" />
         </span>
         <span v-if="currentCompany" class="grid min-w-0 text-left leading-tight">
-          <span class="truncate font-medium">{{ currentCompany.name }}</span>
+          <span class="truncate font-medium" :title="currentCompany.name">{{ currentCompany.name }}</span>
           <span class="truncate text-xs font-normal text-muted-foreground tabular-nums">
             {{ t('companies.nit', { nit: formatNit(currentCompany.identification_number, currentCompany.check_digit) }) }}
           </span>
@@ -59,7 +60,7 @@ async function switchTo(id: string): Promise<void> {
       <DropdownMenuLabel>{{ t('companies.switcher.label') }}</DropdownMenuLabel>
       <DropdownMenuItem v-for="company in companies" :key="company.id" class="gap-3" @select="switchTo(company.id)">
         <span class="grid min-w-0 flex-1 leading-tight">
-          <span class="truncate">{{ company.name }}</span>
+          <span class="truncate" :title="company.name">{{ company.name }}</span>
           <span v-if="company.role" class="truncate text-xs text-muted-foreground">{{ t(`companies.roles.${company.role}`) }}</span>
         </span>
         <CheckIcon v-if="company.id === currentCompany?.id" class="text-primary" />

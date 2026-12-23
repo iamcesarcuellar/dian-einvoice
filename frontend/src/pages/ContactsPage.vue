@@ -125,10 +125,14 @@ function actions(contact: Contact): RowAction[] {
     >
       <template #cell-name="{ row }">
         <div class="grid min-w-0 max-w-72">
-          <RouterLink :to="{ name: 'contact-edit', params: { id: row.id } }" class="truncate font-medium text-foreground hover:underline">
+          <RouterLink
+            :to="{ name: 'contact-edit', params: { id: row.id } }"
+            class="truncate font-medium text-foreground hover:underline"
+            :title="row.legal_name"
+          >
             {{ row.legal_name }}
           </RouterLink>
-          <span v-if="row.trade_name" class="truncate text-xs text-muted-foreground">{{ row.trade_name }}</span>
+          <span v-if="row.trade_name" class="truncate text-xs text-muted-foreground" :title="row.trade_name">{{ row.trade_name }}</span>
         </div>
       </template>
       <template #cell-identification="{ row }">
@@ -142,7 +146,7 @@ function actions(contact: Contact): RowAction[] {
         {{ city(row) }}
       </template>
       <template #cell-email="{ row }">
-        <span class="text-muted-foreground">{{ row.email ?? '—' }}</span>
+        <span class="block max-w-72 truncate text-muted-foreground" :title="row.email ?? undefined">{{ row.email ?? '—' }}</span>
       </template>
       <template #cell-status="{ row }">
         <span class="inline-flex flex-wrap items-center gap-1.5">

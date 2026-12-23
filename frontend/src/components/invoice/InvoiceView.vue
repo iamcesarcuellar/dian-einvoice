@@ -374,8 +374,10 @@ const lineColumns = computed<DataTableColumn[]>(() => [
       <div class="grid min-w-0 gap-6">
         <FormSection v-if="isNote" :title="t('notes.view.corrects')">
           <div class="grid gap-4">
-            <dl class="grid items-start gap-4 sm:grid-cols-3">
-              <div class="grid gap-0.5">
+            <!-- The number, the date and the total share a line while they fit, each as wide as its value, which stays on
+              one line; the rest take a line each. -->
+            <dl class="flex flex-wrap items-start gap-4 break-words">
+              <div class="grid min-w-max flex-1 gap-0.5">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.number') }}</dt>
                 <dd class="font-medium tabular-nums">
                   <RouterLink v-if="related" :to="{ name: 'invoice', params: { id: related.id } }" class="inline-flex items-center gap-1 hover:underline">
@@ -385,23 +387,23 @@ const lineColumns = computed<DataTableColumn[]>(() => [
                   <template v-else>—</template>
                 </dd>
               </div>
-              <div class="grid gap-0.5">
+              <div class="grid min-w-max flex-1 gap-0.5">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.date') }}</dt>
                 <dd class="tabular-nums">{{ formatDate(related?.issue_date) || '—' }}</dd>
               </div>
-              <div class="grid gap-0.5">
+              <div class="grid min-w-max flex-1 gap-0.5">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.total') }}</dt>
-                <dd class="tabular-nums">{{ formatMoney(related?.payable_amount) || '—' }}</dd>
+                <dd class="whitespace-nowrap tabular-nums">{{ formatMoney(related?.payable_amount) || '—' }}</dd>
               </div>
-              <div class="grid gap-0.5 sm:col-span-3">
+              <div class="grid basis-full gap-0.5">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.view.invoiceCufe') }}</dt>
                 <dd class="font-mono text-xs break-all">{{ related?.cufe ?? '—' }}</dd>
               </div>
-              <div class="grid gap-0.5 sm:col-span-3">
+              <div class="grid basis-full gap-0.5">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.correction.concept') }}</dt>
                 <dd>{{ concept }}</dd>
               </div>
-              <div class="grid gap-0.5 sm:col-span-3">
+              <div class="grid basis-full gap-0.5">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.correction.reason') }}</dt>
                 <dd class="whitespace-pre-line">{{ invoice.reason_text || '—' }}</dd>
               </div>
@@ -410,7 +412,7 @@ const lineColumns = computed<DataTableColumn[]>(() => [
         </FormSection>
 
         <FormSection :title="t('invoices.view.customer')">
-          <div v-if="customer" class="grid gap-1">
+          <div v-if="customer" class="grid gap-1 break-words">
             <p class="font-medium">{{ customer.legal_name }}</p>
             <p class="text-muted-foreground tabular-nums">{{ identification }}</p>
             <p v-if="location" class="text-muted-foreground">{{ location }}</p>
@@ -422,7 +424,9 @@ const lineColumns = computed<DataTableColumn[]>(() => [
         </FormSection>
 
         <FormSection :title="t('invoices.view.details')">
-          <dl class="grid items-start gap-4 sm:grid-cols-3">
+          <!-- Three columns from 1280 px: at 1024 px, the sidebar and the side column leave this card too narrow for a third
+            to hold a resolution's number. -->
+          <dl class="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <div class="grid gap-0.5">
               <dt class="text-xs text-muted-foreground">{{ t('invoices.view.issueDate') }}</dt>
               <dd class="tabular-nums">{{ formatDate(invoice.issue_date) || '—' }}</dd>
@@ -495,7 +499,7 @@ const lineColumns = computed<DataTableColumn[]>(() => [
           <ol class="grid gap-4">
             <li v-for="event in invoice.events ?? []" :key="event.id" class="flex gap-3">
               <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="toneClass[eventTone(event)]" aria-hidden="true" />
-              <div class="grid min-w-0 gap-0.5">
+              <div class="grid min-w-0 gap-0.5 break-words">
                 <p class="font-medium">{{ eventLabel(event) }}</p>
                 <p
                   v-if="eventDetail(event)"

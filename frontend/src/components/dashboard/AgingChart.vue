@@ -99,7 +99,8 @@ function amountTick(tick: number | Date): string {
       </VisXYContainer>
     </ChartContainer>
 
-    <table class="sr-only">
+    <!-- Fixed layout: a table is never narrower than its text otherwise, and the hidden one would reach past the card. -->
+    <table class="sr-only table-fixed">
       <caption>
         {{
           t('dashboard.aging.title')

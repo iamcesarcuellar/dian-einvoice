@@ -93,7 +93,7 @@ function actions(payment: Payment): RowAction[] {
       <span class="whitespace-nowrap tabular-nums">{{ formatDate(row.payment_date) }}</span>
     </template>
     <template #cell-customer="{ row }">
-      <span class="block max-w-64 truncate">{{ row.customer_name }}</span>
+      <span class="block max-w-64 truncate" :title="row.customer_name">{{ row.customer_name }}</span>
     </template>
     <template #cell-means="{ row }">
       <span class="whitespace-nowrap text-muted-foreground">{{ label('paymentMeans', row.payment_means_code) }}</span>

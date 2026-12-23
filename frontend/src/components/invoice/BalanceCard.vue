@@ -73,22 +73,24 @@ function confirmVoid(): void {
 <template>
   <FormSection :title="t('notes.balance.title')" :description="t('notes.balance.description')">
     <div class="grid gap-5">
-      <dl v-if="balance" class="grid gap-3 sm:grid-cols-4">
-        <div class="grid gap-0.5 rounded-lg bg-muted/50 p-3">
+      <!-- Each box is as wide as its label and its amount, which stays on one line: the boxes that do not fit side by side
+        go on to the next line. -->
+      <dl v-if="balance" class="flex flex-wrap gap-3">
+        <div class="grid min-w-max flex-1 gap-0.5 rounded-lg bg-muted/50 p-3">
           <dt class="text-xs text-muted-foreground">{{ t('notes.balance.total') }}</dt>
-          <dd class="font-medium tabular-nums">{{ formatMoney(balance.total) }}</dd>
+          <dd class="font-medium whitespace-nowrap tabular-nums">{{ formatMoney(balance.total) }}</dd>
         </div>
-        <div class="grid gap-0.5 rounded-lg bg-muted/50 p-3">
+        <div class="grid min-w-max flex-1 gap-0.5 rounded-lg bg-muted/50 p-3">
           <dt class="text-xs text-muted-foreground">{{ t('notes.balance.credited') }}</dt>
-          <dd class="font-medium tabular-nums">{{ formatMoney(balance.credited) }}</dd>
+          <dd class="font-medium whitespace-nowrap tabular-nums">{{ formatMoney(balance.credited) }}</dd>
         </div>
-        <div class="grid gap-0.5 rounded-lg bg-muted/50 p-3">
+        <div class="grid min-w-max flex-1 gap-0.5 rounded-lg bg-muted/50 p-3">
           <dt class="text-xs text-muted-foreground">{{ t('notes.balance.debited') }}</dt>
-          <dd class="font-medium tabular-nums">{{ formatMoney(balance.debited) }}</dd>
+          <dd class="font-medium whitespace-nowrap tabular-nums">{{ formatMoney(balance.debited) }}</dd>
         </div>
-        <div class="grid gap-0.5 rounded-lg bg-muted/50 p-3">
+        <div class="grid min-w-max flex-1 gap-0.5 rounded-lg bg-muted/50 p-3">
           <dt class="text-xs text-muted-foreground">{{ t('notes.balance.balance') }}</dt>
-          <dd class="font-semibold tabular-nums">{{ formatMoney(balance.balance) }}</dd>
+          <dd class="font-semibold whitespace-nowrap tabular-nums">{{ formatMoney(balance.balance) }}</dd>
         </div>
       </dl>
 
@@ -110,7 +112,7 @@ function confirmVoid(): void {
             </span>
           </template>
           <template #cell-concept="{ row }">
-            <span class="block max-w-64 truncate">{{ conceptOf(row) }}</span>
+            <span class="block max-w-64 truncate" :title="conceptOf(row)">{{ conceptOf(row) }}</span>
           </template>
           <template #cell-total="{ row }">
             <span class="whitespace-nowrap tabular-nums">{{ row.type === 'credit_note' ? '−' : '+' }} {{ formatMoney(row.payable_amount) }}</span>

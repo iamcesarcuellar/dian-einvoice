@@ -204,12 +204,12 @@ function documentRoute(document: SearchDocument): RouteLocationRaw {
   return { name: DOCUMENT_ROUTES[document.type].detail, params: { id: document.id } }
 }
 
+/** The details of a document before its amount, which the row draws apart: they are cut when they do not fit, the amount never. */
 function documentDetails(document: SearchDocument): string {
   return [
     document.related_number ? t('palette.corrects', { number: document.related_number }) : null,
     document.customer_name,
     formatDate(document.issue_date) || null,
-    formatMoney(document.payable_amount),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -255,7 +255,13 @@ function seeAll(name: string): () => void {
                 <FileTextIcon class="text-muted-foreground" aria-hidden="true" />
                 <span class="grid min-w-0 flex-1">
                   <span class="truncate font-medium tabular-nums">{{ document.full_number ?? t('invoices.draft') }}</span>
-                  <span class="truncate text-xs text-muted-foreground tabular-nums">{{ documentDetails(document) }}</span>
+                  <span class="flex min-w-0 gap-1 text-xs text-muted-foreground tabular-nums">
+                    <template v-if="documentDetails(document)">
+                      <span class="truncate" :title="documentDetails(document)">{{ documentDetails(document) }}</span>
+                      <span>·</span>
+                    </template>
+                    <span class="shrink-0 whitespace-nowrap">{{ formatMoney(document.payable_amount) }}</span>
+                  </span>
                 </span>
                 <StatusBadge v-if="document.electronic_status" domain="electronic" :status="electronicGroup(document.electronic_status)" compact />
                 <StatusBadge v-else domain="document" :status="document.status" />
@@ -273,7 +279,13 @@ function seeAll(name: string): () => void {
                   <span class="truncate font-medium tabular-nums"
                     >{{ document.full_number ?? t('invoices.draft') }} · {{ t(`palette.noteTypes.${document.type}`) }}</span
                   >
-                  <span class="truncate text-xs text-muted-foreground tabular-nums">{{ documentDetails(document) }}</span>
+                  <span class="flex min-w-0 gap-1 text-xs text-muted-foreground tabular-nums">
+                    <template v-if="documentDetails(document)">
+                      <span class="truncate" :title="documentDetails(document)">{{ documentDetails(document) }}</span>
+                      <span>·</span>
+                    </template>
+                    <span class="shrink-0 whitespace-nowrap">{{ formatMoney(document.payable_amount) }}</span>
+                  </span>
                 </span>
                 <StatusBadge v-if="document.electronic_status" domain="electronic" :status="electronicGroup(document.electronic_status)" compact />
                 <StatusBadge v-else domain="document" :status="document.status" />
@@ -290,9 +302,13 @@ function seeAll(name: string): () => void {
                 <WalletIcon class="text-muted-foreground" aria-hidden="true" />
                 <span class="grid min-w-0 flex-1">
                   <span class="truncate font-medium tabular-nums">{{ payment.full_number }}</span>
-                  <span class="truncate text-xs text-muted-foreground tabular-nums"
-                    >{{ payment.customer_name }} · {{ formatDate(payment.payment_date) }} · {{ formatMoney(payment.amount) }}</span
-                  >
+                  <span class="flex min-w-0 gap-1 text-xs text-muted-foreground tabular-nums">
+                    <span class="truncate" :title="`${payment.customer_name} · ${formatDate(payment.payment_date)}`"
+                      >{{ payment.customer_name }} · {{ formatDate(payment.payment_date) }}</span
+                    >
+                    <span>·</span>
+                    <span class="shrink-0 whitespace-nowrap">{{ formatMoney(payment.amount) }}</span>
+                  </span>
                 </span>
                 <StatusBadge v-if="payment.status === 'voided'" domain="payment" :status="payment.status" />
               </CommandItem>
@@ -311,10 +327,12 @@ function seeAll(name: string): () => void {
               >
                 <UsersIcon class="text-muted-foreground" aria-hidden="true" />
                 <span class="grid min-w-0 flex-1">
-                  <span class="truncate font-medium">{{ contact.legal_name }}</span>
-                  <span class="truncate text-xs text-muted-foreground tabular-nums">{{
-                    [contactIdentification(contact), contact.email].filter(Boolean).join(' · ')
-                  }}</span>
+                  <span class="truncate font-medium" :title="contact.legal_name">{{ contact.legal_name }}</span>
+                  <span
+                    class="truncate text-xs text-muted-foreground tabular-nums"
+                    :title="[contactIdentification(contact), contact.email].filter(Boolean).join(' · ')"
+                    >{{ [contactIdentification(contact), contact.email].filter(Boolean).join(' · ') }}</span
+                  >
                 </span>
                 <StatusBadge v-if="!contact.is_active" domain="record" status="inactive" />
               </CommandItem>
@@ -333,8 +351,12 @@ function seeAll(name: string): () => void {
               >
                 <PackageIcon class="text-muted-foreground" aria-hidden="true" />
                 <span class="grid min-w-0 flex-1">
-                  <span class="truncate font-medium">{{ item.name }}</span>
-                  <span class="truncate text-xs text-muted-foreground tabular-nums">{{ item.code }} · {{ formatMoney(item.unit_price) }}</span>
+                  <span class="truncate font-medium" :title="item.name">{{ item.name }}</span>
+                  <span class="flex min-w-0 gap-1 text-xs text-muted-foreground tabular-nums">
+                    <span class="truncate" :title="item.code">{{ item.code }}</span>
+                    <span>·</span>
+                    <span class="shrink-0 whitespace-nowrap">{{ formatMoney(item.unit_price) }}</span>
+                  </span>
                 </span>
                 <StatusBadge v-if="!item.is_active" domain="record" status="inactive" />
               </CommandItem>
