@@ -598,7 +598,10 @@ export interface InvoiceDelivery {
   retrying: boolean
   next_attempt_at: string | null
   recipient: string | null
-  /** The customer email frozen on the invoice; null for the final consumer. */
+  /**
+   * The customer email frozen on the document, which the delivery sends to; null when the customer has no valid email
+   * address, as with the final consumer, who has none.
+   */
   customer_email: string | null
   delivered_at: string | null
   /** Why the delivery failed, while failed. */

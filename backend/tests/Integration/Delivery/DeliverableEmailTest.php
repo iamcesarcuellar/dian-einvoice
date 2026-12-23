@@ -3,6 +3,8 @@
 namespace Tests\Integration\Delivery;
 
 use App\Modules\Billing\Enums\DeliveryStatus;
+use App\Modules\Billing\Enums\DocumentType;
+use App\Modules\Billing\Enums\ElectronicStatus;
 use App\Modules\Billing\Models\Document;
 use App\Modules\Delivery\Mail\InvoiceDeliveryMail;
 use App\Modules\Delivery\Models\DeliveryAttempt;
@@ -140,15 +142,55 @@ final class DeliverableEmailTest extends IntegrationTestCase
             // Send again without an address: there is none to send to, and the API asks for one.
             $api->postJson("/api/v1/invoices/{$invoice->id}/deliver")
                 ->assertUnprocessable()
-                ->assertJsonPath('errors.email', ['The customer has no valid email address. Enter the address to send the invoice to.']);
+                ->assertJsonPath('errors.email', ['The customer has no valid email address. Enter the address to send the document to.']);
             $api->postJson("/api/v1/invoices/{$invoice->id}/deliver", [], self::SPANISH)
                 ->assertUnprocessable()
-                ->assertJsonPath('errors.email', ['El cliente no tiene un correo válido. Escribe el correo al que quieres enviar la factura.']);
+                ->assertJsonPath('errors.email', ['El cliente no tiene un correo válido. Escribe el correo al que quieres enviar el documento.']);
 
             // Nothing starts: the delivery keeps its run, and no email is tried.
             $this->assertSame([DeliveryStatus::NotApplicable, 1, null], [$invoice->refresh()->delivery_status, $invoice->delivery_run, $invoice->delivery_recipient]);
             $this->assertSame(0, DeliveryAttempt::query()->where('document_id', $invoice->id)->count());
         }
+    }
+
+    public function test_a_notes_delivery_refusals_name_the_document_in_both_languages(): void
+    {
+        $company = $this->company();
+        $api = $this->signedIn($company->user, $company);
+
+        // A credit note of an invoice to the final consumer, who has no email address: its delivery does not apply.
+        $invoice = $this->acceptedInvoice($company);
+        $note = $this->runChain($this->issue($company, $this->draftNote($company, DocumentType::CreditNote, $invoice, '10000')));
+        $this->assertSame([ElectronicStatus::Accepted, DeliveryStatus::NotApplicable], [$note->electronic_status, $note->delivery_status]);
+
+        // Send again without an address: there is none to send to, and the API asks for one.
+        $api->postJson("/api/v1/credit-notes/{$note->id}/deliver")
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email', ['The customer has no valid email address. Enter the address to send the document to.']);
+        $api->postJson("/api/v1/credit-notes/{$note->id}/deliver", [], self::SPANISH)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.email', ['El cliente no tiene un correo válido. Escribe el correo al que quieres enviar el documento.']);
+
+        // With an address the delivery starts, and while it runs Send again is refused.
+        $api->postJson("/api/v1/credit-notes/{$note->id}/deliver", ['email' => 'billing@synthetic-customer.example'])
+            ->assertOk()
+            ->assertJsonPath('data.delivery.status', 'pending');
+        $api->postJson("/api/v1/credit-notes/{$note->id}/deliver")
+            ->assertConflict()
+            ->assertJsonPath('detail', "This document's delivery is running right now.");
+        $api->postJson("/api/v1/credit-notes/{$note->id}/deliver", [], self::SPANISH)
+            ->assertConflict()
+            ->assertJsonPath('detail', 'La entrega de este documento está en curso en este momento.');
+
+        // A debit note the local simulator has not accepted yet: issued, and its chain not run.
+        $issued = $this->issue($company, $this->draftNote($company, DocumentType::DebitNote, $invoice, '10000'));
+        $this->assertSame([ElectronicStatus::Pending, null], [$issued->electronic_status, $issued->delivery_status]);
+        $api->postJson("/api/v1/debit-notes/{$issued->id}/deliver", ['email' => 'billing@synthetic-customer.example'])
+            ->assertConflict()
+            ->assertJsonPath('detail', 'Only documents accepted by the local simulator are delivered to the customer.');
+        $api->postJson("/api/v1/debit-notes/{$issued->id}/deliver", ['email' => 'billing@synthetic-customer.example'], self::SPANISH)
+            ->assertConflict()
+            ->assertJsonPath('detail', 'Solo se entregan al cliente los documentos que el simulador local aceptó.');
     }
 
     public function test_the_delivery_sends_to_the_addresses_the_api_takes(): void

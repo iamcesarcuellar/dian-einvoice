@@ -132,7 +132,7 @@ final class DeliveryFilesTest extends IntegrationTestCase
         // While that delivery runs, a second request is refused.
         $api->postJson("/api/v1/invoices/{$failed->id}/pdf/regenerate")
             ->assertConflict()
-            ->assertJsonPath('detail', "This invoice's delivery is running right now.");
+            ->assertJsonPath('detail', "This document's delivery is running right now.");
         $this->assertSame(1, $this->events($failed, DeliveryEvents::PDF_DUE, 2));
 
         $delivered = $this->runChain($failed);

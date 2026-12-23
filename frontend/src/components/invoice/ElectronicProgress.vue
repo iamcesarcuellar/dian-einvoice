@@ -10,7 +10,8 @@ import { cn } from '@/lib/utils'
  * The six steps of an issued invoice, Issued, XML, Signed, Sent, Accepted and Delivered, as the
  * electronic document chain and then the customer delivery move them. The invoice page refreshes
  * it every 2 seconds until both end. A rejection or a failure shows on the step where it happened;
- * when the customer has no email, the last step says the delivery does not apply.
+ * when the customer has no valid email address, as with the final consumer, who has none, the last
+ * step says the delivery does not apply.
  */
 const props = defineProps<{
   electronic: ElectronicDocument
