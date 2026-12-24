@@ -5,6 +5,9 @@ namespace Tests\Integration\Payments;
 use App\Modules\Billing\Models\NumberTemplate;
 use App\Modules\Billing\Tools\TemporaryCompany;
 use App\Support\Outbox\OutboxEvent;
+use Illuminate\Database\Connection;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Tests\IntegrationTestCase;
 use Tests\Support\DocumentRequests;
 use Tests\Support\NumberingRequests;
@@ -16,8 +19,8 @@ use Tests\Support\PaymentRequests;
  * gives a number twice. So the receipt numbering is not left pointing at a used number: 422 on next_number, with the first
  * unused number after it when the range has one, as for a document's numbering. A numbering can still come to a used
  * number as it advances. A payment then gets 409: it is not recorded, no invoice changes and the numbering does not move.
- * A numbering with payments is not deleted, and one the company gets on a payment starts at an unused number. Each message
- * comes in the request's language. Every value enters through the API.
+ * A numbering with payments is not deleted, and one the company gets on a payment starts after the used numbers. Each
+ * message comes in the request's language. Every value enters through the API.
  */
 final class ReceiptNumberTest extends IntegrationTestCase
 {
@@ -150,21 +153,35 @@ final class ReceiptNumberTest extends IntegrationTestCase
         $this->assertSame($before, $state());
     }
 
-    /** Without a default numbering, a payment gets the company a new one of the prefix RC. */
-    public function test_the_numbering_a_payment_creates_starts_at_an_unused_number(): void
+    /**
+     * Without a default numbering, a payment gets the company a new one of the prefix RC. It starts after the last number
+     * that a receipt has with that prefix, so it does not come to a used one as it advances.
+     */
+    public function test_the_numbering_a_payment_creates_starts_after_the_used_numbers(): void
     {
         [$company, $invoice] = $this->payable();
         $first = $this->receiptNumbering($company);
         $this->assertSame([201, 'RC1'], $this->pay($company, $invoice));
-        $this->assertSame([200, 2], $this->change($company, $first, ['is_default' => false]));
+        $this->assertSame([200, 3], $this->change($company, $first, ['next_number' => 3]));
+        $this->assertSame([201, 'RC3'], $this->pay($company, $invoice));
+        $this->assertSame([200, 4], $this->change($company, $first, ['is_default' => false]));
 
-        $this->assertSame([201, 'RC2'], $this->pay($company, $invoice));
+        $this->assertSame([[201, 'RC4'], [201, 'RC5']], [$this->pay($company, $invoice), $this->pay($company, $invoice)]);
         $this->assertNotSame($first, $this->receiptNumbering($company));
 
         // A numbering without payments is deleted, the default one too.
         $unused = $this->create($company, [...$this->range('RX', 1, 99, 'payment'), 'is_default' => true]);
         $this->assertSame([204, null], $this->remove($company, $unused));
-        $this->assertSame([201, 'RC3'], $this->pay($company, $invoice));
+        $this->assertSame([201, 'RC6'], $this->pay($company, $invoice));
+
+        // RC1 and 9 make RC19, a number of its range. RC9 and 99999999 make one that is not.
+        foreach ([['RC1', 9, 'RC19'], ['RC9', 99_999_999, 'RC999999999']] as [$prefix, $number, $receipt]) {
+            $other = $this->create($company, [...$this->range($prefix, $number, $number + 1, 'payment'), 'is_default' => true]);
+            $this->assertSame([201, $receipt], $this->pay($company, $invoice));
+            $this->assertSame([200, $number + 1], $this->change($company, $other, ['is_default' => false]));
+        }
+
+        $this->assertSame([201, 'RC20'], $this->pay($company, $invoice));
     }
 
     /**
@@ -185,6 +202,60 @@ final class ReceiptNumberTest extends IntegrationTestCase
                 ? [[201, "R{$round}1"], self::DELETION_REFUSED['en']]
                 : [[201, 'RC'.++$deleted], [204, null]], $answers, "Round {$round}");
         }
+    }
+
+    /**
+     * A payment locks its numbering through the index of the ranges by type, and then the range. A deletion that locked the
+     * range first would wait for the payment at the index, and the payment for the deletion at the range. A request with an
+     * Idempotency-Key, which the web app sends with every payment, does not run again after such a deadlock.
+     *
+     * Here the deletion holds its numbering and is about to remove it when the payment asks for it: each process tells the
+     * other through a socket. The payment first asks without waiting, so it holds all it can of the numbering before the
+     * deletion goes on.
+     */
+    public function test_a_payment_waits_for_the_deletion_of_its_numbering(): void
+    {
+        [$company, $invoice] = $this->payable();
+        $numbering = $this->receiptNumbering($company);
+        $sockets = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        $this->assertIsArray($sockets);
+        [$deletion, $payment] = $sockets;
+        // Only if the other process fails before it says anything.
+        stream_set_timeout($deletion, 30);
+        stream_set_timeout($payment, 30);
+
+        $outcomes = Parallel::run(2, function (int $index) use ($company, $invoice, $numbering, $deletion, $payment): array {
+            $reached = false;
+
+            DB::connection()->beforeExecuting(function (string $query, array $bindings, Connection $connection) use ($index, $deletion, $payment, &$reached): void {
+                if ($reached || ! str_contains($query, 'number_templates') || ! ($index === 0 ? str_starts_with($query, 'delete') : str_ends_with($query, 'for update'))) {
+                    return;
+                }
+
+                $reached = true;
+
+                if ($index === 0) {
+                    fwrite($deletion, '.');
+                    fread($deletion, 1);
+
+                    return;
+                }
+
+                fread($payment, 1);
+
+                try {
+                    $connection->select("{$query} nowait", $bindings);
+                } catch (QueryException) {
+                    // The deletion holds the numbering, as expected.
+                }
+
+                fwrite($payment, '.');
+            });
+
+            return $index === 0 ? $this->remove($company, $numbering) : $this->payWithKey($company, $invoice, 'synthetic-payment');
+        });
+
+        $this->assertSame([[204, null], [[201, 'RC1'], null]], array_column($outcomes, 'value'));
     }
 
     /**

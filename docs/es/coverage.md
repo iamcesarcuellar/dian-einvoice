@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · **Español**
 
-<!-- Traducción de docs/coverage.md con SHA-256 f4e8db6c7df76fb8298516aa1cd9bea705f86d1f648823bf5f03a45d2a872348. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/coverage.md con SHA-256 ca6b8e85e837b662feafe137e577aae792df6fc25ef50c5dc910a0e72201c794. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo, y qué líneas del código de la aplicación web ejecutan sus pruebas unitarias, carpeta por carpeta. `make coverage` mide las dos, escribe las dos tablas de abajo y la cifra del README, y revisa los umbrales del núcleo. Una línea cubierta es una línea que una prueba ejecutó, no una línea que una prueba revisó: una prueba puede ejecutar una línea sin hacer ninguna aserción sobre lo que hizo.
 
@@ -19,21 +19,21 @@ Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo, 
 
 | Módulo | Líneas cubiertas | Líneas | Cobertura | Umbral |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 2.137 | 2.196 | 97,3 % | 95 % |
+| Billing | 2.139 | 2.198 | 97,3 % | 95 % |
 | Catalog | 507 | 546 | 92,9 % | — |
 | Delivery | 1.593 | 1.671 | 95,3 % | 90 % |
 | Developers | 1.072 | 1.246 | 86,0 % | — |
 | Dian | 2.057 | 2.181 | 94,3 % | 90 % |
 | Identity | 1.052 | 1.119 | 94,0 % | — |
-| Payments | 471 | 486 | 96,9 % | 95 % |
+| Payments | 479 | 494 | 97,0 % | 95 % |
 | Reference | 83 | 194 | 42,8 % | — |
 | Workspace | 316 | 472 | 66,9 % | — |
 | Código común: Http, Providers, Rules, Support | 1.552 | 1.904 | 81,5 % | — |
 | Comandos de revisión | 21 | 1.893 | 1,1 % | — |
 | Datos de ejemplo | 116 | 404 | 28,7 % | — |
-| Total | 10.977 | 14.312 | 76,7 % | — |
+| Total | 10.987 | 14.322 | 76,7 % | — |
 
-El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 6.258 de 6.534 líneas, 95,8 %.
+El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 6.268 de 6.544 líneas, 95,8 %.
 
 <!-- make coverage writes up to here -->
 

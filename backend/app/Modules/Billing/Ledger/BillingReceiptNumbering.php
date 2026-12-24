@@ -6,11 +6,11 @@ use App\Modules\Billing\Enums\NumberingStatus;
 use App\Modules\Billing\Enums\NumberingType;
 use App\Modules\Billing\Listeners\ProvisionReceiptNumbering;
 use App\Modules\Billing\Models\NumberTemplate;
-use App\Modules\Billing\Services\UsedNumbers;
 use App\Modules\Identity\Models\Company;
 use App\Modules\Identity\Tenancy\CurrentCompany;
 use App\Modules\Payments\Ports\ReceiptNumber;
 use App\Modules\Payments\Ports\ReceiptNumbering;
+use App\Modules\Payments\Ports\RecordedReceipts;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -23,7 +23,7 @@ final class BillingReceiptNumbering implements ReceiptNumbering
 {
     public function __construct(
         private readonly CurrentCompany $currentCompany,
-        private readonly UsedNumbers $numbers,
+        private readonly RecordedReceipts $receipts,
     ) {}
 
     public function next(): ReceiptNumber
@@ -60,8 +60,8 @@ final class BillingReceiptNumbering implements ReceiptNumbering
 
     /**
      * Creates the default range once, with the company row locked so two first payments cannot both
-     * create it. It starts at the first number that no receipt has with its prefix: an earlier range,
-     * no longer the default, may have given some.
+     * create it. An earlier range, no longer the default, may have given numbers with its prefix: it
+     * starts after the last of them, so it does not come to a used one as it advances.
      */
     private function provision(): NumberTemplate
     {
@@ -70,9 +70,9 @@ final class BillingReceiptNumbering implements ReceiptNumbering
         $template = $this->lock();
 
         if ($template === null) {
-            $next = $this->numbers->firstUnused(NumberingType::Payment, ProvisionReceiptNumbering::PREFIX, ProvisionReceiptNumbering::FROM, ProvisionReceiptNumbering::TO);
-            // With every number used, the range is exhausted, and the payment is refused for that.
-            ProvisionReceiptNumbering::create($this->currentCompany->id(), $next ?? ProvisionReceiptNumbering::TO + 1);
+            $last = $this->receipts->lastNumber(ProvisionReceiptNumbering::PREFIX, ProvisionReceiptNumbering::TO);
+            // With the range's last number used, it is created exhausted, and the payment is refused for that.
+            ProvisionReceiptNumbering::create($this->currentCompany->id(), $last === null ? ProvisionReceiptNumbering::FROM : $last + 1);
             $template = $this->lock();
         }
 

@@ -21,6 +21,12 @@ interface RecordedReceipts
     public function withFullNumber(array $fullNumbers): array;
 
     /**
+     * The largest number, up to the one given, that makes the full number of a receipt after this
+     * prefix, whichever numbering gave it; null when none does.
+     */
+    public function lastNumber(string $prefix, int $upTo): ?int;
+
+    /**
      * The numbers, of those given, that the numbering already gave, with its prefix or an earlier one.
      *
      * @param  list<int>  $numbers

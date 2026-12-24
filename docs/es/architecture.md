@@ -2,7 +2,7 @@
 
 [English](../architecture.md) · **Español**
 
-<!-- Traducción de docs/architecture.md con SHA-256 a7af1247e5b39c73a563f044c44c6bc6dddbc228d9936778aca3f6713316ef45. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/architecture.md con SHA-256 5a8d80b8b6937d52d53069e52b545ef5b90b4f39493aa366d87e3b7763dc2f0d. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Cómo está construida la aplicación: qué hace y con quién habla, sus módulos, su modelo de datos, el ciclo de vida de un documento, las decisiones de diseño que hay detrás y las garantías que las pruebas sostienen. La arquitectura de AWS sobre la que corre en la nube está en [infrastructure.md](infrastructure.md); aquí, las rutas son relativas a `backend/`, salvo las que empiezan en la raíz del repositorio.
 
@@ -45,7 +45,7 @@ Cuántas líneas `use App\Modules\…` tiene cada módulo (fila) por cada uno de
 
 | De \ a | Billing | Catalog | Delivery | Developers | Dian | Identity | Payments | Reference |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Billing | – | 17 | 6 | 1 | 18 | 32 | 15 | 24 |
+| Billing | – | 17 | 6 | 1 | 18 | 32 | 16 | 24 |
 | Catalog | | – | | | | 14 | | 26 |
 | Delivery | 52 | | – | | 15 | 12 | | 12 |
 | Developers | 7 | | 1 | – | 1 | 28 | 3 | |

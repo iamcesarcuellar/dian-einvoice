@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Two documents of a company with the same type never have the same full number, which is the prefix and the number
- * together: A and 123 make the one of A1 and 23, and the index on the prefix and the number lets both in. Drafts have no
- * number, so they never collide. This only adds the index, so it fails on a database where a full number is already
+ * together: A with 123 and A1 with 23 both make A123, and the index on the prefix and the number lets both in. Drafts have
+ * no number, so they never collide. This only adds the index, so it fails on a database where a full number is already
  * repeated; the changelog gives the query that finds one.
  */
 return new class extends Migration

@@ -23,7 +23,7 @@ final class UsedNumbers
      * The first number, from one to the last of the range, that is unused with this type and prefix; null when none is. The
      * numbering, when it exists, never gives a receipt a number again either, not even after its prefix changes.
      */
-    public function firstUnused(NumberingType $type, string $prefix, int $number, int $last, ?string $numberingId = null): ?int
+    public function firstUnused(NumberingType $type, string $prefix, int $number, int $last, ?string $numberingId): ?int
     {
         for ($from = $number; $from <= $last; $from += self::BATCH) {
             $numbers = range($from, min($from + self::BATCH - 1, $last));

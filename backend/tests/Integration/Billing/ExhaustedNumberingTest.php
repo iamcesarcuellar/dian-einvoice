@@ -59,6 +59,23 @@ final class ExhaustedNumberingTest extends IntegrationTestCase
         $this->assertSame(self::OUTSIDE, $this->change($company, $wide, ['to_number' => 4]));
     }
 
+    /** The next number of a range that gave the largest number is one past it: only that range has it, and it can send it. */
+    public function test_a_numbering_that_gave_the_largest_number_takes_those_changes_too(): void
+    {
+        $company = $this->company();
+        $range = $this->range('XL', 9_999_999_999, 9_999_999_999);
+        $numbering = $this->create($company, $range);
+        $this->assertSame('XL9999999999', $this->issued($company, $numbering));
+        unset($range['technical_key']);
+
+        $this->assertSame([200, 10_000_000_000], $this->change($company, $numbering, [...$range, 'next_number' => 10_000_000_000, 'is_active' => false]));
+        $this->assertSame(['exhausted', false], $this->read($company, $numbering, 'status', 'is_active'));
+
+        $tooLarge = fn (int $largest): array => [422, ['next_number' => ["The next number field must not be greater than {$largest}."]]];
+        $this->assertSame($tooLarge(10_000_000_000), $this->change($company, $numbering, ['next_number' => 10_000_000_001]));
+        $this->assertSame($tooLarge(9_999_999_999), $this->change($company, null, [...$this->range('XM', 1, 9_999_999_999), 'next_number' => 10_000_000_000]));
+    }
+
     public function test_an_exhausted_numbering_is_widened_up_to_an_unused_number(): void
     {
         $company = $this->company();

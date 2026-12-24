@@ -54,8 +54,8 @@ final class NumberTemplateController
      *
      * The next number cannot make a full number that a document of the company with the same type
      * already has or, in a range of payment receipts, one of its receipts. The full number is the
-     * prefix and the number together, so A and 123 make the one of A1 and 23. That returns 422, on
-     * next_number, and the message gives the first unused number after it, if the range has one.
+     * prefix and the number together, so A with 123 and A1 with 23 both make A123. That returns 422,
+     * on next_number, and the message gives the first unused number after it, if the range has one.
      */
     public function store(NumberTemplateRequest $request): JsonResponse
     {
@@ -94,7 +94,8 @@ final class NumberTemplateController
      * either, not even with another prefix.
      *
      * An exhausted range takes the changes that leave its next number as it is, such as deactivating
-     * it or new dates, and one that widens it, so that its next number is inside it again.
+     * it or new dates, and one that widens it, so that its next number is inside it again. Widening
+     * it returns 422, on next_number, when that number is already used.
      */
     public function update(NumberTemplateRequest $request, NumberTemplate $numberTemplate): NumberTemplateResource
     {
@@ -121,8 +122,12 @@ final class NumberTemplateController
     public function destroy(NumberTemplate $numberTemplate, RecordedReceipts $receipts): Response
     {
         DB::transaction(function () use ($numberTemplate, $receipts): void {
-            // Locked before asking: a payment taking a number ends first, and no other takes one after it.
-            NumberTemplate::query()->whereKey($numberTemplate->getKey())->lockForUpdate()->first();
+            // Locked before asking: a payment taking a number ends first, and no other takes one after it. Locked by type,
+            // as a payment finds its range: by its id, this would hold the range and wait for its place in the index by
+            // type, which a payment holds while it waits for the range.
+            if ($numberTemplate->document_type === NumberingType::Payment) {
+                NumberTemplate::query()->where('document_type', NumberingType::Payment)->lockForUpdate()->get();
+            }
 
             // The payments have no foreign key to the range, so the database would let it go.
             if ($receipts->numberedBy($numberTemplate->id)) {

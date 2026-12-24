@@ -28,13 +28,15 @@ final class NumberTemplateRequest extends FormRequest
     public function rules(): array
     {
         $required = $this->template() === null ? ['required'] : ['sometimes', 'required'];
+        // A range that gave the largest number is left one past it, and a request can send that one as it is.
+        $maxNext = max(self::MAX_NUMBER, $this->template()->next_number ?? 0);
 
         return [
             'document_type' => [...$required, Rule::enum(NumberingType::class)],
             'prefix' => ['nullable', 'string', 'regex:/^[A-Z0-9]{1,4}$/'],
             'from_number' => [...$required, 'integer', 'min:0', 'max:'.self::MAX_NUMBER],
             'to_number' => [...$required, 'integer', 'min:0', 'max:'.self::MAX_NUMBER],
-            'next_number' => [...$required, 'integer', 'min:0', 'max:'.self::MAX_NUMBER],
+            'next_number' => [...$required, 'integer', 'min:0', 'max:'.$maxNext],
             'resolution_number' => ['nullable', 'string', 'max:30'],
             'resolution_date' => ['nullable', 'date_format:Y-m-d'],
             'valid_from' => ['nullable', 'date_format:Y-m-d'],

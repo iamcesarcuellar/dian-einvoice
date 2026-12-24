@@ -18,6 +18,19 @@ final class PaymentReceipts implements RecordedReceipts
         return array_filter(Payment::query()->whereIn('full_number', $fullNumbers)->pluck('full_number')->all(), is_string(...));
     }
 
+    public function lastNumber(string $prefix, int $upTo): ?int
+    {
+        $number = 'cast(substring(full_number, ?) as unsigned)';
+        $start = strlen($prefix) + 1;
+        $last = Payment::query()
+            ->where('full_number', 'regexp', "^{$prefix}[0-9]+$")
+            ->whereRaw("{$number} <= ?", [$start, $upTo])
+            ->selectRaw("max({$number}) as last_number", [$start])
+            ->value('last_number');
+
+        return is_numeric($last) ? (int) $last : null;
+    }
+
     public function givenBy(string $numberingId, array $numbers): array
     {
         return array_filter(Payment::query()->where('number_template_id', $numberingId)->whereIn('number', $numbers)->pluck('number')->all(), is_int(...));

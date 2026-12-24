@@ -67,10 +67,10 @@ final class PaymentController
      * above what is left to collect on its invoice, when the invoice is not an accepted invoice of
      * that customer, or when the amounts add up to more than a payment can hold.
      *
-     * Two receipts of a company never have the same number. When the receipt numbering's next number
-     * is already used, recording returns 409: no payment is recorded and nothing is applied. Correct
-     * that next number, then record the payment again, with a new Idempotency-Key if the request had
-     * one.
+     * Two receipts of a company never have the same full number, the prefix and the number together.
+     * When the receipt numbering's next number is already used, recording returns 409: no payment is
+     * recorded and nothing is applied. Correct that next number, then record the payment again, with a
+     * new Idempotency-Key if the request had one.
      */
     public function store(RecordPaymentRequest $request, RecordPayment $record): JsonResponse
     {
