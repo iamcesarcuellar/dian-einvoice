@@ -18,6 +18,7 @@ use Brick\Math\BigDecimal;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Tests\IntegrationTestCase;
+use Tests\Support\DocumentRequests;
 use Tests\Support\Parallel;
 
 /**
@@ -26,6 +27,8 @@ use Tests\Support\Parallel;
  */
 final class NotesTest extends IntegrationTestCase
 {
+    use DocumentRequests;
+
     public function test_credit_notes_never_credit_more_than_is_left_and_the_balance_follows(): void
     {
         $company = $this->company();
@@ -58,6 +61,31 @@ final class NotesTest extends IntegrationTestCase
         $this->assertSame([true, false], $this->sorted(array_column($outcomes, 'ok')));
         $this->assertContains(ValidationException::class, array_column($outcomes, 'exception'));
         $this->assertSame(1, Document::query()->whereKey($notes)->where('status', DocumentStatus::Issued)->count());
+    }
+
+    /** Through the API, in the requests a client of it sends. */
+    public function test_a_rejected_credit_note_must_still_fit_what_is_left_to_credit_when_it_is_resent(): void
+    {
+        $company = $this->company();
+        $this->noteNumbering($company, 'credit-notes', 'NC');
+        $body = fn (string $amount): array => ['lines' => [['description' => 'Synthetic consulting service', 'quantity' => '1', 'unit_price' => $amount, 'tax_id' => null]]];
+        $this->accepted($company, 'invoices', $body('100000'));
+
+        // The simulator rejects the first note, and another one of the same amount takes its room: 40,000 are left.
+        $first = $this->draft($company, 'credit-notes', $body('60000'));
+        $this->simulator()->setMode($company->company->identification_number, ['mode' => 'reject', 'rule' => 'CAU14', 'count' => 1]);
+        $this->assertSame([200, '60000.00'], $this->issueAnswer($company, 'credit-notes', $first));
+        $this->assertSame(ElectronicStatus::Rejected, $this->runChain(Document::query()->findOrFail($first))->electronic_status);
+        $this->accepted($company, 'credit-notes', $body('60000'));
+
+        // The first one is not sent again.
+        $api = $this->signedIn($company->user, $company);
+        $resend = fn (string $language): array => $this->answer($api->postJson("/api/v1/credit-notes/{$first}/resend", [], ['Accept-Language' => $language]));
+        $this->assertSame([
+            'en' => [422, ['lines' => ['The credit note is for $ 60.000,00, more than the $ 40.000,00 left to credit on invoice TST1.']]],
+            'es' => [422, ['lines' => ['La nota crédito es por $ 60.000,00, más de los $ 40.000,00 que quedan por acreditar en la factura TST1.']]],
+        ], ['en' => $resend('en'), 'es' => $resend('es')]);
+        $this->assertSame(ElectronicStatus::Rejected, $this->runChain(Document::query()->findOrFail($first))->electronic_status);
     }
 
     public function test_a_void_takes_all_that_is_left_and_closes_the_invoice_to_notes(): void

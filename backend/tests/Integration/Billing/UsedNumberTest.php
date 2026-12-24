@@ -14,10 +14,11 @@ use Tests\Support\DocumentRequests;
 /**
  * Two documents of a company never have the same type, prefix and number, so a numbering cannot be left pointing at a
  * number a document already has. A new one, or a change of the type, the prefix or the next number of one, gets 422 on
- * next_number then, with the first unused number after it when the range has one. A numbering can still come to a used
- * number: it was saved so before this rule, or it went back to a gap and filled it. Issuing with it gets 409, the document
- * stays a draft and nothing moves. Both messages come in the request's language. Every value enters through the API,
- * except for the next number of a numbering saved before the rule, which the API no longer takes.
+ * next_number then, with the first unused number after it when the range has one. The rule checks only the next number a
+ * request sets, so a numbering can still point at a used one: it was saved so before the rule, or it came to it as it
+ * issued. Issuing with it gets 409, the document stays a draft and nothing moves. Both messages come in the request's
+ * language. Every value enters through the API, except for the next number of a numbering saved before the rule, which
+ * the API no longer takes.
  */
 final class UsedNumberTest extends IntegrationTestCase
 {

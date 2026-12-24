@@ -226,9 +226,10 @@ final class IssueDocument
     /**
      * Saves the document with its number and its CUFE or CUDE, which no other document can have.
      *
-     * A numbering can point at a used number: it was saved so before NumberTemplateRequest refused
-     * it, or it went back to a gap and filled it. The document gets 409, and is issued once the
-     * numbering's next number is corrected.
+     * A numbering can still point at a used number. NumberTemplateRequest checks only the next
+     * number a request sets: one saved before that check can point at one, and so can one that came
+     * to it as it issued. The document gets 409, and is issued once the numbering's next number is
+     * corrected.
      *
      * A CUDE takes the number of the note, its second, its values and its customer, but not its
      * type, and a numbering of credit notes can share its prefix with one of debit notes. So two
