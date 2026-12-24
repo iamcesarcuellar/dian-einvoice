@@ -4199,7 +4199,7 @@
         "/credit-notes/{document}/issue": {
             "post": {
                 "operationId": "credit-notes.issue",
-                "description": "El borrador toma el siguiente n\u00famero de su numeraci\u00f3n y queda definitivo, y la cadena de su documento electr\u00f3nico arranca en segundo plano (estado pending). Una segunda petici\u00f3n devuelve 409. Un borrador que no est\u00e1 listo, una numeraci\u00f3n que no se puede usar o una nota cr\u00e9dito por encima de lo que queda por acreditar en su factura devuelve 422.",
+                "description": "El borrador toma el siguiente n\u00famero de su numeraci\u00f3n y queda definitivo, y la cadena de su documento electr\u00f3nico arranca en segundo plano (estado pending). Una segunda petici\u00f3n devuelve 409. Un borrador que no est\u00e1 listo, una numeraci\u00f3n que no se puede usar o una nota cr\u00e9dito por encima de lo que queda por acreditar en su factura devuelve 422.\n\nLo mismo devuelve una nota que podr\u00eda llevar el saldo de su factura m\u00e1s all\u00e1 del valor m\u00e1s alto que le cabe, por encima o por debajo de cero. La revisi\u00f3n cuenta las notas emitidas de la factura que no fueron rechazadas, incluidas las que todav\u00eda esperan al simulador local.",
                 "summary": "Emitir un borrador",
                 "tags": [
                     "Notas cr\u00e9dito"
@@ -5005,7 +5005,7 @@
         "/credit-notes/{document}/resend": {
             "post": {
                 "operationId": "credit-notes.resend",
-                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML. Una nota cr\u00e9dito debe seguir cabiendo en lo que queda por acreditar. Si no, 409.",
+                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML; si no, 409. Una nota debe seguir cabiendo en el saldo de su factura, como cuando se emiti\u00f3; si no, 422.",
                 "summary": "Reenviar un documento rechazado",
                 "tags": [
                     "Notas cr\u00e9dito"
@@ -9625,7 +9625,7 @@
         "/debit-notes/{document}/issue": {
             "post": {
                 "operationId": "debit-notes.issue",
-                "description": "El borrador toma el siguiente n\u00famero de su numeraci\u00f3n y queda definitivo, y la cadena de su documento electr\u00f3nico arranca en segundo plano (estado pending). Una segunda petici\u00f3n devuelve 409. Un borrador que no est\u00e1 listo, una numeraci\u00f3n que no se puede usar o una nota cr\u00e9dito por encima de lo que queda por acreditar en su factura devuelve 422.",
+                "description": "El borrador toma el siguiente n\u00famero de su numeraci\u00f3n y queda definitivo, y la cadena de su documento electr\u00f3nico arranca en segundo plano (estado pending). Una segunda petici\u00f3n devuelve 409. Un borrador que no est\u00e1 listo, una numeraci\u00f3n que no se puede usar o una nota cr\u00e9dito por encima de lo que queda por acreditar en su factura devuelve 422.\n\nLo mismo devuelve una nota que podr\u00eda llevar el saldo de su factura m\u00e1s all\u00e1 del valor m\u00e1s alto que le cabe, por encima o por debajo de cero. La revisi\u00f3n cuenta las notas emitidas de la factura que no fueron rechazadas, incluidas las que todav\u00eda esperan al simulador local.",
                 "summary": "Emitir un borrador",
                 "tags": [
                     "Notas d\u00e9bito"
@@ -10431,7 +10431,7 @@
         "/debit-notes/{document}/resend": {
             "post": {
                 "operationId": "debit-notes.resend",
-                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML. Una nota cr\u00e9dito debe seguir cabiendo en lo que queda por acreditar. Si no, 409.",
+                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML; si no, 409. Una nota debe seguir cabiendo en el saldo de su factura, como cuando se emiti\u00f3; si no, 422.",
                 "summary": "Reenviar un documento rechazado",
                 "tags": [
                     "Notas d\u00e9bito"
@@ -14667,7 +14667,7 @@
         "/invoices/{document}/issue": {
             "post": {
                 "operationId": "invoices.issue",
-                "description": "El borrador toma el siguiente n\u00famero de su numeraci\u00f3n y queda definitivo, y la cadena de su documento electr\u00f3nico arranca en segundo plano (estado pending). Una segunda petici\u00f3n devuelve 409. Un borrador que no est\u00e1 listo, una numeraci\u00f3n que no se puede usar o una nota cr\u00e9dito por encima de lo que queda por acreditar en su factura devuelve 422.",
+                "description": "El borrador toma el siguiente n\u00famero de su numeraci\u00f3n y queda definitivo, y la cadena de su documento electr\u00f3nico arranca en segundo plano (estado pending). Una segunda petici\u00f3n devuelve 409. Un borrador que no est\u00e1 listo, una numeraci\u00f3n que no se puede usar o una nota cr\u00e9dito por encima de lo que queda por acreditar en su factura devuelve 422.\n\nLo mismo devuelve una nota que podr\u00eda llevar el saldo de su factura m\u00e1s all\u00e1 del valor m\u00e1s alto que le cabe, por encima o por debajo de cero. La revisi\u00f3n cuenta las notas emitidas de la factura que no fueron rechazadas, incluidas las que todav\u00eda esperan al simulador local.",
                 "summary": "Emitir un borrador",
                 "tags": [
                     "Facturas"
@@ -15473,7 +15473,7 @@
         "/invoices/{document}/resend": {
             "post": {
                 "operationId": "invoices.resend",
-                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML. Una nota cr\u00e9dito debe seguir cabiendo en lo que queda por acreditar. Si no, 409.",
+                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML; si no, 409. Una nota debe seguir cabiendo en el saldo de su factura, como cuando se emiti\u00f3; si no, 422.",
                 "summary": "Reenviar un documento rechazado",
                 "tags": [
                     "Facturas"

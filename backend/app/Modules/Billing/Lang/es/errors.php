@@ -48,6 +48,10 @@ return [
     'describe_correction' => 'Describe la corrección en :min a :max caracteres.',
     'choose_invoice' => 'Elige la factura emitida que corrige la nota.',
     'credit_exceeds' => 'La nota crédito es por :amount, más de los :remaining que quedan por acreditar en la factura :number.',
+    'balance_exceeds' => [
+        'highest' => 'Con esta nota, el saldo de la factura :number, sin contar sus pagos, podría subir a :amount, más de los :limit que le caben.',
+        'lowest' => 'Con esta nota, el saldo de la factura :number podría bajar a :amount, menos de los :limit que le caben.',
+    ],
     'void_mismatch' => 'Una nota crédito que anula la factura :number debe ser por todo lo que queda por acreditar, :remaining, o por menos de un peso por debajo; esta es por :amount.',
     'void_reason' => 'Anulación de la factura :number del :date: se acredita todo lo que quedaba por acreditar, :remaining.',
 

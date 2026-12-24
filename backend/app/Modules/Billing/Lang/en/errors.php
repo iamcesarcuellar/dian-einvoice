@@ -47,6 +47,10 @@ return [
     'describe_correction' => 'Describe the correction in :min to :max characters.',
     'choose_invoice' => 'Choose the issued invoice the note corrects.',
     'credit_exceeds' => 'The credit note is for :amount, more than the :remaining left to credit on invoice :number.',
+    'balance_exceeds' => [
+        'highest' => 'With this note, the balance of invoice :number, before its payments, could rise to :amount, more than the :limit it can hold.',
+        'lowest' => 'With this note, the balance of invoice :number could fall to :amount, less than the :limit it can hold.',
+    ],
     'void_mismatch' => 'A credit note that voids invoice :number must be for all that is left to credit, :remaining, or less than one peso below it; this one is for :amount.',
     'void_reason' => 'Void of invoice :number of :date: all that was left to credit, :remaining, is credited.',
 

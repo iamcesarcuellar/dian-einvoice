@@ -213,6 +213,10 @@ final class DocumentController
      * document chain starts in the background (status pending). A second request returns 409. A draft
      * that is not ready, a numbering that cannot be used, or a credit note above what is left to
      * credit on its invoice returns 422.
+     *
+     * So does a note that could take its invoice's balance past the largest amount it can hold, above
+     * or below zero. The check counts the notes issued for the invoice and not rejected, those still
+     * waiting for the local simulator included.
      */
     public function issue(Request $request, Document $document, IssueDocument $issue): DocumentResource
     {
@@ -274,7 +278,8 @@ final class DocumentController
      * Resend a rejected document.
      *
      * After the local simulator rejected the document, the chain runs again from the XML
-     * generation. A credit note must still fit what is left to credit. Otherwise 409.
+     * generation; otherwise 409. A note must still fit its invoice's balance, as when it was issued;
+     * otherwise 422.
      */
     public function resend(Request $request, Document $document, ElectronicDocumentActions $actions): DocumentResource
     {

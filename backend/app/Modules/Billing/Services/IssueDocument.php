@@ -40,10 +40,12 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * document row, then, for a note, the invoice it corrects, then the numbering row (always in that
  * order, so concurrent issues queue instead of deadlocking). It takes the next number, freezes the
  * copies and stamps the CUFE of an invoice or the CUDE of a note. The lock on the invoice makes the
- * credit ceiling hold between notes issued at the same time. Any failure rolls everything back, so
- * a number is never skipped or repeated; deadlocks are retried. The same transaction records the
- * issued event, which starts the electronic document chain: generating and signing the XML,
- * sending it to the DIAN (the local simulator) and recording the answer all run in the queue.
+ * credit ceiling and the limit of its balance hold between notes issued at the same time. Any
+ * failure rolls everything back, so a number is never skipped or repeated. A deadlock is retried,
+ * except in a request with an Idempotency-Key, whose own transaction wraps this one.
+ * The same transaction records the issued event, which starts the electronic document chain:
+ * generating and signing the XML, sending it to the DIAN (the local simulator) and recording the
+ * answer all run in the queue.
  *
  * @phpstan-import-type LineCopy from DocumentPricing
  * @phpstan-import-type WithholdingCopy from DocumentPricing
@@ -102,18 +104,25 @@ final class IssueDocument
 
             // Totals are recalculated on the server from the line copies, which were just checked
             // against the current taxes and withholdings. Nothing is written yet.
-            $payable = $this->pricing->calculate($lines, $withholdings)->totals->payableAmount;
+            $totals = $this->pricing->calculate($lines, $withholdings)->totals;
 
-            if (! $payable->isPositive()) {
+            if (! $totals->payableAmount->isPositive()) {
                 throw ValidationException::withMessages(['lines' => [__('billing::errors.zero_total')]]);
             }
 
             if ($invoice !== null) {
-                $this->balances->assertFits($document, $invoice, $payable);
+                $this->balances->assertCreditFits($document, $invoice, $totals->payableAmount);
             }
 
             // 3. The numbering, locked last. From here on every write is serialized by these locks.
             $template = $this->lockNumbering($document);
+
+            // After the numbering, never before: this check also holds back a new note next to the
+            // invoice's, and the request that creates that note has already locked the numbering.
+            if ($invoice !== null) {
+                $this->balances->assertReceivableFits($document, $invoice, $totals->amountDue);
+            }
+
             $number = $template->next_number;
             $template->next_number = $number + 1;
             $template->save();
