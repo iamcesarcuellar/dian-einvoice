@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { checkDecisions, isDecisionFile, namedBaseOf } from './decisions.mjs'
+// The tests of the READMEs' test figures, which run with these.
+import './totals.test.mjs'
 
 const CHANGELOG = '# Changelog\n\n## [Unreleased]\n\nNothing yet.\n\n## [1.1.0] - 2026-11-24\n\nMore.\n\n## [1.0.0] - 2026-11-24\n\nThe first.\n'
 

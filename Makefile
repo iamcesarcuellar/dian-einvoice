@@ -222,10 +222,12 @@ lint: ## Quality | Run the formatters and linters, then docs-check; the stack ne
 # with no paragraph left in English (e2e/docs/translations.mjs; the declared differences in
 # e2e/docs/translations.json). The decision records keep their form, their numbering and their index in both
 # languages (e2e/docs/decisions.mjs). The Spanish API reference has the same contract as the English one, with every
-# text a person reads translated or declared the same (e2e/docs/reference.mjs). docs/cost.md is what make cost writes,
-# and docs/performance.md, its Spanish pair, their charts and both READMEs' sentence on the load test are what make
-# load-report writes from the runs in scripts/load/runs (e2e/load/report.mjs --check), with no figure written by hand.
-docs-check: ## Quality | Check the docs' make targets, files, links, anchors, images, diagrams, translations and decision records, the Spanish API reference, the cost estimate and the load test's page
+# text a person reads translated or declared the same (e2e/docs/reference.mjs). The total of tests on each README's
+# first screen is the sum of its test rows, and the tooling's count that of its breakdown (e2e/docs/totals.mjs).
+# docs/cost.md is what make cost writes, and docs/performance.md, its Spanish pair, their charts and both READMEs'
+# sentence on the load test are what make load-report writes from the runs in scripts/load/runs (e2e/load/report.mjs
+# --check), with no figure written by hand.
+docs-check: ## Quality | Check the docs' make targets, files, links, anchors, images, diagrams, translations and decision records, the Spanish API reference, the READMEs' test totals, the cost estimate and the load test's page
 	$(COMPOSE) --profile e2e run --rm --no-deps -T -v $(CURDIR):/repo:ro e2e sh -c 'npm ci --no-audit --no-fund && node docs/check.mjs /repo && node /repo/scripts/cost/estimate.mjs --check /repo && node load/report.mjs --check /repo'
 
 # Seal the Spanish translations that follow their original again (e2e/docs/stamp.mjs): the original's SHA-256 goes
@@ -331,16 +333,17 @@ test-simulator: ## Quality | Run the DIAN simulator's tests (node:test)
 # Tests of the repository's tooling (node:test), which need nothing but Node.js; they run in the container of the
 # browser tooling. The image encoder of make screenshots (e2e/screenshots/encode.mjs): its PNG, LZW, palette and GIF,
 # read back by decoders written apart from it. The checks of the translations (e2e/docs/translations.mjs), of the API
-# reference in Spanish (e2e/docs/reference.mjs) and of the decision records (e2e/docs/decisions.mjs): what they
-# compare, and the cases they must fail on. The coverage script of make coverage (e2e/docs/coverage.mjs): how it sums
-# each file into one row, writes between its marks, holds the thresholds to their rule and compares what is published.
-# The load test's summary (e2e/load/summary.mjs): its percentiles, its objectives against docs/observability.md, the
-# limits on what k6 left unsent and what the API refused, the clock, and the steps' verdict; and its product check
-# (e2e/load/check.mjs), with the cases it must fail on. What keeps a run (e2e/load/save.mjs) and refuses one whose clock
-# did not hold, the charts drawn from it (e2e/load/charts.mjs), and docs/performance.md's script (e2e/load/report.mjs)
-# with the check make docs-check runs. The repository is mounted read-only at /repo for the files they read:
-# docs/observability.md and scripts/load/config.json.
-test-tools: ## Quality | Run the repository tooling's tests (node:test): the screenshots' image encoder, the translation checks, the decision records' check, the coverage script and the load test's tools
+# reference in Spanish (e2e/docs/reference.mjs), of the decision records (e2e/docs/decisions.mjs) and of the READMEs'
+# test totals (e2e/docs/totals.mjs, whose tests decisions.test.mjs imports): what they compare, and the cases they must
+# fail on. The coverage script of make coverage (e2e/docs/coverage.mjs): how it sums each file into one row, writes
+# between its marks, holds the thresholds to their rule and compares what is published. The load test's summary
+# (e2e/load/summary.mjs): its percentiles, its objectives against docs/observability.md, the limits on what k6 left
+# unsent and what the API refused, the clock, and the steps' verdict; and its product check (e2e/load/check.mjs), with
+# the cases it must fail on. What keeps a run (e2e/load/save.mjs) and refuses one whose clock did not hold, the charts
+# drawn from it (e2e/load/charts.mjs), and docs/performance.md's script (e2e/load/report.mjs) with the check make
+# docs-check runs. The repository is mounted read-only at /repo for the files they read: docs/observability.md and
+# scripts/load/config.json.
+test-tools: ## Quality | Run the repository tooling's tests (node:test): the screenshots' image encoder, the translation checks, the decision records' check, the READMEs' test totals, the coverage script and the load test's tools
 	$(COMPOSE) --profile e2e run --rm --no-deps -T -v $(CURDIR):/repo:ro e2e node --test screenshots/encode.test.mjs docs/translations.test.mjs docs/reference.test.mjs docs/decisions.test.mjs docs/coverage.test.mjs load/summary.test.mjs load/check.test.mjs load/save.test.mjs load/charts.test.mjs load/report.test.mjs
 
 # Tests of the infrastructure as code (node:test), without a network: the origin verifier of the edge, then the CDK

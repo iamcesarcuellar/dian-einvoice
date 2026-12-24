@@ -5,8 +5,9 @@
 // exists and keeps to its size (a screenshot of docs/assets 400 KB, a GIF 5 MB); every Mermaid diagram can be drawn, by
 // Mermaid itself in the browser of the container; every document has its Spanish translation, which follows it and
 // keeps its code, links, figures and structure (translations.mjs); the decision records keep their form, their numbers
-// and their index, in both languages (decisions.mjs); and the API reference in Spanish, openapi.es.json, describes the
-// contract of openapi.json with every text translated (reference.mjs). It writes nothing.
+// and their index, in both languages (decisions.mjs); the API reference in Spanish, openapi.es.json, describes the
+// contract of openapi.json with every text translated (reference.mjs); and the total of tests on each README's first
+// screen is the sum of its test rows (totals.mjs). It writes nothing.
 //
 //   node docs/check.mjs <root of the repository>
 import { execFileSync } from 'node:child_process'
@@ -16,6 +17,7 @@ import { dirname, extname, join, relative, resolve } from 'node:path'
 import { chromium } from 'playwright'
 import { checkDecisions, namedBaseOf } from './decisions.mjs'
 import { checkReference } from './reference.mjs'
+import { checkTotals } from './totals.mjs'
 import { checkTranslations } from './translations.mjs'
 
 const root = resolve(process.argv[2] ?? '/repo')
@@ -274,6 +276,13 @@ const r = reference.counts
 problems.push(...reference.problems)
 console.log(
   `reference: ${r.texts ?? 0} texts of openapi.json in ${r.blocks ?? 0} blocks, ${r.translated ?? 0} of them translated and ${r.same ?? 0} the same in both languages; ${r.inline ?? 0} inline code spans, ${r.links ?? 0} links and ${r.figures ?? 0} figures compared; ${reference.problems.length} problems in openapi.es.json and its catalog.`,
+)
+
+// The READMEs' test figures: the total on the first screen, and the breakdown of the tooling's.
+const totals = checkTotals(root)
+problems.push(...totals.problems)
+console.log(
+  `tests: ${Object.entries(totals.totals).map(([path, total]) => `${path} says ${total ?? 'no total'}`).join(', ')}, against the counts of its test rows; ${totals.problems.length} problems.`,
 )
 
 // exitCode, not exit(): Node writes all of a long list to the pipe before it ends.

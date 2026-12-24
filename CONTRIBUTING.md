@@ -28,7 +28,7 @@ Thank you for taking the time. dian-einvoice is a personal reference project mai
 Run the checks for the parts you touched. Continuous integration runs the same targets (`.github/workflows/ci.yml`):
 
 ```sh
-make lint            # formatters and linters; the docs' links, targets, files, images, diagrams and translations; the cost estimate and the load test's page
+make lint            # formatters and linters; the docs' links, targets, files, images, diagrams, translations and test totals; the cost estimate and the load test's page
 make analyse         # PHPStan level 10, vue-tsc and tsc, strict
 make test            # backend, web app, simulator, infrastructure and tooling tests
 make coverage        # the line coverage of the backend's tests and the web app's unit tests: docs/coverage.md and the README, and the core's thresholds

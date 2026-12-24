@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · **Español**
 
-<!-- Traducción de CONTRIBUTING.md con SHA-256 638bd50160a322a20a075920f185933ddbf970250b0bb61c6c8f859f7b080ee9. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CONTRIBUTING.md con SHA-256 b5b9002d1b5052ba997ef174daa5fa69d8e8e0600dedd4708f9a773eea1d0697. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Gracias por tomarte el tiempo. dian-einvoice es un proyecto personal de referencia que mantiene una sola persona. Por eso, a un cambio se le pide que cada afirmación del README siga siendo cierta y cada revisión siga en verde.
 
@@ -30,7 +30,7 @@ Gracias por tomarte el tiempo. dian-einvoice es un proyecto personal de referenc
 Corre las revisiones de las partes que tocaste. La integración continua corre los mismos objetivos (`.github/workflows/ci.yml`):
 
 ```sh
-make lint            # formateadores y linters; los enlaces, objetivos, archivos, imágenes, diagramas y traducciones de la documentación; la estimación de costos y la página de la prueba de carga
+make lint            # formateadores y linters; los enlaces, objetivos, archivos, imágenes, diagramas, traducciones y totales de pruebas de la documentación; la estimación de costos y la página de la prueba de carga
 make analyse         # PHPStan nivel 10, vue-tsc y tsc, en modo estricto
 make test            # pruebas del backend, de la aplicación web, del simulador, de la infraestructura y de las herramientas
 make coverage        # la cobertura de líneas de las pruebas del backend y de las pruebas unitarias de la aplicación web: docs/coverage.md y el README, y los umbrales del núcleo
