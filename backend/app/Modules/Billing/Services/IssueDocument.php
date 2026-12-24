@@ -29,6 +29,7 @@ use App\Support\Observability\LogEvent;
 use App\Support\Observability\Telemetry;
 use App\Support\Outbox\Outbox;
 use Brick\Math\BigDecimal;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -54,6 +55,9 @@ final class IssueDocument
 {
     /** Attempts when the database reports a deadlock. */
     private const int ATTEMPTS = 5;
+
+    /** The index that keeps two documents from having the same CUFE or CUDE. */
+    private const string STAMP_INDEX = 'documents_cufe_unique';
 
     /**
      * Length of the description of a correction, written by the user. It goes into cbc:Note of the
@@ -166,7 +170,7 @@ final class IssueDocument
             ]);
 
             // 4. CUFE or CUDE, software security code, QR URL and environment, from what was just frozen.
-            $document->fill($this->stamp->stamp($document, $document->isNote() ? null : $template, $settings))->save();
+            $this->saveStamped($document->fill($this->stamp->stamp($document, $document->isNote() ? null : $template, $settings)));
 
             DocumentEvent::create([
                 'document_id' => $document->id,
@@ -211,6 +215,24 @@ final class IssueDocument
         );
 
         return $document;
+    }
+
+    /**
+     * Saves the document with its CUFE or CUDE, which no other document can have. A CUDE takes the
+     * number of the note, its second, its values and its customer, but not its type, and a numbering
+     * of credit notes can share its prefix with one of debit notes. So two notes issued in the same
+     * second can have the same one: the second note gets 409, and issued again it takes another
+     * second.
+     */
+    private function saveStamped(Document $document): void
+    {
+        try {
+            $document->save();
+        } catch (UniqueConstraintViolationException $exception) {
+            throw $exception->index === self::STAMP_INDEX
+                ? new ConflictHttpException(__('billing::errors.repeated_stamp', ['number' => $document->full_number]), $exception)
+                : $exception;
+        }
     }
 
     /**

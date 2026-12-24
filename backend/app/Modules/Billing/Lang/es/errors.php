@@ -9,6 +9,7 @@ return [
         'credit_note' => 'Esta nota crédito ya está emitida.',
         'debit_note' => 'Esta nota débito ya está emitida.',
     ],
+    'repeated_stamp' => 'Otro documento acaba de emitirse con el mismo número, :number, en el mismo segundo y con los mismos valores. Emite este otra vez.',
     'issued_edit' => [
         'invoice' => 'Las facturas emitidas no se pueden editar.',
         'credit_note' => 'Las notas crédito emitidas no se pueden editar.',

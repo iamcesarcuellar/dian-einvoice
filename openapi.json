@@ -4199,7 +4199,7 @@
         "/credit-notes/{document}/issue": {
             "post": {
                 "operationId": "credit-notes.issue",
-                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.",
+                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.\n\nA credit note and a debit note issued in the same second, with the same number and values,\nwould have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a\nnew Idempotency-Key if the request had one.",
                 "summary": "Issue a draft",
                 "tags": [
                     "Credit notes"
@@ -9625,7 +9625,7 @@
         "/debit-notes/{document}/issue": {
             "post": {
                 "operationId": "debit-notes.issue",
-                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.",
+                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.\n\nA credit note and a debit note issued in the same second, with the same number and values,\nwould have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a\nnew Idempotency-Key if the request had one.",
                 "summary": "Issue a draft",
                 "tags": [
                     "Debit notes"
@@ -14667,7 +14667,7 @@
         "/invoices/{document}/issue": {
             "post": {
                 "operationId": "invoices.issue",
-                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.",
+                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.\n\nA credit note and a debit note issued in the same second, with the same number and values,\nwould have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a\nnew Idempotency-Key if the request had one.",
                 "summary": "Issue a draft",
                 "tags": [
                     "Invoices"

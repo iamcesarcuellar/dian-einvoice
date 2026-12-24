@@ -217,6 +217,10 @@ final class DocumentController
      * So does a note that could take its invoice's balance past the largest amount it can hold, above
      * or below zero. The check counts the notes issued for the invoice and not rejected, those still
      * waiting for the local simulator included.
+     *
+     * A credit note and a debit note issued in the same second, with the same number and values,
+     * would have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a
+     * new Idempotency-Key if the request had one.
      */
     public function issue(Request $request, Document $document, IssueDocument $issue): DocumentResource
     {
