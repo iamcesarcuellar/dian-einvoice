@@ -8,7 +8,7 @@ import { refDebounced } from '@vueuse/core'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { fieldErrors } from '@/api/client'
+import { ApiError, fieldErrors } from '@/api/client'
 import { contactsApi, documentsApi, itemsApi, numberTemplatesApi, taxesApi, withholdingsApi } from '@/api/resources'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DecimalInput from '@/components/DecimalInput.vue'
@@ -157,7 +157,6 @@ const preview = useQuery({
 
 const calculation = computed(() => preview.data.value?.calculation ?? null)
 const previewPending = computed(() => snapshot.value !== debouncedSnapshot.value || preview.isFetching.value)
-const previewNotice = computed(() => (preview.isError.value ? t('invoices.totals.unavailable') : null))
 
 /** Line value calculated by the API, by line key. */
 const lineTotals = computed(() => {
@@ -366,6 +365,37 @@ function lineError(key: string, field: string): string | undefined {
 
   return index === -1 ? undefined : errors.value[`lines.${index}.${field}`]?.[0]
 }
+
+/** The fields that show their error on screen, of the document and of each line. */
+const FIELDS = ['contact_id', 'payment_form', 'payment_means_code', 'due_date', 'number_template_id', 'notes', 'reason_code', 'reason_text']
+const LINE_FIELDS = ['item_id', 'description', 'quantity', 'unit_code', 'unit_price', 'discount_rate', 'tax_id']
+
+/** Whether the last save or issue left a value highlighted. An error of the lines together, or of a withholding, highlights none. */
+const highlighted = computed(
+  () => FIELDS.some((field) => errors.value[field]) || form.value.lines.some((line) => LINE_FIELDS.some((field) => lineError(line.key, field))),
+)
+
+/**
+ * What the totals say when the preview fails: to fix the highlighted values, or what the API says when there is none. The
+ * preview highlights nothing itself, since it runs while the user types.
+ */
+const previewNotice = computed(() => {
+  const failure = preview.error.value
+
+  if (failure === null) {
+    return null
+  }
+
+  if (highlighted.value) {
+    return t('invoices.totals.unavailable')
+  }
+
+  if (failure instanceof ApiError) {
+    return Object.values(failure.fieldErrors).flat()[0] ?? failure.message
+  }
+
+  return failure instanceof TypeError ? t('errors.network') : t('errors.generic')
+})
 
 const numberingName = computed(() => numberingOptions.value.find((option) => option.value === form.value.number_template_id)?.label ?? '')
 

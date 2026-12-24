@@ -7,6 +7,7 @@ import { createPinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { ApiError } from '@/api/client'
 import InvoiceEditor from '@/components/invoice/InvoiceEditor.vue'
 import TotalsPanel from '@/components/invoice/TotalsPanel.vue'
 import { useConfirmState } from '@/composables/useConfirm'
@@ -146,6 +147,9 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   queryClient.clear()
+  // What a test makes the preview or the save answer ends with it.
+  fake.preview.mockReset()
+  fake.create.mockReset()
   fake.contacts = []
   fake.items = []
   fake.late.numbering = Promise.resolve()
@@ -424,6 +428,96 @@ describe('InvoiceEditor option lists', () => {
     const { wrapper } = await openNewInvoice()
 
     expect(await namesIn(wrapper, 'input[id$="-item"]')).toEqual(names.map((name) => ({ name, tooltip: name })))
+  })
+})
+
+// The preview refuses a draft with 422: on the field of a line, on lines (their total) or on a field of the document. Its
+// errors highlight nothing: only those of a save or an issue do.
+describe('InvoiceEditor when the preview refuses the draft', () => {
+  const FIX = 'Fix the highlighted values to see the totals.'
+
+  /** The API's response to an invalid draft: its messages, by field. */
+  function refusal(errors: Record<string, string[]>): ApiError {
+    return new ApiError({ type: 'about:blank', title: 'Unprocessable Content', status: 422, detail: 'The request has invalid values.', errors })
+  }
+
+  /** What the totals say instead of the figures. */
+  function notice(wrapper: VueWrapper): string | undefined {
+    const text = wrapper.getComponent(TotalsPanel).find('[data-slot="card-content"] > p')
+
+    return text.exists() ? text.text() : undefined
+  }
+
+  /** The fields highlighted as invalid, by id without their line's key. */
+  function highlighted(wrapper: VueWrapper): string[] {
+    return wrapper.findAll('[aria-invalid="true"]').map((field) => (field.attributes('id') ?? '').replace(/^line-\d+-/, ''))
+  }
+
+  const quantity = 'The line comes to $ 99.999.999.999.999.999,99, more than the largest amount a document can hold.'
+
+  it('says what the API says while no value is highlighted, and to fix them once a save highlights one', async () => {
+    fake.preview.mockRejectedValue(refusal({ 'lines.0.quantity': [quantity] }))
+    fake.create.mockRejectedValueOnce(refusal({ 'lines.0.quantity': [quantity] }))
+    const { wrapper } = await openNewInvoice()
+    await typeDescription(wrapper, 1, 'Consulting, November')
+
+    expect.soft(highlighted(wrapper)).toEqual([])
+    expect.soft(notice(wrapper)).toBe(quantity)
+
+    headerButton(wrapper, 'Save draft').click()
+    await settle()
+
+    expect.soft(highlighted(wrapper)).toEqual(['quantity'])
+    expect.soft(notice(wrapper)).toBe(FIX)
+
+    // The line highlighted goes, and the preview refuses the next one.
+    await addLine(wrapper)
+    await typeDescription(wrapper, 2, 'Consulting, December')
+    await removeLine(wrapper, 1)
+
+    expect.soft(highlighted(wrapper)).toEqual([])
+    expect.soft(notice(wrapper)).toBe(quantity)
+  })
+
+  it('says what the API says of the lines together, which a save highlights nowhere', async () => {
+    const total = 'The total comes to $ 99.999.999.999.999.999,99, more than the largest amount a document can hold.'
+    fake.preview.mockRejectedValue(refusal({ lines: [total] }))
+    fake.create.mockRejectedValueOnce(refusal({ lines: [total] }))
+    const { wrapper } = await openNewInvoice()
+    await typeDescription(wrapper, 1, 'Consulting, November')
+    headerButton(wrapper, 'Save draft').click()
+    await settle()
+
+    expect.soft(highlighted(wrapper)).toEqual([])
+    expect.soft(notice(wrapper)).toBe(total)
+  })
+
+  it('says to fix the notes once a save shows their error', async () => {
+    const notes = 'The notes may not be longer than 2000 characters.'
+    fake.preview.mockRejectedValue(refusal({ notes: [notes] }))
+    fake.create.mockRejectedValueOnce(refusal({ notes: [notes] }))
+    const { wrapper } = await openNewInvoice()
+    await typeDescription(wrapper, 1, 'Consulting, November')
+
+    expect.soft(notice(wrapper)).toBe(notes)
+
+    headerButton(wrapper, 'Save draft').click()
+    await settle()
+
+    expect.soft(notice(wrapper)).toBe(FIX)
+  })
+
+  it('says what went wrong when the API did not refuse the draft: its problem, or that the connection failed', async () => {
+    const detail = 'Too many attempts. Try again in 12 seconds.'
+    fake.preview.mockRejectedValue(new ApiError({ type: 'about:blank', title: 'Too Many Requests', status: 429, detail }))
+    const { wrapper } = await openNewInvoice()
+
+    expect.soft(notice(wrapper)).toBe(detail)
+
+    fake.preview.mockRejectedValue(new TypeError('Failed to fetch'))
+    await typeDescription(wrapper, 1, 'Consulting, November')
+
+    expect.soft(notice(wrapper)).toBe(i18n.global.t('errors.network'))
   })
 })
 
