@@ -1,4 +1,4 @@
-import type { Calculation, Contact, Invoice, InvoiceInput, Item, NumberTemplate, Paginated, Reference, Tax } from '@/api/types'
+import type { Calculation, Contact, Invoice, InvoiceInput, Item, NumberTemplate, Paginated, Problem, Reference, Tax } from '@/api/types'
 import type { VueWrapper } from '@vue/test-utils'
 import type { RouteRecordRaw, Router } from 'vue-router'
 import { VueQueryPlugin } from '@tanstack/vue-query'
@@ -507,7 +507,7 @@ describe('InvoiceEditor when the preview refuses the draft', () => {
     expect.soft(notice(wrapper)).toBe(FIX)
   })
 
-  it('says what went wrong when the API did not refuse the draft: its problem, or that the connection failed', async () => {
+  it('says what went wrong when the API did not refuse the draft: its problem, that the connection failed, or that something did', async () => {
     const detail = 'Too many attempts. Try again in 12 seconds.'
     fake.preview.mockRejectedValue(new ApiError({ type: 'about:blank', title: 'Too Many Requests', status: 429, detail }))
     const { wrapper } = await openNewInvoice()
@@ -518,6 +518,12 @@ describe('InvoiceEditor when the preview refuses the draft', () => {
     await typeDescription(wrapper, 1, 'Consulting, November')
 
     expect.soft(notice(wrapper)).toBe(i18n.global.t('errors.network'))
+
+    // JSON that is not a problem of the API gives no reason, and the totals may not pass for zeros.
+    fake.preview.mockRejectedValue(new ApiError({ status: 503 } as Problem))
+    await typeDescription(wrapper, 1, 'Consulting, December')
+
+    expect.soft(notice(wrapper)).toBe(i18n.global.t('errors.generic'))
   })
 })
 

@@ -377,7 +377,7 @@ const highlighted = computed(
 
 /**
  * What the totals say when the preview fails: to fix the highlighted values, or what the API says when there is none. The
- * preview highlights nothing itself, since it runs while the user types.
+ * preview highlights nothing itself, since it runs while the user types. It is never empty: the panel would show zeros.
  */
 const previewNotice = computed(() => {
   const failure = preview.error.value
@@ -391,7 +391,7 @@ const previewNotice = computed(() => {
   }
 
   if (failure instanceof ApiError) {
-    return Object.values(failure.fieldErrors).flat()[0] ?? failure.message
+    return Object.values(failure.fieldErrors).flat()[0] || failure.message || t('errors.generic')
   }
 
   return failure instanceof TypeError ? t('errors.network') : t('errors.generic')
