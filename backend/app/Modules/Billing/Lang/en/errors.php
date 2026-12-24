@@ -26,6 +26,12 @@ return [
     'describe_line' => 'Describe the line.',
     'quantity' => 'The quantity must be greater than zero.',
     'unit_price' => 'The unit price cannot be negative.',
+    'amount_exceeds' => [
+        'line' => 'The quantity times the unit price is :amount, more than the :limit a document can hold.',
+        'subtotal' => 'The subtotal is :amount, more than the :limit a document can hold.',
+        'total' => 'The total is :amount, more than the :limit a document can hold.',
+        'withholdings' => 'The withholdings add up to :amount, more than the :limit a document can hold.',
+    ],
     'payment_form' => 'Choose the payment form.',
     'payment_means' => 'Choose the payment means.',
     'due_date_required' => 'A credit invoice needs a due date.',

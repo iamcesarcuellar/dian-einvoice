@@ -1902,7 +1902,7 @@
             },
             "post": {
                 "operationId": "credit-notes.store",
-                "description": "A draft can be incomplete; the API calculates its totals and stores them. A note needs the\naccepted invoice it corrects (related_document_id).",
+                "description": "A draft can be incomplete; the API calculates its totals and stores them. A note needs the\naccepted invoice it corrects (related_document_id).\n\nA line or a total that comes to more than a document can hold returns 422, on the line's\nquantity or on lines, and the message gives the limit.",
                 "summary": "Create a draft",
                 "tags": [
                     "Credit notes"
@@ -2932,7 +2932,7 @@
             },
             "patch": {
                 "operationId": "credit-notes.update",
-                "description": "An issued document returns 409.",
+                "description": "An issued document returns 409.\n\nA line or a total that comes to more than a document can hold returns 422, on the line's\nquantity or on lines, and the message gives the limit.",
                 "summary": "Update a draft",
                 "tags": [
                     "Credit notes"
@@ -3889,7 +3889,7 @@
         "/credit-notes/preview": {
             "post": {
                 "operationId": "credit-notes.preview",
-                "description": "Calculates the lines, taxes, withholdings and totals of a draft body, and stores nothing.",
+                "description": "Calculates the lines, taxes, withholdings and totals of a draft body, and stores nothing.\n\nA line or a total that comes to more than a document can hold returns 422, on the line's\nquantity or on lines, and the message gives the limit.",
                 "summary": "Preview a draft's totals",
                 "tags": [
                     "Credit notes"
@@ -7328,7 +7328,7 @@
             },
             "post": {
                 "operationId": "debit-notes.store",
-                "description": "A draft can be incomplete; the API calculates its totals and stores them. A note needs the\naccepted invoice it corrects (related_document_id).",
+                "description": "A draft can be incomplete; the API calculates its totals and stores them. A note needs the\naccepted invoice it corrects (related_document_id).\n\nA line or a total that comes to more than a document can hold returns 422, on the line's\nquantity or on lines, and the message gives the limit.",
                 "summary": "Create a draft",
                 "tags": [
                     "Debit notes"
@@ -8358,7 +8358,7 @@
             },
             "patch": {
                 "operationId": "debit-notes.update",
-                "description": "An issued document returns 409.",
+                "description": "An issued document returns 409.\n\nA line or a total that comes to more than a document can hold returns 422, on the line's\nquantity or on lines, and the message gives the limit.",
                 "summary": "Update a draft",
                 "tags": [
                     "Debit notes"
@@ -9315,7 +9315,7 @@
         "/debit-notes/preview": {
             "post": {
                 "operationId": "debit-notes.preview",
-                "description": "Calculates the lines, taxes, withholdings and totals of a draft body, and stores nothing.",
+                "description": "Calculates the lines, taxes, withholdings and totals of a draft body, and stores nothing.\n\nA line or a total that comes to more than a document can hold returns 422, on the line's\nquantity or on lines, and the message gives the limit.",
                 "summary": "Preview a draft's totals",
                 "tags": [
                     "Debit notes"
@@ -12830,7 +12830,7 @@
             },
             "post": {
                 "operationId": "invoices.store",
-                "description": "A draft can be incomplete; the API calculates its totals and stores them. A note needs the\naccepted invoice it corrects (related_document_id).",
+                "description": "A draft can be incomplete; the API calculates its totals and stores them. A note needs the\naccepted invoice it corrects (related_document_id).\n\nA line or a total that comes to more than a document can hold returns 422, on the line's\nquantity or on lines, and the message gives the limit.",
                 "summary": "Create a draft",
                 "tags": [
                     "Invoices"
@@ -13400,7 +13400,7 @@
             },
             "patch": {
                 "operationId": "invoices.update",
-                "description": "An issued document returns 409.",
+                "description": "An issued document returns 409.\n\nA line or a total that comes to more than a document can hold returns 422, on the line's\nquantity or on lines, and the message gives the limit.",
                 "summary": "Update a draft",
                 "tags": [
                     "Invoices"
@@ -14357,7 +14357,7 @@
         "/invoices/preview": {
             "post": {
                 "operationId": "invoices.preview",
-                "description": "Calculates the lines, taxes, withholdings and totals of a draft body, and stores nothing.",
+                "description": "Calculates the lines, taxes, withholdings and totals of a draft body, and stores nothing.\n\nA line or a total that comes to more than a document can hold returns 422, on the line's\nquantity or on lines, and the message gives the limit.",
                 "summary": "Preview a draft's totals",
                 "tags": [
                     "Invoices"

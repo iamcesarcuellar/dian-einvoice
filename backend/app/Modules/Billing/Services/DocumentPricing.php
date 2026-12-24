@@ -2,6 +2,7 @@
 
 namespace App\Modules\Billing\Services;
 
+use App\Modules\Billing\Domain\AmountLimit;
 use App\Modules\Billing\Domain\Calculation;
 use App\Modules\Billing\Domain\DocumentCalculator;
 use App\Modules\Billing\Domain\LineInput;
@@ -12,10 +13,13 @@ use App\Modules\Billing\Models\DocumentWithholding;
 use App\Modules\Catalog\Models\Item;
 use App\Modules\Catalog\Models\Tax;
 use App\Modules\Catalog\Models\Withholding;
+use App\Modules\Delivery\Support\ColombianFormat;
 use App\Modules\Reference\Enums\TaxType;
 use App\Modules\Reference\Enums\UnitOfMeasure;
 use App\Modules\Reference\Enums\WithholdingBase;
 use App\Modules\Reference\Enums\WithholdingType;
+use Brick\Math\BigDecimal;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Turns draft input into the copies a document keeps, runs the calculator over them and writes
@@ -196,12 +200,16 @@ final class DocumentPricing
     }
 
     /**
+     * Calculates the document its copies make. The preview, a new draft, a change of a draft and an
+     * issue all go through here, so none returns or stores an amount that does not fit: it is
+     * refused with 422.
+     *
      * @param  list<LineCopy>  $lines
      * @param  list<WithholdingCopy>  $withholdings
      */
     public function calculate(array $lines, array $withholdings): Calculation
     {
-        return $this->calculator->calculate(
+        $calculation = $this->calculator->calculate(
             array_map(fn (array $line): LineInput => new LineInput(
                 quantity: (string) $line['quantity'],
                 unitPrice: (string) $line['unit_price'],
@@ -214,6 +222,70 @@ final class DocumentPricing
                 onTax: WithholdingType::from($withholding['dian_code'])->base() === WithholdingBase::Tax,
             ), $withholdings),
         );
+
+        $this->assertFits($calculation);
+
+        return $calculation;
+    }
+
+    /**
+     * Checks every amount a document stores or returns against the largest one (AmountLimit). Each
+     * line that does not fit gets its error on its quantity: without one the line is worth nothing,
+     * while the price may come from the item. When every line fits, the first total that does not
+     * gets its error on lines.
+     *
+     * The amounts are checked in groups, each named by its first one, which no other in the group
+     * exceeds: a discount, a tax and a withholding are at most 100 %, and the net to receive, the
+     * total less the withholdings, is never further from zero than the larger of the two.
+     */
+    private function assertFits(Calculation $calculation): void
+    {
+        $errors = [];
+
+        foreach ($calculation->lines as $index => $line) {
+            $problem = $this->tooLarge('line', [$line->baseAmount, $line->discountAmount, $line->lineExtensionAmount, $line->taxAmount]);
+
+            if ($problem !== null) {
+                $errors["lines.{$index}.quantity"] = [$problem];
+            }
+        }
+
+        if ($errors === []) {
+            $totals = $calculation->totals;
+            $taxes = $calculation->taxes;
+            $withholdings = $calculation->withholdings;
+
+            $problem = $this->tooLarge('subtotal', [$totals->subtotalAmount, $totals->discountTotal, $totals->lineExtensionAmount, $totals->taxExclusiveAmount, ...array_column($taxes, 'taxableAmount')])
+                ?? $this->tooLarge('total', [$totals->payableAmount, $totals->taxInclusiveAmount, $totals->taxTotal, ...array_column($taxes, 'taxAmount'), ...array_column($withholdings, 'baseAmount')])
+                ?? $this->tooLarge('withholdings', [$totals->withholdingTotal, ...array_column($withholdings, 'amount'), $totals->amountDue]);
+
+            if ($problem !== null) {
+                $errors['lines'] = [$problem];
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * What to say of the first of some amounts that does not fit, or null when they all do.
+     *
+     * @param  list<BigDecimal>  $amounts
+     */
+    private function tooLarge(string $name, array $amounts): ?string
+    {
+        foreach ($amounts as $amount) {
+            if (! AmountLimit::fits($amount)) {
+                return __("billing::errors.amount_exceeds.{$name}", [
+                    'amount' => ColombianFormat::money((string) $amount),
+                    'limit' => ColombianFormat::money(AmountLimit::LARGEST),
+                ]);
+            }
+        }
+
+        return null;
     }
 
     /**

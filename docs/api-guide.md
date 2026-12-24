@@ -106,7 +106,7 @@ echo "contact $CONTACT, item $ITEM"
 contact <id>, item <id>
 ```
 
-Amounts and quantities travel as decimal strings, never as floating-point numbers.
+Amounts and quantities travel as decimal strings, never as floating-point numbers. The largest amount a document can hold is `9999999999999999.99`. The preview, a new draft and a change of a draft return 422 when a line or a total comes to more.
 
 ### 4. Create and issue an invoice
 

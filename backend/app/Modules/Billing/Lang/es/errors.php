@@ -27,6 +27,12 @@ return [
     'describe_line' => 'Describe la línea.',
     'quantity' => 'La cantidad debe ser mayor que cero.',
     'unit_price' => 'El precio unitario no puede ser negativo.',
+    'amount_exceeds' => [
+        'line' => 'La cantidad por el precio unitario da :amount, más de los :limit que caben en un documento.',
+        'subtotal' => 'El subtotal es de :amount, más de los :limit que caben en un documento.',
+        'total' => 'El total es de :amount, más de los :limit que caben en un documento.',
+        'withholdings' => 'Las retenciones suman :amount, más de los :limit que caben en un documento.',
+    ],
     'payment_form' => 'Elige la forma de pago.',
     'payment_means' => 'Elige el medio de pago.',
     'due_date_required' => 'Una factura a crédito necesita fecha de vencimiento.',

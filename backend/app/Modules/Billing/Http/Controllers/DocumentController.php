@@ -114,6 +114,9 @@ final class DocumentController
      *
      * A draft can be incomplete; the API calculates its totals and stores them. A note needs the
      * accepted invoice it corrects (related_document_id).
+     *
+     * A line or a total that comes to more than a document can hold returns 422, on the line's
+     * quantity or on lines, and the message gives the limit.
      */
     public function store(DocumentRequest $request, DocumentDrafts $drafts): JsonResponse
     {
@@ -126,6 +129,9 @@ final class DocumentController
      * Preview a draft's totals.
      *
      * Calculates the lines, taxes, withholdings and totals of a draft body, and stores nothing.
+     *
+     * A line or a total that comes to more than a document can hold returns 422, on the line's
+     * quantity or on lines, and the message gives the limit.
      */
     public function preview(DocumentRequest $request, DocumentPricing $pricing): CalculationResource
     {
@@ -179,6 +185,9 @@ final class DocumentController
      * Update a draft.
      *
      * An issued document returns 409.
+     *
+     * A line or a total that comes to more than a document can hold returns 422, on the line's
+     * quantity or on lines, and the message gives the limit.
      */
     public function update(DocumentRequest $request, Document $document, DocumentDrafts $drafts): DocumentResource
     {

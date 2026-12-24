@@ -104,6 +104,7 @@
     "List documents": "Listar documentos",
     "Paginated set of `DocumentResource`": "Lista paginada de `DocumentResource`",
     "A draft can be incomplete; the API calculates its totals and stores them. A note needs the accepted invoice it corrects (related_document_id).": "Un borrador puede estar incompleto; la API calcula sus totales y los guarda. Una nota necesita la factura aceptada que corrige (related_document_id).",
+    "A line or a total that comes to more than a document can hold returns 422, on the line's quantity or on lines, and the message gives the limit.": "Una línea o un total que suma más de lo que cabe en un documento devuelve 422, en la cantidad de la línea o en lines, y el mensaje da el límite.",
     "Create a draft": "Crear un borrador",
     "A credit or debit note for an accepted invoice (?invoice_id=), not saved yet: the invoice's customer, payment terms, lines and withholdings, and its balance with what is left to credit. ?void=1 prepares a credit note that voids the invoice: the void concept and everything left to credit.": "Una nota crédito o débito para una factura aceptada (?invoice_id=), todavía sin guardar: el cliente, las condiciones de pago, las líneas y las retenciones de la factura, y su saldo con lo que queda por acreditar. ?void=1 prepara una nota crédito que anula la factura: el concepto de anulación y todo lo que queda por acreditar.",
     "Prefill a note": "Precargar una nota",

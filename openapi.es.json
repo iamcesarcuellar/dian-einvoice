@@ -1902,7 +1902,7 @@
             },
             "post": {
                 "operationId": "credit-notes.store",
-                "description": "Un borrador puede estar incompleto; la API calcula sus totales y los guarda. Una nota necesita la factura aceptada que corrige (related_document_id).",
+                "description": "Un borrador puede estar incompleto; la API calcula sus totales y los guarda. Una nota necesita la factura aceptada que corrige (related_document_id).\n\nUna l\u00ednea o un total que suma m\u00e1s de lo que cabe en un documento devuelve 422, en la cantidad de la l\u00ednea o en lines, y el mensaje da el l\u00edmite.",
                 "summary": "Crear un borrador",
                 "tags": [
                     "Notas cr\u00e9dito"
@@ -2932,7 +2932,7 @@
             },
             "patch": {
                 "operationId": "credit-notes.update",
-                "description": "Un documento emitido devuelve 409.",
+                "description": "Un documento emitido devuelve 409.\n\nUna l\u00ednea o un total que suma m\u00e1s de lo que cabe en un documento devuelve 422, en la cantidad de la l\u00ednea o en lines, y el mensaje da el l\u00edmite.",
                 "summary": "Actualizar un borrador",
                 "tags": [
                     "Notas cr\u00e9dito"
@@ -3889,7 +3889,7 @@
         "/credit-notes/preview": {
             "post": {
                 "operationId": "credit-notes.preview",
-                "description": "Calcula las l\u00edneas, los impuestos, las retenciones y los totales del cuerpo de un borrador, y no guarda nada.",
+                "description": "Calcula las l\u00edneas, los impuestos, las retenciones y los totales del cuerpo de un borrador, y no guarda nada.\n\nUna l\u00ednea o un total que suma m\u00e1s de lo que cabe en un documento devuelve 422, en la cantidad de la l\u00ednea o en lines, y el mensaje da el l\u00edmite.",
                 "summary": "Previsualizar los totales de un borrador",
                 "tags": [
                     "Notas cr\u00e9dito"
@@ -7328,7 +7328,7 @@
             },
             "post": {
                 "operationId": "debit-notes.store",
-                "description": "Un borrador puede estar incompleto; la API calcula sus totales y los guarda. Una nota necesita la factura aceptada que corrige (related_document_id).",
+                "description": "Un borrador puede estar incompleto; la API calcula sus totales y los guarda. Una nota necesita la factura aceptada que corrige (related_document_id).\n\nUna l\u00ednea o un total que suma m\u00e1s de lo que cabe en un documento devuelve 422, en la cantidad de la l\u00ednea o en lines, y el mensaje da el l\u00edmite.",
                 "summary": "Crear un borrador",
                 "tags": [
                     "Notas d\u00e9bito"
@@ -8358,7 +8358,7 @@
             },
             "patch": {
                 "operationId": "debit-notes.update",
-                "description": "Un documento emitido devuelve 409.",
+                "description": "Un documento emitido devuelve 409.\n\nUna l\u00ednea o un total que suma m\u00e1s de lo que cabe en un documento devuelve 422, en la cantidad de la l\u00ednea o en lines, y el mensaje da el l\u00edmite.",
                 "summary": "Actualizar un borrador",
                 "tags": [
                     "Notas d\u00e9bito"
@@ -9315,7 +9315,7 @@
         "/debit-notes/preview": {
             "post": {
                 "operationId": "debit-notes.preview",
-                "description": "Calcula las l\u00edneas, los impuestos, las retenciones y los totales del cuerpo de un borrador, y no guarda nada.",
+                "description": "Calcula las l\u00edneas, los impuestos, las retenciones y los totales del cuerpo de un borrador, y no guarda nada.\n\nUna l\u00ednea o un total que suma m\u00e1s de lo que cabe en un documento devuelve 422, en la cantidad de la l\u00ednea o en lines, y el mensaje da el l\u00edmite.",
                 "summary": "Previsualizar los totales de un borrador",
                 "tags": [
                     "Notas d\u00e9bito"
@@ -12830,7 +12830,7 @@
             },
             "post": {
                 "operationId": "invoices.store",
-                "description": "Un borrador puede estar incompleto; la API calcula sus totales y los guarda. Una nota necesita la factura aceptada que corrige (related_document_id).",
+                "description": "Un borrador puede estar incompleto; la API calcula sus totales y los guarda. Una nota necesita la factura aceptada que corrige (related_document_id).\n\nUna l\u00ednea o un total que suma m\u00e1s de lo que cabe en un documento devuelve 422, en la cantidad de la l\u00ednea o en lines, y el mensaje da el l\u00edmite.",
                 "summary": "Crear un borrador",
                 "tags": [
                     "Facturas"
@@ -13400,7 +13400,7 @@
             },
             "patch": {
                 "operationId": "invoices.update",
-                "description": "Un documento emitido devuelve 409.",
+                "description": "Un documento emitido devuelve 409.\n\nUna l\u00ednea o un total que suma m\u00e1s de lo que cabe en un documento devuelve 422, en la cantidad de la l\u00ednea o en lines, y el mensaje da el l\u00edmite.",
                 "summary": "Actualizar un borrador",
                 "tags": [
                     "Facturas"
@@ -14357,7 +14357,7 @@
         "/invoices/preview": {
             "post": {
                 "operationId": "invoices.preview",
-                "description": "Calcula las l\u00edneas, los impuestos, las retenciones y los totales del cuerpo de un borrador, y no guarda nada.",
+                "description": "Calcula las l\u00edneas, los impuestos, las retenciones y los totales del cuerpo de un borrador, y no guarda nada.\n\nUna l\u00ednea o un total que suma m\u00e1s de lo que cabe en un documento devuelve 422, en la cantidad de la l\u00ednea o en lines, y el mensaje da el l\u00edmite.",
                 "summary": "Previsualizar los totales de un borrador",
                 "tags": [
                     "Facturas"
