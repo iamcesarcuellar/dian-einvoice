@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 147523b3b764828e2fac63a4f65c3d33e04d3f33d12ace519ba008d6f4ffde45. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 0cdf629e6b3f6079263e79674511d08bb108d73c3ba7e789de79583ec17c61ef. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -196,7 +196,9 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - docs/es/coverage.md, en español, y docs/coverage.md, en inglés, dicen qué cuenta la medida de la aplicación web, con qué y en qué versión, qué lleva cada fila, por qué la aplicación web no lleva umbral y cómo repetir la medida. Sus listas de lo que no se mide ahora dicen que las pruebas unitarias de la aplicación web se miden aparte, y que una línea que solo ejecuta una prueba en el navegador cuenta como no cubierta. docs/es/README.md, CONTRIBUTING.es.md, la ayuda y el comentario de `make coverage`, el comentario del trabajo Coverage del CI y la fila de `make coverage` del README nombran también la medida de la aplicación web, y docs/es/limitations.md también. El README cuenta las pruebas nuevas del script de cobertura, y sus filas de `make test-backend`, `make lint`, `make e2e` y `make coverage` dan las cifras de las últimas ejecuciones.
 - docs/es/limitations.md decía que las ventanas de menos de 1280 px no se medían, y que un monto o una etiqueta más largos todavía podían empujar una tabla fuera de su caja. Ahora dice lo que mide la revisión de la disposición: cuatro ventanas desde 1024×768, cada elemento y cada texto, una factura cuya entrega no aplica y los valores más largos que acepta la API, que la prueba pone en las respuestas de la API y no guarda. También dice lo que queda por fuera: las ventanas de menos de 1024 px, donde la barra lateral pasa a ser un panel encima del contenido, y los textos del SVG de una gráfica, que se miden como un solo dibujo.
 - La fila de `make e2e` del README da las cifras de la última ejecución, con las cuentas, las ventanas y los tiempos de la revisión de la disposición. Su párrafo de `make cloud-e2e` conserva las cifras de esa ejecución y dice lo que la revisión ganó después. El comentario y la ayuda de `make e2e` en el Makefile, y el nombre de su paso en el CI, ya no hablan de tres tamaños de ventana. El README cuenta las pruebas nuevas de la aplicación web en sus filas de las pruebas y de `make coverage`.
-- El README cuenta la prueba nueva del backend en sus filas de `make test-backend` y `make coverage`, con las cifras de las últimas ejecuciones.
+- El README cuenta las pruebas nuevas del backend en sus filas de `make test-backend` y `make coverage`, con las cifras de las últimas ejecuciones. docs/es/limitations.md da los mismos picos de memoria.
+- La fila de `make load` del README decía que el commit `5e97417` era el último en cambiar lo que corre la carga o cómo juzga una ejecución. Commits posteriores cambiaron código del producto que la carga corre, como la plantilla del PDF. La fila lo dice ahora. También dice que sus cifras son de ese commit y que ninguno de los dos escenarios se ha vuelto a correr.
+- docs/es/api-guide.md da el valor más alto que cabe en un documento o en un pago. docs/es/limitations.md dice que un NIT de empresa de 10 dígitos es el más largo que acepta la API. La tabla de imports de docs/es/architecture.md cuenta uno más, de Billing a Delivery.
 
 ## [1.1.1] - 2026-11-25
 
