@@ -42,8 +42,10 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * order, so concurrent issues queue instead of deadlocking). It takes the next number, freezes the
  * copies and stamps the CUFE of an invoice or the CUDE of a note. The lock on the invoice makes the
  * credit ceiling and the limit of its balance hold between notes issued at the same time. Any
- * failure rolls everything back, so a number is never skipped or repeated. A deadlock is retried,
- * except in a request with an Idempotency-Key, whose own transaction wraps this one.
+ * failure rolls everything back, so a number is never skipped or repeated. Another numbering can
+ * make the same full number, and the database lets only one document have it: the other one gets
+ * 409. A deadlock is retried, except in a request with an Idempotency-Key, whose own transaction
+ * wraps this one.
  * The same transaction records the issued event, which starts the electronic document chain:
  * generating and signing the XML, sending it to the DIAN (the local simulator) and recording the
  * answer all run in the queue.
@@ -61,6 +63,12 @@ final class IssueDocument
      * The database checks it before the next one, so it is the one named when a document breaks both.
      */
     private const string NUMBER_INDEX = 'documents_number_unique';
+
+    /**
+     * The index that keeps two documents of a company from having the same type and full number, the
+     * prefix and the number together: the prefix A1 and 23 make the full number of A and 123.
+     */
+    private const string FULL_NUMBER_INDEX = 'documents_full_number_unique';
 
     /** The index that keeps two documents from having the same CUFE or CUDE. */
     private const string STAMP_INDEX = 'documents_cufe_unique';
@@ -137,16 +145,22 @@ final class IssueDocument
             $template->next_number = $number + 1;
             $template->save();
 
-            $this->pricing->apply($document, $lines, $withholdings);
-
+            // 4. The number, saved before the rest of the document, so the database refuses a repeated
+            // one before the CUFE or CUDE made from it can repeat too, and the message speaks of the
+            // number. A document that takes the same full number from another numbering at the same time
+            // waits here for this one, before it writes any line.
             $prefix = $template->prefix ?? '';
-
-            $document->fill([
-                'status' => DocumentStatus::Issued,
+            $this->saveUnrepeated($document->fill([
                 'number_template_id' => $template->getKey(),
                 'prefix' => $prefix,
                 'number' => $number,
                 'full_number' => $prefix.$number,
+            ]));
+
+            $this->pricing->apply($document, $lines, $withholdings);
+
+            $document->fill([
+                'status' => DocumentStatus::Issued,
                 'issue_date' => $today,
                 'issue_time' => $local->format('H:i:sP'),
                 'issued_at' => $now,
@@ -175,8 +189,8 @@ final class IssueDocument
                 'electronic_attempt' => 0,
             ]);
 
-            // 4. CUFE or CUDE, software security code, QR URL and environment, from what was just frozen.
-            $this->saveStamped($document->fill($this->stamp->stamp($document, $document->isNote() ? null : $template, $settings)));
+            // 5. CUFE or CUDE, software security code, QR URL and environment, from what was just frozen.
+            $this->saveUnrepeated($document->fill($this->stamp->stamp($document, $document->isNote() ? null : $template, $settings)));
 
             DocumentEvent::create([
                 'document_id' => $document->id,
@@ -224,25 +238,27 @@ final class IssueDocument
     }
 
     /**
-     * Saves the document with its number and its CUFE or CUDE, which no other document can have.
+     * Saves the document with its number, and then with its CUFE or CUDE, which no other document can
+     * have.
      *
-     * A numbering can still point at a used number. NumberTemplateRequest checks only the next
-     * number a request sets: one saved before that check can point at one, and so can one that came
-     * to it as it issued. The document gets 409, and is issued once the numbering's next number is
-     * corrected.
+     * A numbering can still point at a used number, which a document of its own prefix or of another
+     * one has. NumberTemplateRequest checks only the next number a request sets: one saved before
+     * that check can point at one, and so can one that came to it as it issued. The document gets
+     * 409, and is issued once the numbering's next number is corrected.
      *
      * A CUDE takes the number of the note, its second, its values and its customer, but not its
      * type, and a numbering of credit notes can share its prefix with one of debit notes. So two
      * notes issued in the same second can have the same one: the second note gets 409, and issued
      * again it takes another second.
      */
-    private function saveStamped(Document $document): void
+    private function saveUnrepeated(Document $document): void
     {
         try {
             $document->save();
         } catch (UniqueConstraintViolationException $exception) {
             throw new ConflictHttpException(match ($exception->index) {
                 self::NUMBER_INDEX => __('billing::errors.numbering.used_number', ['number' => $document->full_number]),
+                self::FULL_NUMBER_INDEX => __('billing::errors.numbering.used_by_another', ['number' => $document->full_number]),
                 self::STAMP_INDEX => __('billing::errors.repeated_stamp', ['number' => $document->full_number]),
                 default => throw $exception,
             }, $exception);

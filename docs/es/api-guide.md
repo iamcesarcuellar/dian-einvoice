@@ -2,7 +2,7 @@
 
 [English](../api-guide.md) · **Español**
 
-<!-- Traducción de docs/api-guide.md con SHA-256 eaf30f278ac997f4ae8061edb9e4ecf9832650289a80c01b02d1add6cb372572. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/api-guide.md con SHA-256 9687c2a87c53b2e0c53f10a621bb2d45883c7c9ac55ccacbe66341619fc6f4c0. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Una guía práctica de la API pública bajo `/api/v1`: los primeros pasos con curl contra la demo y luego la idempotencia, los errores, la paginación, los límites de peticiones, las versiones y los webhooks. La [referencia de la API](http://localhost:8600/docs/api/es) del stack en marcha lista cada operación, cada campo y cada respuesta; Scramble la genera a partir del código, y `make openapi` la exporta a [`openapi.es.json`](../../openapi.es.json). Su [versión en inglés](http://localhost:8600/docs/api), exportada a [`openapi.json`](../../openapi.json), describe el mismo contrato.
 
@@ -231,7 +231,7 @@ Los mensajes llegan en inglés, o en español cuando `Accept-Language` lo pide (
 | 403 | Una llave `read_only` que escribe, la llave de otra empresa, una llave en una ruta reservada para la sesión de la aplicación web, o un rol sin el permiso |
 | 404 | Un registro que no existe, o que pertenece a otra empresa |
 | 405 | Un método que la ruta no acepta |
-| 409 | Un estado que no lo permite: una factura ya emitida, un archivo que aún no está listo, un reintento que no se puede hacer ahora, un registro en uso, una llave de idempotencia cuya petición todavía corre |
+| 409 | Un estado que no lo permite: una factura ya emitida, un número que ya lleva otro documento, un archivo que aún no está listo, un reintento que no se puede hacer ahora, un registro en uso, una llave de idempotencia cuya petición todavía corre |
 | 419 | Una escritura de una sesión sin su token CSRF |
 | 422 | La validación, los requisitos de una emisión, una llave de idempotencia usada con otra petición, una URL de webhook rechazada |
 | 429 | El límite de peticiones, con `Retry-After` |

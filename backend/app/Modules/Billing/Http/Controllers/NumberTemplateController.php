@@ -50,9 +50,10 @@ final class NumberTemplateController
      * Marking it as the default unmarks the previous default for its document type. Owners and
      * admins, in the web app; API keys get 403.
      *
-     * The next number cannot be one that a document of the company already has with the same type and
-     * prefix. That returns 422, on next_number, and the message gives the first unused number after
-     * it, if the range has one.
+     * The next number cannot make a full number that a document of the company with the same type
+     * already has. The full number is the prefix and the number together, so A and 123 make the one
+     * of A1 and 23. That returns 422, on next_number, and the message gives the first unused number
+     * after it, if the range has one.
      */
     public function store(NumberTemplateRequest $request): JsonResponse
     {
@@ -85,9 +86,9 @@ final class NumberTemplateController
      *
      * Owners and admins, in the web app; API keys get 403.
      *
-     * A change of the document type, the prefix or the next number cannot leave the range at a number
-     * that a document of the company already has with that type and prefix. It returns 422, on
-     * next_number, as a new range does.
+     * A change of the document type, the prefix or the next number cannot leave the range at a full
+     * number, the prefix and the number together, that a document of the company with that type
+     * already has. It returns 422, on next_number, as a new range does.
      */
     public function update(NumberTemplateRequest $request, NumberTemplate $numberTemplate): NumberTemplateResource
     {

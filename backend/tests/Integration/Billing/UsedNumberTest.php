@@ -6,10 +6,10 @@ use App\Modules\Billing\Models\Document;
 use App\Modules\Billing\Models\NumberTemplate;
 use App\Modules\Billing\Tools\TemporaryCompany;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\IntegrationTestCase;
 use Tests\Support\DocumentRequests;
+use Tests\Support\NumberingRequests;
 
 /**
  * Two documents of a company never have the same type, prefix and number, so a numbering cannot be left pointing at a
@@ -18,11 +18,11 @@ use Tests\Support\DocumentRequests;
  * request sets, so a numbering can still point at a used one: it was saved so before the rule, or it came to it as it
  * issued. Issuing with it gets 409, the document stays a draft and nothing moves. Both messages come in the request's
  * language. Every value enters through the API, except for the next number of a numbering saved before the rule, which
- * the API no longer takes.
+ * the API no longer takes. RepeatedFullNumberTest has the numbers that a document of another prefix makes used.
  */
 final class UsedNumberTest extends IntegrationTestCase
 {
-    use DocumentRequests;
+    use DocumentRequests, NumberingRequests;
 
     public function test_a_numbering_goes_back_only_to_an_unused_number(): void
     {
@@ -84,7 +84,7 @@ final class UsedNumberTest extends IntegrationTestCase
         $this->assertSame([200, 2], $this->change($company, $debit, ['prefix' => 'NC', 'next_number' => 2]));
     }
 
-    public function test_only_the_numbers_of_the_company_with_the_same_prefix_are_used(): void
+    public function test_only_the_full_numbers_of_the_company_are_used(): void
     {
         $other = $this->company();
         $this->assertSame('TST1', $this->issued($other));
@@ -95,7 +95,7 @@ final class UsedNumberTest extends IntegrationTestCase
         $this->assertSame([200, 1], $this->change($company, $numbering, ['next_number' => 1]));
         $this->assertSame('TST1', $this->issued($company));
 
-        // A range without a prefix has numbers of its own.
+        // Without a prefix, the same number makes another full number.
         $plain = $this->create($company, $this->range(null, 1, 100));
         $this->assertSame('1', $this->issued($company, ['number_template_id' => $plain]));
         $this->assertRefused($company, $plain, ['next_number' => 1], '1', 2);
@@ -179,78 +179,6 @@ final class UsedNumberTest extends IntegrationTestCase
         $this->assertSame([200, '100.00'], $this->issueAnswer($company, $path, $id));
 
         return $this->text(Document::query()->findOrFail($id)->full_number);
-    }
-
-    /**
-     * A range of invoices, valid from yesterday for a year, without its next number.
-     *
-     * @return array<string, mixed>
-     */
-    private function range(?string $prefix, int $from, int $to): array
-    {
-        $today = Carbon::now(NumberTemplate::TIMEZONE)->startOfDay();
-
-        return [
-            'document_type' => 'invoice',
-            'prefix' => $prefix,
-            'from_number' => $from,
-            'to_number' => $to,
-            'resolution_number' => '18760000001',
-            'resolution_date' => $today->copy()->subDays(2)->toDateString(),
-            'valid_from' => $today->copy()->subDay()->toDateString(),
-            'valid_to' => $today->copy()->addYear()->toDateString(),
-            'technical_key' => Str::random(40),
-        ];
-    }
-
-    /**
-     * Creates a numbering; its id.
-     *
-     * @param  array<string, mixed>  $body
-     */
-    private function create(TemporaryCompany $company, array $body): string
-    {
-        return $this->text($this->signedIn($company->user, $company)->postJson('/api/v1/number-templates', $body)->assertCreated()->json('data.id'));
-    }
-
-    /**
-     * The status of the response to a change of a numbering, or to a new one when it names none, with the next number it is
-     * left at or, when it is refused, its errors by field.
-     *
-     * @param  array<string, mixed>  $body
-     * @return array{int, mixed}
-     */
-    private function change(TemporaryCompany $company, ?string $numbering, array $body, string $language = 'en'): array
-    {
-        $response = $this->signedIn($company->user, $company)
-            ->json($numbering === null ? 'POST' : 'PATCH', '/api/v1/number-templates'.($numbering === null ? '' : "/{$numbering}"), $body, ['Accept-Language' => $language]);
-
-        return [$response->getStatusCode(), $response->isSuccessful() ? $response->json('data.next_number') : $response->json('errors')];
-    }
-
-    /**
-     * The change, or the new numbering, gets 422 on next_number in each language, with the first unused number after the
-     * used one, if any. No numbering changes, and nothing waits to be sent to the simulator.
-     *
-     * @param  array<string, mixed>  $body
-     */
-    private function assertRefused(TemporaryCompany $company, ?string $numbering, array $body, string $used, ?int $free): void
-    {
-        $state = fn (): array => [
-            $this->signedIn($company->user, $company)->getJson('/api/v1/number-templates')->assertOk()->json('data'),
-            $this->taxpayerChanges($company),
-        ];
-        $before = $state();
-
-        $this->assertSame([
-            'en' => [422, ['next_number' => [$free === null
-                ? "The number {$used} is already used, and the range has no unused number after it."
-                : "The number {$used} is already used. The first unused number after it is {$free}."]]],
-            'es' => [422, ['next_number' => [$free === null
-                ? "El número {$used} ya está usado, y al rango no le quedan números sin usar después de ese."
-                : "El número {$used} ya está usado. El primer número sin usar después de ese es {$free}."]]],
-        ], ['en' => $this->change($company, $numbering, $body), 'es' => $this->change($company, $numbering, $body, 'es')]);
-        $this->assertSame($before, $state());
     }
 
     /**

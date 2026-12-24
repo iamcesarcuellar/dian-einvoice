@@ -229,7 +229,7 @@ The messages come in English, or in Spanish when `Accept-Language` asks for it (
 | 403 | A `read_only` key that writes, another company's key, a key on a route reserved for the web app's session, or a role without the permission |
 | 404 | A record that does not exist, or belongs to another company |
 | 405 | A method the path does not take |
-| 409 | A state that does not allow it: an invoice already issued, a file not ready yet, a retry not possible now, a record in use, an idempotency key still running |
+| 409 | A state that does not allow it: an invoice already issued, a number another document already has, a file not ready yet, a retry not possible now, a record in use, an idempotency key still running |
 | 419 | A session write without its CSRF token |
 | 422 | Validation, the requirements of an issue, an idempotency key used with another request, a refused webhook URL |
 | 429 | The rate limit, with `Retry-After` |
