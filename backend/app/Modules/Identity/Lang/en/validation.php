@@ -54,7 +54,7 @@ return [
 
     'messages' => [
         'company' => [
-            'identification_number.regex' => 'The NIT must have between 5 and 15 digits, without the check digit.',
+            'identification_number.regex' => 'The NIT must have between 5 and 10 digits, without the check digit.',
             'identification_number.unique' => 'A company with this NIT is already registered.',
             'postal_code.regex' => 'The postal code must have 6 digits.',
         ],

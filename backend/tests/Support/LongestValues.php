@@ -19,11 +19,7 @@ final class LongestValues
     /** phone, in the same two files. */
     public const int PHONE = 30;
 
-    /**
-     * identification_number of a company, a NIT, in digits. Identity/Http/Requests/CompanyRules.php takes 15, but the local
-     * simulator rejects the documents of a company whose NIT has more than 10: the name of the file it receives has ten
-     * digits for it (annex 1.9, section 6.5.8; simulator/src/server.ts).
-     */
+    /** identification_number of a company, a NIT, in digits: Identity/Http/Requests/CompanyRules.php. */
     public const int NIT = 10;
 
     /** identification_number of a customer that is not a NIT, in letters and digits: Catalog/Http/Requests/ContactRequest.php. */
@@ -88,7 +84,7 @@ final class LongestValues
     /** PER_THOUSAND as the PDF writes it, per thousand. */
     public const string PER_THOUSAND_WRITTEN = '999,99 ‰';
 
-    /** The largest amount a document can carry: its columns are decimal(18, 2), in the migration 2026_11_17_200002 of Billing. */
+    /** The largest amount a document can hold: Billing/Domain/AmountLimit.php. */
     public const string AMOUNT = '9999999999999999.99';
 
     /** AMOUNT as the PDF writes it. */

@@ -51,10 +51,11 @@ final class CompanyRules
         return [
             $prefix.'name' => [...$required, 'string', 'max:120'],
             $prefix.'legal_name' => ['nullable', 'string', 'max:200'],
+            // At most 10 digits: the names of the files sent to the DIAN give the NIT ten (annex 1.9, 6.5.7 and 6.5.8).
             $prefix.'identification_number' => [
                 ...$required,
                 'string',
-                'regex:/^\d{5,15}$/',
+                'regex:/^\d{5,10}$/',
                 ...($unique ? [Rule::unique('companies', 'identification_number')->ignore($company?->getKey())] : []),
             ],
             $prefix.'check_digit' => [

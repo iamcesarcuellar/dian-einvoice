@@ -38,9 +38,10 @@ final class WebBrowser
 
     /**
      * @param  array<string, mixed>  $data
+     * @param  string  $language  The language of the interface, which the web app sends with every request.
      * @return TestResponse<Response>
      */
-    public function json(string $method, string $uri, array $data = []): TestResponse
+    public function json(string $method, string $uri, array $data = [], string $language = 'en'): TestResponse
     {
         // A real request starts with no session loaded and no user resolved: the session manager, the
         // store the session guard keeps (session.store) and the guards are all made again.
@@ -55,6 +56,7 @@ final class WebBrowser
             'HTTP_ORIGIN' => $origin,
             'HTTP_REFERER' => $origin.'/',
             'HTTP_ACCEPT' => 'application/json',
+            'HTTP_ACCEPT_LANGUAGE' => $language,
             'CONTENT_TYPE' => 'application/json',
             'REMOTE_ADDR' => $this->ip,
         ], $data === [] ? null : json_encode($data, JSON_THROW_ON_ERROR));

@@ -54,7 +54,7 @@ return [
 
     'messages' => [
         'company' => [
-            'identification_number.regex' => 'El NIT debe tener entre 5 y 15 dígitos, sin el dígito de verificación.',
+            'identification_number.regex' => 'El NIT debe tener entre 5 y 10 dígitos, sin el dígito de verificación.',
             'identification_number.unique' => 'Ya hay una empresa registrada con este NIT.',
             'postal_code.regex' => 'El código postal debe tener 6 dígitos.',
         ],
