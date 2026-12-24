@@ -74,6 +74,7 @@ return [
         'exhausted' => 'The numbering :name has no numbers left. Add the next range in Settings.',
         'expired' => 'The numbering :name expired on :date. Add the next range in Settings.',
         'upcoming' => 'The numbering :name is valid from :date.',
+        'used_number' => "The number :number is already used. Correct the numbering's next number in Settings → Numbering, and issue this document again.",
         'in_use' => 'This numbering is used by documents. Deactivate it instead.',
     ],
 

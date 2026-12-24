@@ -3,10 +3,13 @@
 namespace App\Modules\Billing\Http\Requests;
 
 use App\Modules\Billing\Enums\NumberingType;
+use App\Modules\Billing\Models\Document;
 use App\Modules\Billing\Models\NumberTemplate;
 use App\Support\Translation;
 use BackedEnum;
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -65,6 +68,11 @@ final class NumberTemplateRequest extends FormRequest
                 $errors->add('to_number', __('billing::validation.numbering.range_order'));
             } elseif ($next < $from || $next > $to) {
                 $errors->add('next_number', __('billing::validation.numbering.next_outside'));
+            } elseif ($this->movesNextNumber($type, $next) && ($unused = $this->firstUnused($type, $next)) !== $next) {
+                $number = $this->resultingString('prefix').$next;
+                $errors->add('next_number', $unused > $to
+                    ? __('billing::validation.numbering.next_used_last', ['number' => $number])
+                    : __('billing::validation.numbering.next_used', ['number' => $number, 'unused' => $unused]));
             }
 
             $validFrom = $this->resulting('valid_from');
@@ -167,6 +175,47 @@ final class NumberTemplateRequest extends FormRequest
         return $this->exists('technical_key')
             ? filled($this->input('technical_key'))
             : filled($this->template()?->technical_key);
+    }
+
+    /**
+     * Whether the request says which number comes next: it creates the range, or changes its document type, its prefix or
+     * its next number. Any other change leaves the range where it was, at a used number or not.
+     */
+    private function movesNextNumber(NumberingType $type, int $next): bool
+    {
+        $stored = $this->template();
+
+        return $stored === null
+            || $stored->document_type !== $type
+            || ($stored->prefix ?? '') !== $this->resultingString('prefix')
+            || $stored->next_number !== $next;
+    }
+
+    /**
+     * The first number from this one on that no document of the company has with this type and the prefix the range will
+     * have: this one, unless it is used. A document without a prefix keeps an empty one.
+     */
+    private function firstUnused(NumberingType $type, int $number): int
+    {
+        $documents = fn (): EloquentBuilder => Document::query()->where('type', $type->value)->where('prefix', $this->resultingString('prefix'));
+
+        if (! $documents()->where('number', $number)->exists()) {
+            return $number;
+        }
+
+        // The last of the used numbers in a row that start at this one: no document has the next.
+        $last = $documents()
+            ->where('number', '>=', $number)
+            ->whereNotExists(fn (QueryBuilder $query) => $query
+                ->from('documents', 'following')
+                ->whereColumn('following.company_id', 'documents.company_id')
+                ->whereColumn('following.type', 'documents.type')
+                ->whereColumn('following.prefix', 'documents.prefix')
+                ->whereRaw('following.number = documents.number + 1'))
+            ->orderBy('number')
+            ->firstOrFail(['number']);
+
+        return (int) $last->number + 1;
     }
 
     /** Another range of the same document type and prefix that shares numbers with this one. */

@@ -4199,7 +4199,7 @@
         "/credit-notes/{document}/issue": {
             "post": {
                 "operationId": "credit-notes.issue",
-                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.\n\nA credit note and a debit note issued in the same second, with the same number and values,\nwould have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a\nnew Idempotency-Key if the request had one.",
+                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.\n\nA credit note and a debit note issued in the same second, with the same number and values,\nwould have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a\nnew Idempotency-Key if the request had one.\n\nWhen the numbering points at a number already used, issuing returns 409 too, and the document\nstays a draft: correct the numbering's next number, then issue the document again, with a new\nIdempotency-Key if the request had one.",
                 "summary": "Issue a draft",
                 "tags": [
                     "Credit notes"
@@ -9625,7 +9625,7 @@
         "/debit-notes/{document}/issue": {
             "post": {
                 "operationId": "debit-notes.issue",
-                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.\n\nA credit note and a debit note issued in the same second, with the same number and values,\nwould have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a\nnew Idempotency-Key if the request had one.",
+                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.\n\nA credit note and a debit note issued in the same second, with the same number and values,\nwould have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a\nnew Idempotency-Key if the request had one.\n\nWhen the numbering points at a number already used, issuing returns 409 too, and the document\nstays a draft: correct the numbering's next number, then issue the document again, with a new\nIdempotency-Key if the request had one.",
                 "summary": "Issue a draft",
                 "tags": [
                     "Debit notes"
@@ -14667,7 +14667,7 @@
         "/invoices/{document}/issue": {
             "post": {
                 "operationId": "invoices.issue",
-                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.\n\nA credit note and a debit note issued in the same second, with the same number and values,\nwould have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a\nnew Idempotency-Key if the request had one.",
+                "description": "The draft takes the next number of its numbering and becomes final, and its electronic\ndocument chain starts in the background (status pending). A second request returns 409. A draft\nthat is not ready, a numbering that cannot be used, or a credit note above what is left to\ncredit on its invoice returns 422.\n\nSo does a note that could take its invoice's balance past the largest amount it can hold, above\nor below zero. The check counts the notes issued for the invoice and not rejected, those still\nwaiting for the local simulator included.\n\nA credit note and a debit note issued in the same second, with the same number and values,\nwould have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a\nnew Idempotency-Key if the request had one.\n\nWhen the numbering points at a number already used, issuing returns 409 too, and the document\nstays a draft: correct the numbering's next number, then issue the document again, with a new\nIdempotency-Key if the request had one.",
                 "summary": "Issue a draft",
                 "tags": [
                     "Invoices"
@@ -19068,7 +19068,7 @@
             },
             "post": {
                 "operationId": "number-templates.store",
-                "description": "Marking it as the default unmarks the previous default for its document type. Owners and\nadmins, in the web app; API keys get 403.",
+                "description": "Marking it as the default unmarks the previous default for its document type. Owners and\nadmins, in the web app; API keys get 403.\n\nThe next number cannot be one that a document of the company already has with the same type and\nprefix. That returns 422, on next_number, and the message gives the first unused number after\nit, if the range has one.",
                 "summary": "Create a numbering range",
                 "tags": [
                     "Numbering"
@@ -19610,7 +19610,7 @@
             },
             "patch": {
                 "operationId": "number-templates.update",
-                "description": "Owners and admins, in the web app; API keys get 403.",
+                "description": "Owners and admins, in the web app; API keys get 403.\n\nA change of the document type, the prefix or the next number cannot leave the range at a number\nthat a document of the company already has with that type and prefix. It returns 422, on\nnext_number, as a new range does.",
                 "summary": "Update a numbering range",
                 "tags": [
                     "Numbering"

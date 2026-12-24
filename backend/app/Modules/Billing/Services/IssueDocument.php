@@ -56,6 +56,12 @@ final class IssueDocument
     /** Attempts when the database reports a deadlock. */
     private const int ATTEMPTS = 5;
 
+    /**
+     * The index that keeps two documents of a company from having the same type, prefix and number.
+     * The database checks it before the next one, so it is the one named when a document breaks both.
+     */
+    private const string NUMBER_INDEX = 'documents_number_unique';
+
     /** The index that keeps two documents from having the same CUFE or CUDE. */
     private const string STAMP_INDEX = 'documents_cufe_unique';
 
@@ -218,20 +224,27 @@ final class IssueDocument
     }
 
     /**
-     * Saves the document with its CUFE or CUDE, which no other document can have. A CUDE takes the
-     * number of the note, its second, its values and its customer, but not its type, and a numbering
-     * of credit notes can share its prefix with one of debit notes. So two notes issued in the same
-     * second can have the same one: the second note gets 409, and issued again it takes another
-     * second.
+     * Saves the document with its number and its CUFE or CUDE, which no other document can have.
+     *
+     * A numbering can point at a used number: it was saved so before NumberTemplateRequest refused
+     * it, or it went back to a gap and filled it. The document gets 409, and is issued once the
+     * numbering's next number is corrected.
+     *
+     * A CUDE takes the number of the note, its second, its values and its customer, but not its
+     * type, and a numbering of credit notes can share its prefix with one of debit notes. So two
+     * notes issued in the same second can have the same one: the second note gets 409, and issued
+     * again it takes another second.
      */
     private function saveStamped(Document $document): void
     {
         try {
             $document->save();
         } catch (UniqueConstraintViolationException $exception) {
-            throw $exception->index === self::STAMP_INDEX
-                ? new ConflictHttpException(__('billing::errors.repeated_stamp', ['number' => $document->full_number]), $exception)
-                : $exception;
+            throw new ConflictHttpException(match ($exception->index) {
+                self::NUMBER_INDEX => __('billing::errors.numbering.used_number', ['number' => $document->full_number]),
+                self::STAMP_INDEX => __('billing::errors.repeated_stamp', ['number' => $document->full_number]),
+                default => throw $exception,
+            }, $exception);
         }
     }
 

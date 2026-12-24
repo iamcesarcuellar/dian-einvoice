@@ -55,6 +55,8 @@ return [
     'numbering' => [
         'range_order' => 'The last number must be greater than or equal to the first.',
         'next_outside' => 'The next number must be within the range.',
+        'next_used' => 'The number :number is already used. The first unused number after it is :unused.',
+        'next_used_last' => 'The number :number is already used, and the range has no unused number after it.',
         'validity_order' => 'The end of the validity must be after its start.',
         'resolution_after' => 'The resolution cannot be dated after the start of its validity.',
         'required' => [

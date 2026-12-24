@@ -75,6 +75,7 @@ return [
         'exhausted' => 'A la numeración :name no le quedan números. Agrega el siguiente rango en Configuración.',
         'expired' => 'La numeración :name venció el :date. Agrega el siguiente rango en Configuración.',
         'upcoming' => 'La numeración :name rige desde el :date.',
+        'used_number' => 'El número :number ya está usado. Corrige el siguiente número de la numeración en Configuración → Numeración y emite este documento otra vez.',
         'in_use' => 'Hay documentos que usan esta numeración. Mejor desactívala.',
     ],
 

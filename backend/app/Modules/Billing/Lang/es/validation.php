@@ -55,6 +55,8 @@ return [
     'numbering' => [
         'range_order' => 'El número final debe ser mayor o igual que el inicial.',
         'next_outside' => 'El siguiente número debe estar dentro del rango.',
+        'next_used' => 'El número :number ya está usado. El primer número sin usar después de ese es :unused.',
+        'next_used_last' => 'El número :number ya está usado, y al rango no le quedan números sin usar después de ese.',
         'validity_order' => 'El fin de la vigencia debe ser posterior a su inicio.',
         'resolution_after' => 'La resolución no puede tener una fecha posterior al inicio de su vigencia.',
         'required' => [

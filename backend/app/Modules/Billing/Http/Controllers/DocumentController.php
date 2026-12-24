@@ -221,6 +221,10 @@ final class DocumentController
      * A credit note and a debit note issued in the same second, with the same number and values,
      * would have the same CUDE. The second one returns 409 and stays a draft: issue it again, with a
      * new Idempotency-Key if the request had one.
+     *
+     * When the numbering points at a number already used, issuing returns 409 too, and the document
+     * stays a draft: correct the numbering's next number, then issue the document again, with a new
+     * Idempotency-Key if the request had one.
      */
     public function issue(Request $request, Document $document, IssueDocument $issue): DocumentResource
     {
