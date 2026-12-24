@@ -20478,7 +20478,7 @@
             },
             "post": {
                 "operationId": "payments.store",
-                "description": "The payment is applied to invoices of its customer: 201 with the payment. 422 when an amount is\nabove what is left to collect on its invoice, or when the invoice is not an accepted invoice of\nthat customer.",
+                "description": "The payment is applied to invoices of its customer: 201 with the payment. 422 when an amount is\nabove what is left to collect on its invoice, when the invoice is not an accepted invoice of\nthat customer, or when the amounts add up to more than a payment can hold.",
                 "summary": "Record a payment",
                 "tags": [
                     "Payments"

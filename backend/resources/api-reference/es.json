@@ -167,7 +167,7 @@
     "Newest first. Filters: ?contact_id=, ?from= and ?to= (the payment date), ?payment_means_code=, ?status=recorded|voided and ?search= (the number, the customer or the reference).": "Primero los más recientes. Filtros: ?contact_id=, ?from= y ?to= (la fecha de pago), ?payment_means_code=, ?status=recorded|voided y ?search= (el número, el cliente o la referencia).",
     "List payments": "Listar pagos",
     "Paginated set of `PaymentResource`": "Lista paginada de `PaymentResource`",
-    "The payment is applied to invoices of its customer: 201 with the payment. 422 when an amount is above what is left to collect on its invoice, or when the invoice is not an accepted invoice of that customer.": "El pago se aplica a facturas de su cliente: 201 con el pago. 422 cuando un valor supera lo que queda por cobrar en su factura, o cuando la factura no es una factura aceptada de ese cliente.",
+    "The payment is applied to invoices of its customer: 201 with the payment. 422 when an amount is above what is left to collect on its invoice, when the invoice is not an accepted invoice of that customer, or when the amounts add up to more than a payment can hold.": "El pago se aplica a facturas de su cliente: 201 con el pago. 422 cuando un valor supera lo que queda por cobrar en su factura, cuando la factura no es una factura aceptada de ese cliente, o cuando los valores suman más de lo que cabe en un pago.",
     "Record a payment": "Registrar un pago",
     "The payment with the invoices it was applied to, and its timeline.": "El pago con las facturas a las que se aplicó, y su línea de tiempo.",
     "Show a payment": "Ver un pago",

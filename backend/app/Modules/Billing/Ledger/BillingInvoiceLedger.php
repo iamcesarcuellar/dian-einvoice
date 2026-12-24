@@ -2,6 +2,7 @@
 
 namespace App\Modules\Billing\Ledger;
 
+use App\Modules\Billing\Domain\AmountLimit;
 use App\Modules\Billing\Enums\DocumentEventType;
 use App\Modules\Billing\Enums\DocumentStatus;
 use App\Modules\Billing\Enums\DocumentType;
@@ -27,6 +28,11 @@ use LogicException;
 final class BillingInvoiceLedger implements InvoiceLedger
 {
     public function __construct(private readonly InvoiceReceivables $receivables) {}
+
+    public function largestAmount(): string
+    {
+        return AmountLimit::LARGEST;
+    }
 
     public function openInvoices(?string $contactId = null): array
     {

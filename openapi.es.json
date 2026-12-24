@@ -20478,7 +20478,7 @@
             },
             "post": {
                 "operationId": "payments.store",
-                "description": "El pago se aplica a facturas de su cliente: 201 con el pago. 422 cuando un valor supera lo que queda por cobrar en su factura, o cuando la factura no es una factura aceptada de ese cliente.",
+                "description": "El pago se aplica a facturas de su cliente: 201 con el pago. 422 cuando un valor supera lo que queda por cobrar en su factura, cuando la factura no es una factura aceptada de ese cliente, o cuando los valores suman m\u00e1s de lo que cabe en un pago.",
                 "summary": "Registrar un pago",
                 "tags": [
                     "Pagos"

@@ -64,8 +64,8 @@ final class PaymentController
      * Record a payment.
      *
      * The payment is applied to invoices of its customer: 201 with the payment. 422 when an amount is
-     * above what is left to collect on its invoice, or when the invoice is not an accepted invoice of
-     * that customer.
+     * above what is left to collect on its invoice, when the invoice is not an accepted invoice of
+     * that customer, or when the amounts add up to more than a payment can hold.
      */
     public function store(RecordPaymentRequest $request, RecordPayment $record): JsonResponse
     {

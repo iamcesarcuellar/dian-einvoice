@@ -10,6 +10,9 @@ namespace App\Modules\Payments\Ports;
  */
 interface InvoiceLedger
 {
+    /** The largest amount the database keeps, of an invoice or of a payment. */
+    public function largestAmount(): string;
+
     /**
      * Accepted invoices with something left to collect, or a credit in favor of the customer: of
      * one customer, or of every customer when $contactId is null. Oldest due first.

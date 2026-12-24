@@ -30,8 +30,8 @@ use Illuminate\Validation\ValidationException;
  * invoice through the ledger in the order of their ids, so two payments never take the same balance
  * twice and never deadlock. Each invoice checks that what is applied fits what is left to collect;
  * any failure rolls everything back, the receipt number included. The amount of the payment is the
- * sum applied. The same transaction writes payment.recorded, and invoice.paid for each invoice left
- * with nothing to collect.
+ * sum applied, which cannot pass the largest amount a payment holds. The same transaction writes
+ * payment.recorded, and invoice.paid for each invoice left with nothing to collect.
  *
  * The validated body; decimals arrive as strings or whole numbers (see DecimalString):
  *
@@ -90,6 +90,14 @@ final class RecordPayment
             }
 
             ksort($applied);
+
+            // Each amount fits its invoice, and their sum has to fit the payment.
+            if ($total->isGreaterThan($this->ledger->largestAmount())) {
+                throw ValidationException::withMessages(['allocations' => [__('payments::errors.amount_exceeds', [
+                    'amount' => ColombianFormat::money((string) $total),
+                    'limit' => ColombianFormat::money($this->ledger->largestAmount()),
+                ])]]);
+            }
 
             $payment = Payment::create([
                 'id' => $paymentId,
