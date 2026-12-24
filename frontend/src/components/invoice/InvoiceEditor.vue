@@ -438,21 +438,22 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
         <FormSection v-if="isNote && related" :title="t('notes.reference.title')" :description="t('notes.reference.description')">
           <div class="grid gap-4">
             <!--
-              Four columns while the block is 32rem wide or more: the number, the date and the customer, then the total and
-              what is left. Narrower, each takes the room it needs, and what does not fit beside the one before goes on to the
-              next row. An amount is never cut: it keeps to one line.
+              Two rows while the block is 32rem wide or more: the number, the date and the customer, then the total and what
+              is left, which starts under the date. Narrower, each takes the room it needs, and what does not fit beside the
+              one before goes on to the next row. The number with its arrow and the amounts are never cut: each keeps to one
+              line.
             -->
             <dl class="@container flex flex-wrap gap-3 rounded-lg bg-muted/50 p-3">
-              <div class="grid min-w-0 grow gap-0.5 @lg:grow-0 @lg:basis-[calc(25%-0.5625rem)]">
+              <div class="grid min-w-max grow gap-0.5 @lg:grow-0 @lg:basis-[calc(30%-0.5625rem)]">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.number') }}</dt>
-                <dd class="truncate font-medium tabular-nums">
+                <dd class="font-medium tabular-nums">
                   <RouterLink :to="{ name: 'invoice', params: { id: related.id } }" class="inline-flex items-center gap-1 hover:underline">
                     {{ related.full_number }}
                     <ArrowUpRightIcon class="size-3.5" />
                   </RouterLink>
                 </dd>
               </div>
-              <div class="grid min-w-0 grow gap-0.5 @lg:grow-0 @lg:basis-[calc(25%-0.5625rem)]">
+              <div class="grid min-w-0 grow gap-0.5 @lg:grow-0 @lg:basis-[calc(20%-0.5625rem)]">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.date') }}</dt>
                 <dd class="truncate tabular-nums">{{ formatDate(related.issue_date) || '—' }}</dd>
               </div>
@@ -460,11 +461,11 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.customer') }}</dt>
                 <dd class="truncate" :title="related.customer_name ?? undefined">{{ related.customer_name ?? '—' }}</dd>
               </div>
-              <div class="grid min-w-max grow gap-0.5 @lg:grow-0 @lg:basis-[calc(25%-0.5625rem)]">
+              <div class="grid min-w-max grow gap-0.5 @lg:grow-0 @lg:basis-[calc(30%-0.5625rem)]">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.total') }}</dt>
                 <dd class="whitespace-nowrap tabular-nums">{{ formatMoney(related.payable_amount) || '—' }}</dd>
               </div>
-              <div v-if="remaining !== null" class="grid min-w-max grow gap-0.5 @lg:basis-[calc(75%-0.25rem)]">
+              <div v-if="remaining !== null" class="grid min-w-max grow gap-0.5 @lg:basis-[calc(70%-0.25rem)]">
                 <dt class="text-xs text-muted-foreground">{{ t('notes.reference.remaining') }}</dt>
                 <dd class="font-medium whitespace-nowrap tabular-nums">{{ formatMoney(remaining) }}</dd>
               </div>

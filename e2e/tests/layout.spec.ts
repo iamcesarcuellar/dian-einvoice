@@ -16,6 +16,7 @@ import { routesOf } from './routes'
 // - no visible element or text sticks out of the box that holds it: a card, a dialog, a table container or a panel (a
 //   sheet, the sidebar, a menu, a list, or anything drawn with a border on both sides);
 // - no visible element or text is cut by its box, or by any container that clips, where the reader cannot scroll to it;
+// - no icon is cut by a container that cuts its text with an ellipsis or a line clamp: they stand for letters, not for it;
 // - no text runs sideways out of its own element, over what lies beside it, unless that element scrolls, clips or trims it;
 // - every dialog fits the window.
 // A drawing counts as one element: the texts of a chart's SVG are not measured one by one. A text for screen readers only
@@ -249,8 +250,13 @@ async function spills(page: Page, exceptions: readonly string[]): Promise<string
         (own.display === 'flow-root' || own.display.includes('-webkit-box')) &&
         !['nowrap', 'pre'].includes(own.whiteSpace))
 
-    /** What holds an element along one axis: the nearest container that scrolls, clips, or is a box; else the page. */
+    /**
+     * What holds an element along one axis: the nearest container that scrolls, clips, or is a box; else the page. An
+     * ellipsis or a line clamp stands for the letters it cuts, not for an icon: what trims a text only clips a drawing.
+     */
     const holderOf = (element: Element, axis: 'x' | 'y'): Holder => {
+      const drawing = element instanceof SVGSVGElement
+
       if (style(element).position === 'fixed') {
         return { element: null, clips: false }
       }
@@ -264,7 +270,7 @@ async function spills(page: Page, exceptions: readonly string[]): Promise<string
         }
 
         if (overflow === 'hidden' || overflow === 'clip') {
-          return trims(own) ? 'trimmed' : { element: parent, clips: true }
+          return trims(own) && !drawing ? 'trimmed' : { element: parent, clips: true }
         }
 
         if (isBox(parent)) {
