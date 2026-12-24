@@ -17,21 +17,21 @@ Which lines of the backend's code its tests run, module by module, and which lin
 
 | Module | Covered lines | Lines | Coverage | Threshold |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 2,106 | 2,171 | 97.0 % | 95 % |
+| Billing | 2,137 | 2,196 | 97.3 % | 95 % |
 | Catalog | 507 | 546 | 92.9 % | — |
 | Delivery | 1,593 | 1,671 | 95.3 % | 90 % |
 | Developers | 1,072 | 1,246 | 86.0 % | — |
 | Dian | 2,057 | 2,181 | 94.3 % | 90 % |
 | Identity | 1,052 | 1,119 | 94.0 % | — |
-| Payments | 448 | 463 | 96.8 % | 95 % |
+| Payments | 471 | 486 | 96.9 % | 95 % |
 | Reference | 83 | 194 | 42.8 % | — |
 | Workspace | 316 | 472 | 66.9 % | — |
 | Common code: Http, Providers, Rules, Support | 1,552 | 1,904 | 81.5 % | — |
 | Check commands | 21 | 1,893 | 1.1 % | — |
 | Demo data | 116 | 404 | 28.7 % | — |
-| Total | 10,923 | 14,264 | 76.6 % | — |
+| Total | 10,977 | 14,312 | 76.7 % | — |
 
-The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 6,204 of 6,486 lines, 95.7 %.
+The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 6,258 of 6,534 lines, 95.8 %.
 
 <!-- make coverage writes up to here -->
 

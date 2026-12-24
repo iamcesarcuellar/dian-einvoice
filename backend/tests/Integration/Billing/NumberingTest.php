@@ -7,6 +7,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\IntegrationTestCase;
+use Tests\Support\DocumentRequests;
+use Tests\Support\NumberingRequests;
 
 /**
  * Numbering ranges through the API, as Settings → Numbering uses them. A range keeps its numbers,
@@ -16,6 +18,8 @@ use Tests\IntegrationTestCase;
  */
 final class NumberingTest extends IntegrationTestCase
 {
+    use DocumentRequests, NumberingRequests;
+
     public function test_a_range_is_created_changed_shown_listed_and_deleted_and_each_change_registers_the_company_again(): void
     {
         $company = $this->company();
@@ -140,6 +144,23 @@ final class NumberingTest extends IntegrationTestCase
             ->assertJsonPath('data.technical_key_set', false)
             ->assertJsonPath('data.technical_key_last4', null);
         $this->assertSame($ranges + 1, NumberTemplate::query()->count());
+    }
+
+    /** An empty prefix is none, and 0 is one like any other: it starts the document's number, and the simulator knows it. */
+    public function test_the_prefix_0_is_saved_as_it_is(): void
+    {
+        $company = $this->company();
+        $numbering = $this->create($company, [...$this->range('0', 7, 99), 'is_default' => true]);
+        $prefix = fn (): mixed => $this->signedIn($company->user, $company)->getJson("/api/v1/number-templates/{$numbering}")->assertOk()->json('data.prefix');
+        $this->assertSame('0', $prefix());
+
+        foreach ([['', null], ['00', '00'], ['  ', null], [' 0 ', '0']] as [$sent, $saved]) {
+            $this->assertSame([200, 7], $this->change($company, $numbering, ['prefix' => $sent]));
+            $this->assertSame($saved, $prefix());
+        }
+
+        $invoice = $this->accepted($company, 'invoices', ['lines' => [['description' => 'Synthetic consulting service', 'quantity' => '1', 'unit_price' => '1000', 'tax_id' => null]]]);
+        $this->assertSame('07', $invoice->full_number);
     }
 
     /**

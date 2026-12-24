@@ -129,7 +129,9 @@ final class NumberTemplateRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (is_string($this->input('prefix'))) {
-            $this->merge(['prefix' => Str::upper(trim($this->input('prefix'))) ?: null]);
+            $prefix = Str::upper(trim($this->input('prefix')));
+            // Only an empty one is no prefix: PHP takes the text 0 for false, and 0 is a prefix.
+            $this->merge(['prefix' => $prefix === '' ? null : $prefix]);
         }
 
         // A new range starts at its first number unless told otherwise.
