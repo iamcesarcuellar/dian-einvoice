@@ -25,8 +25,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * rejection: a new run from the generation, with the CUFE (or the CUDE of a note) and the software
  * security code calculated again from the current settings, in case they were the problem; on a
  * later day the generation also moves the issue date to that day (FAD09e, IssueDateRefresh). A
- * credit note sent again must still fit what is left to credit on its invoice, checked with the
- * invoice locked, as when it was issued.
+ * note sent again is checked with its invoice locked, as when it was issued: a credit note must
+ * still fit what is left to credit, and neither a credit note nor a debit note may take the
+ * invoice's balance past the largest amount it can hold.
  */
 final class ElectronicDocumentActions
 {

@@ -8,7 +8,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
  * A non-negative decimal sent as a string, such as "1234.50". Money, quantities and rates never
- * travel as floats; integers are accepted too.
+ * travel as floats; integers are accepted too. It has room for so many digits before the decimals,
+ * and for so many decimals.
  */
 final class DecimalString implements ValidationRule
 {
@@ -26,10 +27,14 @@ final class DecimalString implements ValidationRule
             return;
         }
 
-        $pattern = sprintf('/^\d{1,%d}(\.\d{1,%d})?$/', $this->integerDigits, $this->scale);
-
-        if (preg_match($pattern, (string) $value) !== 1) {
+        if (preg_match(sprintf('/^(\d+)(\.\d{1,%d})?$/', $this->scale), (string) $value, $parts) !== 1) {
             $fail(__('rules.decimal.number', ['scale' => $this->scale]));
+
+            return;
+        }
+
+        if (strlen($parts[1]) > $this->integerDigits) {
+            $fail(__('rules.decimal.digits', ['digits' => $this->integerDigits]));
 
             return;
         }

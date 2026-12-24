@@ -7,6 +7,7 @@ return [
     'decimal' => [
         'string' => 'El campo :attribute debe enviarse como texto, por ejemplo "1234.50".',
         'number' => 'El campo :attribute debe ser un número de cero o más, con hasta :scale decimales.',
+        'digits' => 'El campo :attribute no puede tener más de :digits dígitos antes de los decimales.',
         'max' => 'El campo :attribute no puede ser mayor que :max.',
     ],
 

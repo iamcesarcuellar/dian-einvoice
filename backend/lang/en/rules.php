@@ -6,6 +6,7 @@ return [
     'decimal' => [
         'string' => 'The :attribute must be sent as a string, such as "1234.50".',
         'number' => 'The :attribute must be a number of zero or more, with up to :scale decimals.',
+        'digits' => 'The :attribute may not have more than :digits digits before the decimals.',
         'max' => 'The :attribute may not be greater than :max.',
     ],
 
