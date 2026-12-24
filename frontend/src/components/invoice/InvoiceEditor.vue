@@ -526,7 +526,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
               >
                 <template #option="{ option }">
                   <span class="grid min-w-0">
-                    <span class="truncate">{{ option.legal_name }}</span>
+                    <span class="truncate" :title="option.legal_name">{{ option.legal_name }}</span>
                     <span class="text-xs text-muted-foreground tabular-nums">{{ identificationOf(option) }}</span>
                   </span>
                 </template>
@@ -642,7 +642,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
                   >
                     <template #option="{ option }">
                       <span class="grid min-w-0">
-                        <span class="truncate">{{ option.name }}</span>
+                        <span class="truncate" :title="option.name">{{ option.name }}</span>
                         <span class="text-xs text-muted-foreground">{{ option.code }}</span>
                       </span>
                     </template>

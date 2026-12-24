@@ -1,4 +1,4 @@
-import type { Calculation, Invoice, InvoiceInput, NumberTemplate, Paginated, Reference, Tax } from '@/api/types'
+import type { Calculation, Contact, Invoice, InvoiceInput, Item, NumberTemplate, Paginated, Reference, Tax } from '@/api/types'
 import type { VueWrapper } from '@vue/test-utils'
 import type { RouteRecordRaw, Router } from 'vue-router'
 import { VueQueryPlugin } from '@tanstack/vue-query'
@@ -106,6 +106,8 @@ const fake = vi.hoisted(() => {
 
   return {
     page,
+    contacts: [] as Contact[],
+    items: [] as Item[],
     // Sorted by rate, as the API sends them: new lines take the first active IVA.
     taxes: [tax('tax-iva-19', 'IVA 19 %', '19.0000'), tax('tax-iva-5', 'IVA 5 %', '5.0000'), tax('tax-inc-8', 'INC 8 %', '8.0000', '04')],
     template,
@@ -120,8 +122,8 @@ const fake = vi.hoisted(() => {
 })
 
 vi.mock('@/api/resources', () => ({
-  contactsApi: { list: () => Promise.resolve(fake.page([])) },
-  itemsApi: { list: () => Promise.resolve(fake.page([])) },
+  contactsApi: { list: () => Promise.resolve(fake.page(fake.contacts)) },
+  itemsApi: { list: () => Promise.resolve(fake.page(fake.items)) },
   numberTemplatesApi: { list: () => fake.late.numbering.then(() => fake.page([fake.template])) },
   taxesApi: { list: () => fake.late.taxes.then(() => fake.page(fake.taxes)) },
   withholdingsApi: { list: () => Promise.resolve(fake.page([])) },
@@ -144,6 +146,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   queryClient.clear()
+  fake.contacts = []
+  fake.items = []
   fake.late.numbering = Promise.resolve()
   fake.late.taxes = Promise.resolve()
   fake.late.save = Promise.resolve()
@@ -389,6 +393,37 @@ describe('InvoiceEditor lines', () => {
 
     expect(descriptions(wrapper)).toEqual([''])
     expect(subtotal(wrapper)).toBe('$ 0,00')
+  })
+})
+
+// The lists of customers and items cut a name that does not fit in a line, which stays whole in its tooltip.
+describe('InvoiceEditor option lists', () => {
+  /** Opens the list of a search field: the name each option shows, and its tooltip. */
+  async function namesIn(wrapper: VueWrapper, field: string): Promise<Array<{ name: string | null; tooltip: string | null | undefined }>> {
+    await wrapper.get(field).trigger('click')
+    await settle()
+
+    return [...document.querySelectorAll('[role="option"]')].map((option) => {
+      const name = option.querySelector('.truncate')
+
+      return { name: name?.textContent ?? null, tooltip: name?.getAttribute('title') }
+    })
+  }
+
+  it('leaves the whole name of each customer in its tooltip', async () => {
+    const names = ['Synthetic Customer SAS', 'Synthetic Distribution and Logistics Services of the Northern Aburrá Valley SAS']
+    fake.contacts = names.map((name, index) => ({ id: `contact-${index}`, legal_name: name, identification_number: `90012345${index}` }) as Contact)
+    const { wrapper } = await openNewInvoice()
+
+    expect(await namesIn(wrapper, '#invoice-customer')).toEqual(names.map((name) => ({ name, tooltip: name })))
+  })
+
+  it('leaves the whole name of each item in its tooltip', async () => {
+    const names = ['Ergonomic office chair', 'Ergonomic office chair with adjustable armrests, lumbar support and a five-star aluminum base']
+    fake.items = names.map((name, index) => ({ id: `item-${index}`, code: `P-00${index}`, name }) as Item)
+    const { wrapper } = await openNewInvoice()
+
+    expect(await namesIn(wrapper, 'input[id$="-item"]')).toEqual(names.map((name) => ({ name, tooltip: name })))
   })
 })
 
