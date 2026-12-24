@@ -214,7 +214,7 @@ services:
   # the rest, and the kernel reclaims it as needed. Web interface and API on 127.0.0.1:8603; SMTP
   # (1025) only on the internal network.
   mail:
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.35.1
     restart: "no"
     mem_limit: 384m
     environment:
@@ -303,7 +303,7 @@ services:
   # web console (floci-aws-dian-einvoice-console, started by http://localhost:8604/_floci/ui, on
   # 127.0.0.1:8605). It never removes anything else.
   floci:
-    image: floci/floci:2.5.0
+    image: floci/floci:2.7.0
     profiles: ["cloud"]
     restart: "no"
     mem_limit: 768m
@@ -569,7 +569,7 @@ services:
   # does (infra/functions/gateway.conf.template). make cloud-up writes the id of the distribution it deployed and
   # the paths of the API to infra/functions/.env.cloud. Every request goes through the distribution.
   cloud-gateway:
-    image: nginx:1.31.10-alpine-slim
+    image: nginx:1.31.11-alpine-slim
     profiles: ["cloud"]
     restart: "no"
     mem_limit: 32m
