@@ -65,6 +65,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
             return ProblemDetails::fromThrowable($e);
         });
+
+        // A request with an Idempotency-Key runs again after a deadlock: only the error of its last attempt is
+        // reported, as in an issue without a key.
+        $exceptions->dontReportWhen(fn (Throwable $e): bool => HandleIdempotency::runsAgain(request(), $e));
     })
     ->withSchedule(function (Schedule $schedule): void {
         // The scheduler function runs php artisan schedule:run once a minute. A schedule may fire twice or

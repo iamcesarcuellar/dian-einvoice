@@ -7,11 +7,15 @@ use App\Modules\Developers\Idempotency\IdempotencyFingerprint;
 use App\Modules\Developers\Idempotency\IdempotencyStore;
 use App\Modules\Identity\Tenancy\CurrentCompany;
 use Closure;
+use Illuminate\Database\ConcurrencyErrorDetector;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\DB;
 use LogicException;
+use RuntimeException;
 use stdClass;
+use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Throwable;
@@ -30,15 +34,31 @@ use Throwable;
  *
  * The request runs inside one database transaction that holds the row of its key and ends by
  * writing the answer into it: what the request changed and the completed key are committed
- * together. A request that dies before its commit leaves nothing behind but the row, which the
- * next request with the key takes over; one that answers 5xx is rolled back, the key is freed and
- * the request can be tried again. Alias "idempotency".
+ * together. When the database ends that transaction for a deadlock, the whole request runs again in
+ * a new one, up to five attempts in all: its route finds its models and validates its input again,
+ * and the key keeps the answer of the attempt that ends. A request that dies before its commit
+ * leaves nothing behind but the row, which the next request with the key takes over; one that
+ * answers 5xx is rolled back, the key is freed and the request can be tried again. Alias
+ * "idempotency".
  */
 final class HandleIdempotency
 {
     public const string HEADER = 'Idempotency-Key';
 
     public const string REPLAYED = 'Idempotent-Replayed';
+
+    /** Attempts when the database reports a deadlock, as many as an issue without a key has. */
+    private const int ATTEMPTS = 5;
+
+    /**
+     * Routes that call another service before their commit, which each attempt would call again: the
+     * key store asks KMS for the key that encrypts a new signing certificate, in the emulated cloud
+     * and in production. They have one attempt.
+     */
+    private const array RUN_ONCE = ['dian-settings.certificate.store', 'dian-settings.certificate.test'];
+
+    /** In the attributes of a request while it runs: the attempts it still has after this one. */
+    private const string ATTEMPTS_LEFT = 'idempotency.attempts_left';
 
     public function __construct(
         private readonly IdempotencyStore $store,
@@ -71,51 +91,103 @@ final class HandleIdempotency
     }
 
     /**
+     * Whether the request runs again after this error. The pipeline of its route reports an error
+     * before the request gets back here, and this one is not the end of it (bootstrap/app.php).
+     */
+    public static function runsAgain(Request $request, Throwable $error): bool
+    {
+        return $request->attributes->getInt(self::ATTEMPTS_LEFT) > 0 && (new ConcurrencyErrorDetector)->causedByConcurrencyError($error);
+    }
+
+    /**
      * Runs the request in one transaction with the row of its key locked, and commits its effect
-     * with the answer, or nothing.
+     * with the answer, or nothing. A deadlock makes the transaction run again, by the same rule as
+     * that of an issue, and the key is held meanwhile.
      *
      * @param  Closure(Request): Response  $next
      */
     private function run(Request $request, Closure $next, string $id): Response
     {
-        DB::beginTransaction();
-
-        try {
-            $claim = $this->store->claim($id);
-        } catch (Throwable $exception) {
-            DB::rollBack();
-
-            throw $exception;
+        if (! $this->store->hold($id)) {
+            return $this->inProgress();
         }
 
-        if ($claim !== 'claimed') {
-            DB::rollBack();
-            $row = $claim === 'completed' ? $this->store->find($id) : null;
-
-            return $row !== null ? $this->replay($row) : $this->inProgress();
-        }
+        $attempts = $request->routeIs(...self::RUN_ONCE) ? 1 : self::ATTEMPTS;
+        $left = $attempts;
+        $json = $request->isJson() ? $request->json()->all() : null;
+        $failed = null;
 
         try {
-            $response = $next($request);
+            return DB::transaction(function () use ($request, $next, $id, $json, &$left, &$failed): Response {
+                $left--;
+                $failed = null;
+                $claim = $this->store->claim($id);
 
-            if ($response->getStatusCode() < 500) {
+                if ($claim !== 'claimed') {
+                    $row = $claim === 'completed' ? $this->store->find($id) : null;
+
+                    return $row !== null ? $this->replay($row) : $this->inProgress();
+                }
+
+                $this->startOver($request, $json);
+                $response = $this->attempt($request, $next, $left);
+
+                if ($response->getStatusCode() >= 500) {
+                    $failed = $response;
+
+                    throw $this->error($response);
+                }
+
                 $this->store->complete($id, $response);
-                DB::commit();
 
                 return $response;
-            }
+            }, $attempts);
         } catch (Throwable $exception) {
-            DB::rollBack();
+            // A server error: nothing the request did stays, and the key can be used again.
             $this->store->release($id);
 
-            throw $exception;
+            return $failed ?? throw $exception;
+        } finally {
+            $this->store->letGo($id);
         }
+    }
 
-        // A server error: nothing the request did stays, and the key can be used again.
-        DB::rollBack();
-        $this->store->release($id);
+    /**
+     * @param  Closure(Request): Response  $next
+     */
+    private function attempt(Request $request, Closure $next, int $left): Response
+    {
+        $request->attributes->set(self::ATTEMPTS_LEFT, $left);
 
-        return $response;
+        try {
+            return $next($request);
+        } finally {
+            $request->attributes->remove(self::ATTEMPTS_LEFT);
+        }
+    }
+
+    /**
+     * The request as it came, whatever a reverted attempt left in memory: the route finds its models
+     * again, with a new controller, and the input is not the one its rules had prepared (a form
+     * request shares the JSON of the request it is made from).
+     *
+     * @param  array<string, mixed>|null  $json
+     */
+    private function startOver(Request $request, ?array $json): void
+    {
+        $request->route()?->bind($request)->flushController();
+
+        if ($json !== null) {
+            $request->setJson(new InputBag($json));
+        }
+    }
+
+    /** What a request answered 5xx for: the pipeline of its route keeps it with the answer. */
+    private function error(Response $response): Throwable
+    {
+        $error = $response instanceof JsonResponse || $response instanceof HttpResponse ? $response->exception : null;
+
+        return $error ?? new RuntimeException("The request answered {$response->getStatusCode()}.");
     }
 
     private function inProgress(): Response

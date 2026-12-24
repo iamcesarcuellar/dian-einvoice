@@ -39,13 +39,14 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 /**
  * Issues a draft invoice, credit note or debit note in one database transaction. It locks the
  * document row, then, for a note, the invoice it corrects, then the numbering row (always in that
- * order, so concurrent issues queue instead of deadlocking). It takes the next number, freezes the
- * copies and stamps the CUFE of an invoice or the CUDE of a note. The lock on the invoice makes the
- * credit ceiling and the limit of its balance hold between notes issued at the same time. Any
- * failure rolls everything back, so a number is never skipped or repeated. Another numbering can
- * make the same full number, and the database lets only one document have it: the other one gets
- * 409. A deadlock is retried, except in a request with an Idempotency-Key, whose own transaction
- * wraps this one.
+ * order, so issues of one numbering queue for it). It takes the next number, freezes the copies and
+ * stamps the CUFE of an invoice or the CUDE of a note. The lock on the invoice makes the credit
+ * ceiling and the limit of its balance hold between notes issued at the same time. Any failure
+ * rolls everything back, so a number is never skipped or repeated. Another numbering can make the
+ * same full number, and the database lets only one document have it: the other one gets 409. Notes
+ * drafted or issued at the same time can still meet in a deadlock, which is retried: this
+ * transaction runs again or, when that of an Idempotency-Key wraps it, the whole request does
+ * (HandleIdempotency).
  * The same transaction records the issued event, which starts the electronic document chain:
  * generating and signing the XML, sending it to the DIAN (the local simulator) and recording the
  * answer all run in the queue.

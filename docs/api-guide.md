@@ -182,7 +182,7 @@ Any `POST` that names its company, through its API key or `X-Company-Id`, may ca
 
 - **The same key with another request** (another method, path or body) returns 422: use a new key for a new request. Two bodies with the same JSON written another way are the same request.
 - **The same key while the first request still runs** returns 409. Wait and send it again.
-- **A response of 500 or more** is not stored: the effect is rolled back and the key is free again.
+- **A response of 500 or more** is not stored: the effect is rolled back and the key is free again. When the cause is a deadlock in the database, the API first runs the request again itself, up to five attempts in all.
 - **Any other response is stored, a 422 included.** After correcting a request, send it with a new key.
 
 Creating API keys and webhook subscriptions, and rotating a webhook's secret, take no idempotency key: their responses carry a secret that must not be stored.

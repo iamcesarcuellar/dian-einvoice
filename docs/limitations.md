@@ -79,7 +79,7 @@ This page lists what the project does not do, or does only in part, as it stands
   - A subscription saved earlier is refused before each attempt.
 - Rotating a webhook secret replaces it at once. There is no period in which both secrets sign.
 - Webhooks are delivered at least once, in no particular order. Their bodies are built when the event is published. An endpoint's response is read up to 64 KB, and the rest is discarded.
-- An Idempotency-Key is kept for 24 hours. A request with one runs in a single database transaction with its key, so a deadlock inside it is not retried in place. The request returns 5xx, and the same key can be used again.
+- An Idempotency-Key is kept for 24 hours. When the database ends a request with one for a deadlock, the whole request runs again, up to five attempts in all. If the fifth one fails too, the request returns 500, and the same key can be used again. Uploading a signing certificate and generating a test one have a single attempt: in the emulated cloud, they call KMS before their changes are committed.
 - The API reference (Scramble), in English and in Spanish, is public, and loads Stoplight Elements 8.4.2 (two files) from unpkg.com.
   - Behind the edge, it shares the origin of the web app's session. The browser runs those two files only with the bytes their Subresource Integrity pins.
   - Each page has its own Content-Security-Policy, which allows its inline scripts by hash (docs/infrastructure.md). Its styles may be inline.

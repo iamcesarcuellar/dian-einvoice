@@ -15,9 +15,12 @@ use Symfony\Component\HttpFoundation\Response;
  * that first locks that row (claim(), FOR UPDATE NOWAIT) and ends by writing the answer into it
  * (complete()), so the business effect and the completed key are committed together or not at all.
  *
- * The lock is what says a request is still running: a "processing" row that nobody locks was left
- * by a request that died before committing, so nothing it did is committed and another request may
- * take it over. A row whose holder is alive cannot be claimed (409), and a completed one is replayed.
+ * The locks are what says a request is still running. The row's ends with its transaction, and the
+ * request runs in a new one after a deadlock, so its connection also holds a named lock from before
+ * the first attempt until after the last (hold() and letGo()). MySQL frees both when the connection
+ * ends: a "processing" row that nobody holds was left by a request that died before committing, so
+ * nothing it did is committed and another request may take it over. A key whose holder is alive
+ * cannot be taken (409), and a completed one is replayed.
  */
 final class IdempotencyStore
 {
@@ -30,6 +33,9 @@ final class IdempotencyStore
 
     /** MySQL: the row is locked and NOWAIT asked not to wait for it. */
     private const int LOCK_NOWAIT = 3572;
+
+    /** Before the id of the row, in the name of its lock: MySQL has one set of names for all its databases. */
+    private const string LOCK_NAME = 'idempotency-key:';
 
     /**
      * The row of the key: 'reserved' when it is processing (new, or left by a request that may be
@@ -82,6 +88,23 @@ final class IdempotencyStore
         }
 
         return ['in_progress', null];
+    }
+
+    /**
+     * Before the first attempt of the request: keeps the key for it until letGo(), whatever becomes of
+     * its transactions. It does not wait: false when another request has it.
+     */
+    public function hold(string $id): bool
+    {
+        $lock = DB::selectOne('select get_lock(?, 0) as held', [self::LOCK_NAME.$id], useReadPdo: false);
+
+        return $lock instanceof stdClass && $lock->held === 1;
+    }
+
+    /** After the last attempt, once the key is completed or free. */
+    public function letGo(string $id): void
+    {
+        DB::selectOne('select release_lock(?)', [self::LOCK_NAME.$id], useReadPdo: false);
     }
 
     /**

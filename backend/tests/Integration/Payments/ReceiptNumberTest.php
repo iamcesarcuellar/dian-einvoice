@@ -206,8 +206,7 @@ final class ReceiptNumberTest extends IntegrationTestCase
 
     /**
      * A payment locks its numbering through the index of the ranges by type, and then the range. A deletion that locked the
-     * range first would wait for the payment at the index, and the payment for the deletion at the range. A request with an
-     * Idempotency-Key, which the web app sends with every payment, does not run again after such a deadlock.
+     * range first would wait for the payment at the index, and the payment for the deletion at the range: a deadlock.
      *
      * Here the deletion holds its numbering and is about to remove it when the payment asks for it: each process tells the
      * other through a socket. The payment first asks without waiting, so it holds all it can of the numbering before the

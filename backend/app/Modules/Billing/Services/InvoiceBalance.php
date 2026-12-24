@@ -165,10 +165,10 @@ final class InvoiceBalance
      * The other notes of an invoice the caller holds locked that can still move what is left to
      * collect: the accepted ones and those on their way. Unlike lockedNotes, it waits for no note.
      * Another request that issues a note of the invoice holds that note and waits for the invoice, so
-     * waiting for it would be a deadlock, and a request with an Idempotency-Key does not run again
-     * after one. A note somebody holds, because it is being issued or a step of its chain is running,
-     * is read as this transaction first saw it, and counts as on its way unless it is accepted. Its
-     * amounts are older ones only if its draft was changed and issued since then.
+     * waiting for it would be a deadlock. A note somebody holds, because it is being issued or a step
+     * of its chain is running, is read as this transaction first saw it, and counts as on its way
+     * unless it is accepted. Its amounts are older ones only if its draft was changed and issued
+     * since then.
      *
      * @return iterable<Document>
      */
@@ -246,7 +246,7 @@ final class InvoiceBalance
      * its first read, often before the invoice lock was granted: a note another transaction issued or
      * accepted meanwhile would be missed, and two simultaneous credit notes could both take what is
      * left. A deadlock with a transaction issuing another note of the same invoice is retried by the
-     * transaction of the caller, except in a request with an Idempotency-Key.
+     * transaction of the caller, or by that of its Idempotency-Key when the request has one.
      *
      * @return iterable<Document>
      */

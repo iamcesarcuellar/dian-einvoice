@@ -2,7 +2,7 @@
 
 [English](../../adr/0003-consecutive-numbers-without-gaps.md) · **Español**
 
-<!-- Traducción de docs/adr/0003-consecutive-numbers-without-gaps.md con SHA-256 f51404c41dcd54389ca5c0512ed39e005fe22abb648a86b1a2dcd6882fcc9e25. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/adr/0003-consecutive-numbers-without-gaps.md con SHA-256 0a85d60bc62ef86f4ee9088b75c9fa809326b09bf8ea2c238b5a3ea13dc98591. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 - Estado: aceptada
 - Fecha: 2026-12-14
@@ -20,7 +20,7 @@ Un rango de numeración es un tramo de números que autoriza la DIAN. Sus factur
 
 ## Decisión
 
-La opción 1. Un borrador no tiene número. [`IssueDocument.php`](../../../backend/app/Modules/Billing/Services/IssueDocument.php) bloquea la fila del documento, luego, si es una nota, la factura que corrige, y luego la fila del rango (`SELECT … FOR UPDATE`), siempre en ese orden, así que las emisiones simultáneas hacen fila en vez de caer en un deadlock. Toma el siguiente número del rango y lo avanza en la misma transacción. Una falla revierte el número junto con todo lo demás, y un deadlock vuelve a correr la transacción, hasta cinco intentos. [Decisiones de diseño](../architecture.md#decisiones-de-diseño) da el detalle.
+La opción 1. Un borrador no tiene número. [`IssueDocument.php`](../../../backend/app/Modules/Billing/Services/IssueDocument.php) bloquea la fila del documento, luego, si es una nota, la factura que corrige, y luego la fila del rango (`SELECT … FOR UPDATE`), siempre en ese orden, así que las emisiones de un mismo rango hacen fila por él. Toma el siguiente número del rango y lo avanza en la misma transacción. Una falla revierte el número junto con todo lo demás. Unas notas que se guardan en borrador o se emiten a la vez todavía pueden caer en un deadlock. La transacción corre entonces otra vez, hasta cinco intentos en total, o la petición entera cuando lleva una `Idempotency-Key`. [Decisiones de diseño](../architecture.md#decisiones-de-diseño) da el detalle.
 
 ## Consecuencias
 

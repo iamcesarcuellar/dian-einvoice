@@ -166,8 +166,8 @@ final class BalanceLimitTest extends IntegrationTestCase
     }
 
     /**
-     * A request with an Idempotency-Key, which the web app sends with every issue, does not run again after a deadlock. The
-     * check must not make debit notes issued at the same time wait for each other.
+     * The check must not make debit notes issued at the same time wait for each other: the database would end one of them
+     * for a deadlock.
      */
     public function test_ordinary_debit_notes_issued_at_the_same_time_with_a_key_are_all_issued(): void
     {

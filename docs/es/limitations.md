@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 e3920e1c820d02a8ff071d3340de9a75da55c3960512a332e8009970b0e39d79. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 6f2950baa532a35e964c7bf5723bf3fa28df22cd12b3aab92a8369f0f87bc286. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -81,7 +81,7 @@ Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estad
   - Una suscripción que ya estaba guardada se rechaza antes de cada intento.
 - Rotar el secreto de un webhook lo reemplaza de inmediato. No hay un periodo en el que firmen ambos secretos.
 - Los webhooks se entregan al menos una vez, sin un orden particular. Su cuerpo se arma cuando se publica el evento. La respuesta de un endpoint se lee hasta 64 KB, y el resto se descarta.
-- Una Idempotency-Key se guarda durante 24 horas. Una petición con llave de idempotencia corre en una sola transacción de base de datos junto con su llave, así que un deadlock dentro de ella no se reintenta ahí mismo. La petición devuelve 5xx, y la misma llave se puede volver a usar.
+- Una Idempotency-Key se guarda durante 24 horas. Cuando la base de datos termina por un deadlock una petición con llave de idempotencia, la petición entera corre otra vez, hasta cinco intentos en total. Si el quinto también falla, la petición devuelve 500, y la misma llave se puede volver a usar. Subir un certificado de firma y generar uno de prueba tienen un solo intento: en la nube emulada llaman a KMS antes de que se confirmen sus cambios.
 - La referencia de la API (Scramble), en inglés y en español, es pública, y carga Stoplight Elements 8.4.2 (dos archivos) desde unpkg.com.
   - Detrás del borde, comparte el origen de la sesión de la aplicación web. El navegador solo corre esos dos archivos con los bytes que fija su Subresource Integrity.
   - Cada página tiene su propia Content-Security-Policy, que permite sus scripts en línea por su hash (docs/es/infrastructure.md). Sus estilos pueden ir en línea.
