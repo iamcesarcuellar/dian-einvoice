@@ -18,7 +18,7 @@ A numbering range is a span of numbers the DIAN authorizes. Its invoices take th
 
 ## Decision
 
-Option 1. A draft has no number. [`IssueDocument.php`](../../backend/app/Modules/Billing/Services/IssueDocument.php) locks the document's row, then, for a note, the invoice it corrects, then the range's row (`SELECT … FOR UPDATE`), always in that order, so issues of one range queue for it. It takes the range's next number and moves it on in the same transaction. A failure rolls the number back with everything else. Notes drafted or issued at the same time can still meet in a deadlock. The transaction then runs again, up to five attempts in all, or the whole request does when it has an `Idempotency-Key`. [Design decisions](../architecture.md#design-decisions) gives the detail.
+Option 1. A draft has no number. [`IssueDocument.php`](../../backend/app/Modules/Billing/Services/IssueDocument.php) locks the document's row and then the range's (`SELECT … FOR UPDATE`), so issues of one range queue for it. A note also locks the invoice it corrects, after the range, in the order in which a new draft of a note refers to them. The issue takes the range's next number and moves it on in the same transaction. A failure rolls the number back with everything else. Credit notes of one invoice issued at the same time can still meet in a deadlock. After one, the transaction runs again, up to five attempts in all, or the whole request does when it has an `Idempotency-Key`. [Design decisions](../architecture.md#design-decisions) gives the detail.
 
 ## Consequences
 

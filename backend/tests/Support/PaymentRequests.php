@@ -18,6 +18,8 @@ use Tests\IntegrationTestCase;
  */
 trait PaymentRequests
 {
+    use CountsAttempts;
+
     /**
      * A company with an accepted invoice of 1,000,000.00, which has room for every payment of a test.
      *
@@ -50,13 +52,15 @@ trait PaymentRequests
     }
 
     /**
-     * The same, with an Idempotency-Key, and whether the response is the one that the key kept.
+     * The same, with an Idempotency-Key, and whether the response is the one that the key kept. The payment runs once at
+     * most: a deadlock would make it run again, and its response would not show it.
      *
      * @return array{array{int, mixed}, string|null}
      */
     private function payWithKey(TemporaryCompany $company, string $invoice, string $key): array
     {
-        $response = $this->payment($company, $invoice, ['Idempotency-Key' => $key]);
+        [$response, $attempts] = $this->counted(fn (): TestResponse => $this->payment($company, $invoice, ['Idempotency-Key' => $key]));
+        $this->assertLessThanOrEqual(1, $attempts, 'The payment ran again after a deadlock.');
 
         return [$this->receipt($response), $response->headers->get('Idempotent-Replayed')];
     }
