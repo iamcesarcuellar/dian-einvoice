@@ -10,8 +10,9 @@ import { routesOf } from './routes'
 // router declares, the dashboard included, read from the running app; a rejected and a failed invoice; an invoice whose
 // delivery does not apply, since its customer has no valid email address, with its dialogs; a draft invoice and a draft
 // credit note in the editor; the invoices a new credit note can correct; the payment editor with a customer's open
-// invoices; the user menu and the company switcher; and the main dialogs, as the tour of make cloud-e2e opens them. The
-// measure is the DOM's, one element and one text at a time, a text from its first letter to its last:
+// invoices; the user menu and the company switcher; and the main dialogs, as the tour of make cloud-e2e opens them, with
+// Send again also while it sends. The measure is the DOM's, one element and one text at a time, a text from its first
+// letter to its last:
 // - the page never scrolls sideways;
 // - no visible element or text sticks out of the box that holds it: a card, a dialog, a table container or a panel (a
 //   sheet, the sidebar, a menu, a list, or anything drawn with a border on both sides);
@@ -29,9 +30,9 @@ import { routesOf } from './routes'
 // out of view.
 //
 // Then the same pages, menus and dialogs again, after signing in, with the longest values the API accepts in place of the
-// demo's (longest.ts): the check puts them in the API's responses before they reach the page, and stores nothing. It
-// submits no form: the editor sends them only to the API's preview of the totals, which stores nothing either. The same
-// rules hold, except for the one on lists, and three more:
+// demo's (longest.ts): the check puts them in the API's responses before they reach the page, and stores nothing. The
+// editor sends them only to the API's preview of the totals, which stores nothing either, and the only form the check
+// submits, Send again's, never reaches the API. The same rules hold, except for the one on lists, and three more:
 // - an amount is never cut with an ellipsis or a line clamp, and its figure is never split across lines;
 // - a long text cut with an ellipsis or a line clamp has its whole value in a tooltip: a title on its element or on one
 //   that holds it;
@@ -872,6 +873,34 @@ for (const [language, locale] of [
           return true
         }
 
+        /**
+         * Send again while it sends, when its button says the address it sends to. The check holds the request and then drops
+         * it, so the API never gets it.
+         */
+        const sendingAgain = async (where: string): Promise<void> => {
+          const label = say('invoices.delivery.sendAgain')
+          let drop = (): void => undefined
+          const held = new Promise<void>((resolve) => (drop = resolve))
+          await page.route('**/deliver', async (route) => {
+            await held
+            await route.abort()
+          })
+
+          await page.getByRole('button', { name: label, exact: true }).click()
+          const open = page.getByRole('dialog')
+          await quiet()
+          const address = await open.getByLabel(say('invoices.delivery.email'), { exact: true }).inputValue()
+          await open.getByRole('button', { name: say('invoices.delivery.send'), exact: true }).click()
+          await expect(open.getByRole('button', { name: say('invoices.delivery.sending', { email: address }) })).toBeVisible()
+          await measure(`${where} “${label}”, while it sends`, `${where} invoices.delivery.sending`)
+
+          drop()
+          await quiet()
+          await page.keyboard.press('Escape')
+          await expect(open).toBeHidden()
+          await page.unroute('**/deliver')
+        }
+
         // The routes of the router, and the pages of visitors without a session first, with the demo data only. None shows
         // a value of the API here: the invitation page, which would show its company, its inviter and its address, gets a
         // made-up link, as the reset password page does. So the longest values would have nothing to put in them.
@@ -939,6 +968,10 @@ for (const [language, locale] of [
 
           for (const key of DIALOGS[route.path] ?? []) {
             await dialog(route.path, key)
+          }
+
+          if (route.path === '/invoices/:id') {
+            await sendingAgain(route.path)
           }
         }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Invoice } from '@/api/types'
 import { InfoIcon, SendIcon } from '@lucide/vue'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { documentsApi } from '@/api/resources'
 import FormError from '@/components/FormError.vue'
@@ -30,9 +30,12 @@ const { t } = useI18n()
 
 const email = ref('')
 
+/** It is sending, and to which address: the button says it meanwhile, and the notification once the API takes it. */
+const sending = computed(() => t('invoices.delivery.sending', { email: email.value.trim() || props.invoice.delivery?.customer_email || '' }))
+
 const { submit, isPending, error, errors, reset } = useFormMutation({
   mutationFn: () => documentsApi(props.invoice.type).deliver(props.invoice.id, email.value.trim() || null),
-  success: () => t('invoices.delivery.sending', { email: email.value.trim() || props.invoice.delivery?.customer_email || '' }),
+  success: () => sending.value,
   onSuccess: (invoice) => {
     emit('sent', invoice)
     open.value = false
@@ -83,9 +86,15 @@ watch(open, (isOpen) => {
 
       <DialogFooter>
         <Button type="button" variant="outline" @click="open = false">{{ t('common.cancel') }}</Button>
-        <Button type="submit" form="send-again-form" :disabled="isPending || email.trim() === ''">
+        <!-- While it sends, its text holds the address and takes more than a line of the dialog: it wraps. -->
+        <Button
+          type="submit"
+          form="send-again-form"
+          class="h-auto min-h-9 shrink py-1.5 whitespace-normal wrap-anywhere"
+          :disabled="isPending || email.trim() === ''"
+        >
           <SendIcon />
-          {{ isPending ? t('invoices.delivery.sending') : t('invoices.delivery.send') }}
+          {{ isPending ? sending : t('invoices.delivery.send') }}
         </Button>
       </DialogFooter>
     </DialogContent>

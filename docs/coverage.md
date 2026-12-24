@@ -19,19 +19,19 @@ Which lines of the backend's code its tests run, module by module, and which lin
 | --- | ---: | ---: | ---: | ---: |
 | Billing | 2,106 | 2,171 | 97.0 % | 95 % |
 | Catalog | 507 | 546 | 92.9 % | — |
-| Delivery | 1,494 | 1,572 | 95.0 % | 90 % |
+| Delivery | 1,593 | 1,671 | 95.3 % | 90 % |
 | Developers | 1,072 | 1,246 | 86.0 % | — |
 | Dian | 2,057 | 2,181 | 94.3 % | 90 % |
 | Identity | 1,052 | 1,119 | 94.0 % | — |
 | Payments | 448 | 463 | 96.8 % | 95 % |
 | Reference | 83 | 194 | 42.8 % | — |
 | Workspace | 316 | 472 | 66.9 % | — |
-| Common code: Http, Providers, Rules, Support | 1,552 | 1,904 | 81.5 % | — |
-| Check commands | 21 | 1,836 | 1.1 % | — |
+| Common code: Http, Providers, Rules, Support | 1,553 | 1,904 | 81.6 % | — |
+| Check commands | 21 | 1,893 | 1.1 % | — |
 | Demo data | 116 | 404 | 28.7 % | — |
-| Total | 10,824 | 14,108 | 76.7 % | — |
+| Total | 10,924 | 14,264 | 76.6 % | — |
 
-The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 6,105 of 6,387 lines, 95.6 %.
+The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 6,204 of 6,486 lines, 95.7 %.
 
 <!-- make coverage writes up to here -->
 
@@ -80,8 +80,8 @@ A second measure, apart from the backend's: which lines of the web app's code it
 
 | Folder | Covered lines | Lines | Coverage |
 | --- | ---: | ---: | ---: |
-| api | 17 | 158 | 10.8 % |
-| components, except for components/ui | 1,566 | 2,696 | 58.1 % |
+| api | 22 | 158 | 13.9 % |
+| components, except for components/ui | 1,599 | 2,707 | 59.1 % |
 | composables | 113 | 124 | 91.1 % |
 | config | 3 | 3 | 100.0 % |
 | i18n | 14 | 19 | 73.7 % |
@@ -90,9 +90,9 @@ A second measure, apart from the backend's: which lines of the web app's code it
 | pages | 332 | 933 | 35.6 % |
 | router | 0 | 52 | 0.0 % |
 | stores | 12 | 15 | 80.0 % |
-| components/ui, from shadcn-vue | 265 | 555 | 47.7 % |
+| components/ui, from shadcn-vue | 277 | 555 | 49.9 % |
 | Root files | 0 | 7 | 0.0 % |
-| Total | 2,449 | 4,779 | 51.2 % |
+| Total | 2,499 | 4,790 | 52.2 % |
 
 <!-- make coverage writes the web app's table up to here -->
 
