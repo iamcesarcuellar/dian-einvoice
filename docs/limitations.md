@@ -88,7 +88,7 @@ This page lists what the project does not do, or does only in part, as it stands
 
 ## Payments and business rules
 
-- There is no payment gateway: payments are recorded by hand or through the API. A company's payments are recorded one at a time, under a lock on the company.
+- There is no payment gateway: payments are recorded by hand or through the API. A company's payments are recorded one at a time, under a lock on its receipt numbering.
 - As designed:
   - notes freeze their invoice's rates
   - a void note's prefill matches the invoice
@@ -97,6 +97,7 @@ This page lists what the project does not do, or does only in part, as it stands
   - negative balances cannot be used
   - a void releases a whole allocation
   - receipts are not electronic documents
+  - a numbering that comes to a used number does not skip it: issuing a document or recording a payment gets 409 until its next number is corrected
   - drafts are deleted for good
 - Payments shares the database and the transaction with Billing, through its ports. Workspace reads other modules' tables. Splitting them into services changes both.
 

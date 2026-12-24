@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 2a0a74a800a28a6313d4bb4c32f2fbac10c0ceada9772653f84f6627a35dcfd9. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 ce5ff2eb7888f08946dc9d0ac9f8deffe2655eb3c60be3454ad0565f6d40dc8a. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -90,7 +90,7 @@ Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estad
 
 ## Pagos y reglas de negocio
 
-- No hay pasarela de pagos: los pagos se registran a mano o por la API. Los pagos de una empresa se registran uno a la vez, bajo un bloqueo sobre la empresa.
+- No hay pasarela de pagos: los pagos se registran a mano o por la API. Los pagos de una empresa se registran uno a la vez, bajo un bloqueo sobre la numeración de sus recibos de caja.
 - Por diseño:
   - las notas congelan las tarifas de su factura
   - lo que trae prellenado una nota de anulación coincide con la factura
@@ -99,6 +99,7 @@ Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estad
   - los saldos negativos no se pueden usar
   - una anulación libera una aplicación completa
   - los recibos de caja no son documentos electrónicos
+  - una numeración que llega a un número usado no se lo salta: emitir un documento o registrar un pago recibe 409 hasta que se corrige su siguiente número
   - los borradores se eliminan para siempre
 - Payments comparte la base de datos y la transacción con Billing, a través de sus puertos. Workspace lee tablas de otros módulos. Separarlos en servicios cambia las dos cosas.
 

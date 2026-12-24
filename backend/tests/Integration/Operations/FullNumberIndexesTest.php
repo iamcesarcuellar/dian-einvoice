@@ -9,15 +9,17 @@ use Illuminate\Support\Facades\Schema;
 use Tests\IntegrationTestCase;
 use Tests\Support\DocumentRequests;
 use Tests\Support\NumberingRequests;
+use Tests\Support\PaymentRequests;
 
 /**
- * The index that keeps a full number from repeating comes in a migration that only adds it. On a database where one is
- * already repeated, as an earlier release could leave it, the migration fails and changes nothing, and the query that the
- * changelog gives finds the number first. The repeated numbers enter through the API, while the index is away.
+ * The indexes that keep a full number from repeating, of a document and of a receipt, come each in a migration that only
+ * adds it. On a database where one is already repeated, as an earlier release could leave it, the migration fails and
+ * changes nothing, and the query that the changelog gives finds the number first. The repeated numbers enter through the
+ * API, while the index is away.
  */
 final class FullNumberIndexesTest extends IntegrationTestCase
 {
-    use DocumentRequests, NumberingRequests;
+    use DocumentRequests, NumberingRequests, PaymentRequests;
 
     public function test_the_index_of_the_documents_is_not_added_over_a_repeated_full_number(): void
     {
@@ -30,12 +32,33 @@ final class FullNumberIndexesTest extends IntegrationTestCase
         $this->assertNotAdded(
             'app/Modules/Billing/Database/Migrations/2026_12_24_000001_add_full_number_index_to_documents_table.php',
             'documents',
-            fn () => array_map(fn (string $numbering) => $this->assertSame([200, '100.00'], $this->issueAnswer($company, 'invoices', $this->draft($company, 'invoices', [
-                'number_template_id' => $numbering,
-                'lines' => [['description' => 'Synthetic consulting service', 'quantity' => '1', 'unit_price' => '100', 'tax_id' => null]],
-            ]))), $numberings),
+            function () use ($company, $numberings): void {
+                foreach ($numberings as $numbering) {
+                    $draft = $this->draft($company, 'invoices', ['number_template_id' => $numbering, 'lines' => [['description' => 'Synthetic consulting service', 'quantity' => '1', 'unit_price' => '100', 'tax_id' => null]]]);
+                    $this->assertSame([200, '100.00'], $this->issueAnswer($company, 'invoices', $draft));
+                }
+            },
             'select company_id, type, full_number from documents where full_number is not null group by company_id, type, full_number having count(*) > 1',
             ['company_id' => $company->company->id, 'type' => 'invoice', 'full_number' => 'A123'],
+        );
+    }
+
+    public function test_the_index_of_the_receipts_is_not_added_over_a_repeated_full_number(): void
+    {
+        [$company, $invoice] = $this->payable();
+        $short = $this->create($company, $this->range('RC1', 1, 9, 'payment'));
+        $this->assertSame([200, 11], $this->change($company, $this->receiptNumbering($company), ['next_number' => 11]));
+
+        $this->assertNotAdded(
+            'app/Modules/Payments/Database/Migrations/2026_12_24_000002_add_full_number_index_to_payments_table.php',
+            'payments',
+            function () use ($company, $invoice, $short): void {
+                $this->assertSame([201, 'RC11'], $this->pay($company, $invoice));
+                $this->assertSame([200, 1], $this->change($company, $short, ['is_default' => true]));
+                $this->assertSame([201, 'RC11'], $this->pay($company, $invoice));
+            },
+            'select company_id, full_number from payments group by company_id, full_number having count(*) > 1',
+            ['company_id' => $company->company->id, 'full_number' => 'RC11'],
         );
     }
 
@@ -44,7 +67,7 @@ final class FullNumberIndexesTest extends IntegrationTestCase
      * Then the migration fails and leaves the rows as they are. At the end, the rows go and the index comes back, for the
      * other tests.
      *
-     * @param  callable(): mixed  $repeat
+     * @param  callable(): void  $repeat
      * @param  array<string, string>  $repeated
      */
     private function assertNotAdded(string $migration, string $table, callable $repeat, string $query, array $repeated): void

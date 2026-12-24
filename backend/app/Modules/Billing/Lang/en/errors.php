@@ -77,6 +77,7 @@ return [
         'used_number' => "The number :number is already used. Correct the numbering's next number in Settings → Numbering, and issue this document again.",
         'used_by_another' => "The number :number already belongs to a document of another numbering. Correct this numbering's next number in Settings → Numbering, and issue this document again.",
         'in_use' => 'This numbering is used by documents. Deactivate it instead.',
+        'in_use_by_payments' => 'This numbering is used by payments. Deactivate it instead.',
     ],
 
     'receipts' => [

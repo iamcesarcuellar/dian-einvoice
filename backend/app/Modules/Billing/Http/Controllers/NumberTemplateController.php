@@ -9,6 +9,7 @@ use App\Modules\Billing\Http\Resources\NumberTemplateResource;
 use App\Modules\Billing\Models\NumberTemplate;
 use App\Modules\Dian\Pipeline\ChainEvents;
 use App\Modules\Identity\Tenancy\CurrentCompany;
+use App\Modules\Payments\Ports\RecordedReceipts;
 use App\Support\Deletion;
 use App\Support\Outbox\Outbox;
 use Illuminate\Http\JsonResponse;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
  * Numbering ranges of the current company. Every change registers the company again with the local
@@ -51,9 +53,9 @@ final class NumberTemplateController
      * admins, in the web app; API keys get 403.
      *
      * The next number cannot make a full number that a document of the company with the same type
-     * already has. The full number is the prefix and the number together, so A and 123 make the one
-     * of A1 and 23. That returns 422, on next_number, and the message gives the first unused number
-     * after it, if the range has one.
+     * already has or, in a range of payment receipts, one of its receipts. The full number is the
+     * prefix and the number together, so A and 123 make the one of A1 and 23. That returns 422, on
+     * next_number, and the message gives the first unused number after it, if the range has one.
      */
     public function store(NumberTemplateRequest $request): JsonResponse
     {
@@ -87,8 +89,9 @@ final class NumberTemplateController
      * Owners and admins, in the web app; API keys get 403.
      *
      * A change of the document type, the prefix or the next number cannot leave the range at a full
-     * number, the prefix and the number together, that a document of the company with that type
-     * already has. It returns 422, on next_number, as a new range does.
+     * number, the prefix and the number together, that is already used. It returns 422, on
+     * next_number, as a new range does. A range of payment receipts does not give a number twice
+     * either, not even with another prefix.
      */
     public function update(NumberTemplateRequest $request, NumberTemplate $numberTemplate): NumberTemplateResource
     {
@@ -109,12 +112,20 @@ final class NumberTemplateController
     /**
      * Delete a numbering range.
      *
-     * A range that a document uses is deactivated instead. Owners and admins, in the web app; API
-     * keys get 403.
+     * A range that a document or a payment uses is deactivated instead: deleting it returns 409. Owners
+     * and admins, in the web app; API keys get 403.
      */
-    public function destroy(NumberTemplate $numberTemplate): Response
+    public function destroy(NumberTemplate $numberTemplate, RecordedReceipts $receipts): Response
     {
-        DB::transaction(function () use ($numberTemplate): void {
+        DB::transaction(function () use ($numberTemplate, $receipts): void {
+            // Locked before asking: a payment taking a number ends first, and no other takes one after it.
+            NumberTemplate::query()->whereKey($numberTemplate->getKey())->lockForUpdate()->first();
+
+            // The payments have no foreign key to the range, so the database would let it go.
+            if ($receipts->numberedBy($numberTemplate->id)) {
+                throw new ConflictHttpException(__('billing::errors.numbering.in_use_by_payments'));
+            }
+
             Deletion::deleteOrConflict($numberTemplate, __('billing::errors.numbering.in_use'));
             $this->taxpayerChanged();
         });

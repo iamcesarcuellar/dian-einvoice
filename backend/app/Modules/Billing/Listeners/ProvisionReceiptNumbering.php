@@ -24,7 +24,7 @@ final class ProvisionReceiptNumbering
         self::create($event->company->id);
     }
 
-    public static function create(string $companyId): NumberTemplate
+    public static function create(string $companyId, int $next = self::FROM): NumberTemplate
     {
         return NumberTemplate::forceCreate([
             'company_id' => $companyId,
@@ -32,7 +32,7 @@ final class ProvisionReceiptNumbering
             'prefix' => self::PREFIX,
             'from_number' => self::FROM,
             'to_number' => self::TO,
-            'next_number' => self::FROM,
+            'next_number' => $next,
             'is_default' => true,
             'is_active' => true,
         ]);

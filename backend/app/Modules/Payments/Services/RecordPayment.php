@@ -19,17 +19,20 @@ use App\Modules\Payments\Ports\PaymentReference;
 use App\Modules\Payments\Ports\ReceiptNumbering;
 use App\Support\Outbox\Outbox;
 use Brick\Math\BigDecimal;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
  * Records a payment of one customer and applies it to some of its accepted invoices, in one
  * transaction. It locks the receipt numbering first (payments of a company queue there), then each
  * invoice through the ledger in the order of their ids, so two payments never take the same balance
  * twice and never deadlock. Each invoice checks that what is applied fits what is left to collect;
- * any failure rolls everything back, the receipt number included. The amount of the payment is the
+ * any failure rolls everything back, the receipt number included, and so does a receipt number that
+ * another receipt of the company has: the payment gets 409. The amount of the payment is the
  * sum applied, which cannot pass the largest amount a payment holds. The same transaction writes
  * payment.recorded, and invoice.paid for each invoice left with nothing to collect.
  *
@@ -41,6 +44,12 @@ final class RecordPayment
 {
     /** Attempts when the database reports a deadlock. */
     private const int ATTEMPTS = 5;
+
+    /** The index that keeps a numbering from giving a number twice. The database checks it before the next one. */
+    private const string NUMBER_INDEX = 'payments_company_id_number_template_id_number_unique';
+
+    /** The index that keeps two receipts of a company from having the same full number, the prefix and the number together. */
+    private const string FULL_NUMBER_INDEX = 'payments_full_number_unique';
 
     public function __construct(
         private readonly InvoiceLedger $ledger,
@@ -99,7 +108,7 @@ final class RecordPayment
                 ])]]);
             }
 
-            $payment = Payment::create([
+            $payment = new Payment([
                 'id' => $paymentId,
                 'number_template_id' => $number->numberingId,
                 'prefix' => $number->prefix,
@@ -116,6 +125,7 @@ final class RecordPayment
                 'status' => PaymentStatus::Recorded,
                 'created_by' => $actor?->getKey(),
             ]);
+            $this->saveNumbered($payment);
 
             $invoices = [];
 
@@ -168,6 +178,28 @@ final class RecordPayment
 
             return $payment;
         }, self::ATTEMPTS);
+    }
+
+    /**
+     * Saves the payment with its receipt number, which no other receipt of the company can have.
+     *
+     * The numbering can still point at a used number. Its next number is checked only when a request
+     * sets it: one saved before that check can point at one, and so can one that came to it as it
+     * advanced. The payment gets 409, and is recorded once the numbering's next number is corrected.
+     */
+    private function saveNumbered(Payment $payment): void
+    {
+        try {
+            $payment->save();
+        } catch (UniqueConstraintViolationException $exception) {
+            throw new ConflictHttpException(__('payments::errors.used_number', ['number' => match ($exception->index) {
+                // The numbering gave the number to a receipt that may have an earlier prefix of it: no
+                // receipt has this full number then, only the number.
+                self::NUMBER_INDEX => Payment::query()->where('full_number', $payment->full_number)->exists() ? $payment->full_number : $payment->number,
+                self::FULL_NUMBER_INDEX => $payment->full_number,
+                default => throw $exception,
+            }]), $exception);
+        }
     }
 
     /**

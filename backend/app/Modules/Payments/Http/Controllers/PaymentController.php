@@ -66,6 +66,11 @@ final class PaymentController
      * The payment is applied to invoices of its customer: 201 with the payment. 422 when an amount is
      * above what is left to collect on its invoice, when the invoice is not an accepted invoice of
      * that customer, or when the amounts add up to more than a payment can hold.
+     *
+     * Two receipts of a company never have the same number. When the receipt numbering's next number
+     * is already used, recording returns 409: no payment is recorded and nothing is applied. Correct
+     * that next number, then record the payment again, with a new Idempotency-Key if the request had
+     * one.
      */
     public function store(RecordPaymentRequest $request, RecordPayment $record): JsonResponse
     {

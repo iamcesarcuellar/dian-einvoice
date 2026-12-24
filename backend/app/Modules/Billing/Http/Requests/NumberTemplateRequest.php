@@ -58,6 +58,7 @@ final class NumberTemplateRequest extends FormRequest
 
             $errors = $validator->errors();
             $type = NumberingType::from($this->resultingString('document_type'));
+            $prefix = $this->resultingString('prefix');
             $from = $this->resultingInt('from_number');
             $to = $this->resultingInt('to_number');
             $next = $this->resultingInt('next_number');
@@ -66,8 +67,8 @@ final class NumberTemplateRequest extends FormRequest
                 $errors->add('to_number', __('billing::validation.numbering.range_order'));
             } elseif ($next < $from || $next > $to) {
                 $errors->add('next_number', __('billing::validation.numbering.next_outside'));
-            } elseif ($this->movesNextNumber($type, $next) && ($unused = $numbers->firstUnused($type, $this->resultingString('prefix'), $next, $to)) !== $next) {
-                $number = $this->resultingString('prefix').$next;
+            } elseif ($this->movesNextNumber($type, $next) && ($unused = $numbers->firstUnused($type, $prefix, $next, $to, $this->template()?->id)) !== $next) {
+                $number = $numbers->name($type, $prefix, $next);
                 $errors->add('next_number', $unused === null
                     ? __('billing::validation.numbering.next_used_last', ['number' => $number])
                     : __('billing::validation.numbering.next_used', ['number' => $number, 'unused' => $unused]));

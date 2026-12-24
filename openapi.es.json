@@ -19068,7 +19068,7 @@
             },
             "post": {
                 "operationId": "number-templates.store",
-                "description": "Marcarlo como predeterminado desmarca el predeterminado anterior de su tipo de documento. Pueden hacerlo los propietarios y los administradores, en la aplicaci\u00f3n web; las llaves de API reciben 403.\n\nEl siguiente n\u00famero no puede formar un n\u00famero completo que ya lleve un documento de la empresa del mismo tipo. El n\u00famero completo es el prefijo y el n\u00famero juntos, as\u00ed que A y 123 forman el mismo que A1 y 23. Eso devuelve 422, en next_number, y el mensaje da el primer n\u00famero sin usar despu\u00e9s de ese, si el rango tiene alguno.",
+                "description": "Marcarlo como predeterminado desmarca el predeterminado anterior de su tipo de documento. Pueden hacerlo los propietarios y los administradores, en la aplicaci\u00f3n web; las llaves de API reciben 403.\n\nEl siguiente n\u00famero no puede formar un n\u00famero completo que ya lleve un documento de la empresa del mismo tipo o, en un rango de recibos de caja, uno de sus recibos. El n\u00famero completo es el prefijo y el n\u00famero juntos, as\u00ed que A y 123 forman el mismo que A1 y 23. Eso devuelve 422, en next_number, y el mensaje da el primer n\u00famero sin usar despu\u00e9s de ese, si el rango tiene alguno.",
                 "summary": "Crear un rango de numeraci\u00f3n",
                 "tags": [
                     "Numeraci\u00f3n"
@@ -19610,7 +19610,7 @@
             },
             "patch": {
                 "operationId": "number-templates.update",
-                "description": "Pueden hacerlo los propietarios y los administradores, en la aplicaci\u00f3n web; las llaves de API reciben 403.\n\nUn cambio del tipo de documento, del prefijo o del siguiente n\u00famero no puede dejar el rango en un n\u00famero completo, que es el prefijo y el n\u00famero juntos, que ya lleve un documento de la empresa de ese tipo. Devuelve 422, en next_number, como un rango nuevo.",
+                "description": "Pueden hacerlo los propietarios y los administradores, en la aplicaci\u00f3n web; las llaves de API reciben 403.\n\nUn cambio del tipo de documento, del prefijo o del siguiente n\u00famero no puede dejar el rango en un n\u00famero completo, que es el prefijo y el n\u00famero juntos, que ya est\u00e9 usado. Devuelve 422, en next_number, como un rango nuevo. Un rango de recibos de caja tampoco da un n\u00famero dos veces, ni siquiera con otro prefijo.",
                 "summary": "Actualizar un rango de numeraci\u00f3n",
                 "tags": [
                     "Numeraci\u00f3n"
@@ -19855,7 +19855,7 @@
             },
             "delete": {
                 "operationId": "number-templates.destroy",
-                "description": "Un rango que se usa en un documento se desactiva en lugar de eliminarse. Pueden hacerlo los propietarios y los administradores, en la aplicaci\u00f3n web; las llaves de API reciben 403.",
+                "description": "Un rango que se usa en un documento o en un pago se desactiva en lugar de eliminarse: eliminarlo devuelve 409. Pueden hacerlo los propietarios y los administradores, en la aplicaci\u00f3n web; las llaves de API reciben 403.",
                 "summary": "Eliminar un rango de numeraci\u00f3n",
                 "tags": [
                     "Numeraci\u00f3n"
@@ -20478,7 +20478,7 @@
             },
             "post": {
                 "operationId": "payments.store",
-                "description": "El pago se aplica a facturas de su cliente: 201 con el pago. 422 cuando un valor supera lo que queda por cobrar en su factura, cuando la factura no es una factura aceptada de ese cliente, o cuando los valores suman m\u00e1s de lo que cabe en un pago.",
+                "description": "El pago se aplica a facturas de su cliente: 201 con el pago. 422 cuando un valor supera lo que queda por cobrar en su factura, cuando la factura no es una factura aceptada de ese cliente, o cuando los valores suman m\u00e1s de lo que cabe en un pago.\n\nDos recibos de caja de una empresa nunca llevan el mismo n\u00famero. Cuando el siguiente n\u00famero de la numeraci\u00f3n de los recibos ya est\u00e1 usado, registrar devuelve 409: no se registra ning\u00fan pago ni se aplica nada. Corrige ese siguiente n\u00famero y luego registra el pago otra vez, con una Idempotency-Key nueva si la petici\u00f3n llevaba una.",
                 "summary": "Registrar un pago",
                 "tags": [
                     "Pagos"

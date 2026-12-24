@@ -10,5 +10,6 @@ return [
     'zero_amount' => 'El valor que vas a aplicar debe ser mayor que cero.',
     'no_invoices' => 'Aplica el pago al menos a una factura.',
     'already_voided' => 'El pago :number ya está anulado.',
+    'used_number' => 'El número :number ya lo lleva otro recibo de caja. Corrige el siguiente número de la numeración de los recibos de caja en Configuración → Numeración y registra el pago otra vez.',
 
 ];

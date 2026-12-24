@@ -22,7 +22,9 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * Billing module: numbering ranges, invoices, the credit and debit notes that correct them, and
- * the invoice side of the payments: Billing implements the ports the payments module talks through.
+ * the invoice side of the payments: Billing implements the ports through which a payment reaches its
+ * invoices and gets its receipt number, and asks which receipt numbers are used through a third one,
+ * which the payments module implements.
  */
 final class BillingServiceProvider extends ServiceProvider
 {
