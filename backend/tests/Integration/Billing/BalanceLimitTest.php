@@ -167,7 +167,8 @@ final class BalanceLimitTest extends IntegrationTestCase
 
     /**
      * The check must not make debit notes issued at the same time wait for each other: the database would end one of them
-     * for a deadlock.
+     * for a deadlock. The API would run it again, and its response would not show it: SimultaneousNotesTest counts how many
+     * times each one runs.
      */
     public function test_ordinary_debit_notes_issued_at_the_same_time_with_a_key_are_all_issued(): void
     {
@@ -189,7 +190,8 @@ final class BalanceLimitTest extends IntegrationTestCase
     /**
      * The check reads the invoice's other notes with locks that also hold back a new note next to them. The request that
      * creates a draft locks its numbering, which the draft refers to, before its place next to them. An issue that locked
-     * the notes first and the numbering after would wait for that request, and that request for the issue.
+     * the notes first and the numbering after would wait for that request, and that request for the issue. The API would run
+     * the issue again: SimultaneousNotesTest counts how many times it runs.
      *
      * Here the draft's request holds the numbering from the start, and asks for its place just as the issue asks for the
      * numbering: each process tells the other through a socket.

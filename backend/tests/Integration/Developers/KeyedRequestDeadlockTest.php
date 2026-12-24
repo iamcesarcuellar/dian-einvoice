@@ -13,8 +13,10 @@ use App\Modules\Payments\Models\Payment;
 use App\Support\Keys\KeyStore;
 use App\Support\Outbox\OutboxEvent;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
@@ -50,9 +52,19 @@ final class KeyedRequestDeadlockTest extends IntegrationTestCase
     /** The attempts that got to it. */
     private int $attempts = 0;
 
+    /** @var list<string> The events in the log, in order. */
+    private array $logged = [];
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        // The channel of the tests leaves out what is below a warning. This one takes every line, and writes none.
+        config(['logging.default' => 'null']);
+        Log::listen(function (MessageLogged $line): void {
+            $event = $line->context['event'] ?? null;
+            $this->logged[] = is_string($event) ? $event : $line->message;
+        });
 
         DB::connection()->beforeExecuting(function (string $query): void {
             if (! str_starts_with($query, $this->query)) {
@@ -68,7 +80,10 @@ final class KeyedRequestDeadlockTest extends IntegrationTestCase
         });
     }
 
-    /** An invoice drafted, issued and paid leaves the same when each request runs five times as when it runs once. */
+    /**
+     * An invoice drafted, issued and paid leaves the same when each request runs five times as when it runs once. So does the
+     * log, where a metric counts the documents issued: an attempt that the database ended issued none.
+     */
     public function test_a_request_does_its_work_once_however_many_times_it_runs(): void
     {
         $once = $this->sale(0);
@@ -77,6 +92,7 @@ final class KeyedRequestDeadlockTest extends IntegrationTestCase
         $this->assertSame(['TST1'], $once['invoices']);
         $this->assertSame(['RC1'], $once['receipts']);
         $this->assertSame('90.00', $once['balance']);
+        $this->assertCount(1, array_keys($once['log'], 'document.issued', true));
     }
 
     /**
@@ -157,6 +173,19 @@ final class KeyedRequestDeadlockTest extends IntegrationTestCase
         $this->assertNotNull(ApiKey::query()->findOrFail($key)->revoked_at);
     }
 
+    /** As in an issue without a key, a wait for a lock that runs out counts as a deadlock. */
+    public function test_a_request_whose_wait_for_a_lock_runs_out_runs_again(): void
+    {
+        $company = $this->company();
+        $this->failures = ['SQLSTATE[HY000]: General error: 1205 Lock wait timeout exceeded; try restarting transaction'];
+
+        $this->signedIn($company->user, $company)
+            ->postJson('/api/v1/invoices', [...$this->header($company, 'invoices'), 'lines' => self::LINES], ['Idempotency-Key' => 'synthetic-draft'])
+            ->assertCreated();
+
+        $this->assertSame([2, 1], [$this->attempts, Document::query()->count()]);
+    }
+
     /** The cause comes while the request does its work, or once it is done, when its response is kept. */
     public function test_a_request_that_ends_for_another_cause_runs_once(): void
     {
@@ -201,12 +230,13 @@ final class KeyedRequestDeadlockTest extends IntegrationTestCase
 
     /**
      * An invoice of 100.00 drafted, issued, accepted and paid in part by a new company, whose requests meet the deadlocks
-     * given each: what the company has afterwards.
+     * given each: what the company has afterwards, and what the log says of it.
      *
-     * @return array<string, mixed>
+     * @return array{invoices: array<mixed>, receipts: array<mixed>, balance: string, next_numbers: array<mixed>, timeline: array<mixed>, outbox: array<mixed>, log: list<string>}
      */
     private function sale(int $deadlocks): array
     {
+        $this->logged = [];
         $company = $this->company();
         $id = $this->text($this->keyed($company, 'invoices', [...$this->header($company, 'invoices'), 'lines' => self::LINES], $deadlocks)->json('data.id'));
         $this->keyed($company, "invoices/{$id}/issue", [], $deadlocks);
@@ -227,6 +257,7 @@ final class KeyedRequestDeadlockTest extends IntegrationTestCase
             'next_numbers' => NumberTemplate::query()->orderBy('document_type')->pluck('next_number', 'document_type')->all(),
             'timeline' => DocumentEvent::query()->toBase()->orderBy('type')->pluck('type')->all(),
             'outbox' => OutboxEvent::query()->where('company_id', $company->company->id)->orderBy('type')->pluck('type')->all(),
+            'log' => $this->logged,
         ];
     }
 

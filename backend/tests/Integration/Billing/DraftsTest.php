@@ -15,16 +15,20 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\IntegrationTestCase;
+use Tests\Support\CountsAttempts;
 use Tests\Support\Parallel;
 
 /**
  * Saving a draft through the API: the copies it stores when it is created and when it changes,
  * and drafts that several clients save at the same time, each with an API key of its own, as the
- * load test's clients do. Every save must succeed: when the database ends a save for a deadlock,
- * the API returns 500.
+ * load test's clients do. Every save must succeed. The API runs a save again when the database ends
+ * it for a deadlock, up to five attempts in all, and its response does not show it. New drafts must
+ * not meet in one, so a test counts their attempts.
  */
 final class DraftsTest extends IntegrationTestCase
 {
+    use CountsAttempts;
+
     /** Clients that save at the same time, each in a process of its own. */
     private const int CLIENTS = 12;
 
@@ -109,6 +113,26 @@ final class DraftsTest extends IntegrationTestCase
         $this->assertSame(self::CLIENTS * self::SAVES, Document::query()->count());
         $this->assertSame(self::CLIENTS * self::SAVES * 2, DocumentLine::query()->count());
         $this->assertSame(self::CLIENTS * self::SAVES, DocumentTax::query()->count());
+    }
+
+    public function test_drafts_that_clients_create_at_the_same_time_run_once(): void
+    {
+        $company = $this->company();
+        $keys = $this->keys();
+        $body = [
+            'contact_id' => $company->customer()->id,
+            'lines' => [['description' => 'Synthetic consulting hour', 'quantity' => '2', 'unit_price' => '100000', 'tax_id' => $this->text($company->iva())]],
+        ];
+
+        $outcomes = Parallel::run(self::CLIENTS, fn (int $client): array => array_map(
+            fn (int $save): array => $this->counted(fn (): int => $this->keyed($keys[$client])
+                ->withHeaders(['Idempotency-Key' => "synthetic-draft-{$client}-{$save}"])
+                ->postJson('/api/v1/invoices', $body)
+                ->status()),
+            range(1, self::SAVES),
+        ));
+
+        $this->assertSame(array_fill(0, self::CLIENTS, array_fill(0, self::SAVES, [201, 1])), array_column($outcomes, 'value'));
     }
 
     public function test_drafts_that_clients_change_at_the_same_time_are_all_saved(): void

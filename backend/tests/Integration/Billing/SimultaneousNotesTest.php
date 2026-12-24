@@ -56,8 +56,8 @@ final class SimultaneousNotesTest extends IntegrationTestCase
      * The checks of a note read the other notes of its invoice with locks that also hold back a new note next to them. The
      * request that drafts one locks its numbering before that place, so an issue must lock the numbering before the notes.
      *
-     * Here the draft holds the numbering, and asks for its place just as the issue asks for the numbering: each process
-     * tells the other through a socket.
+     * Here the test locks the numbering for the draft's request, right before the insert that would lock it, so the draft
+     * asks for its place just as the issue asks for the numbering: each process tells the other through a socket.
      */
     #[DataProvider('types')]
     public function test_a_note_is_issued_while_a_note_of_another_invoice_is_drafted(string $path): void

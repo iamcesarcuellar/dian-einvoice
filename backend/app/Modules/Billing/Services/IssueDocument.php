@@ -227,16 +227,19 @@ final class IssueDocument
             return $document;
         }, self::ATTEMPTS);
 
-        // After the commit: the document is issued, and its chain starts from the outbox.
+        // After the commit: the document is issued, and its chain starts from the outbox. With an
+        // Idempotency-Key, that is the commit of the request. A deadlock can still end it first, and the
+        // request runs again: a metric counts these lines, so only the issue that stays writes one.
         $noun = $document->type->noun();
-        Telemetry::record(
+        $duration = Telemetry::since($started);
+        DB::afterCommit(fn () => Telemetry::record(
             LogEvent::DocumentIssued,
             sprintf('%s %s was issued.', preg_match('/^[aeiou]/', $noun) === 1 ? 'An' : 'A', $noun),
             outcome: 'success',
-            durationMs: Telemetry::since($started),
+            durationMs: $duration,
             documentId: $document->id,
             detail: ['document_type' => $document->type->value],
-        );
+        ));
 
         return $document;
     }
