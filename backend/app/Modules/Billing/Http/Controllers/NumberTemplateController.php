@@ -92,6 +92,9 @@ final class NumberTemplateController
      * number, the prefix and the number together, that is already used. It returns 422, on
      * next_number, as a new range does. A range of payment receipts does not give a number twice
      * either, not even with another prefix.
+     *
+     * An exhausted range takes the changes that leave its next number as it is, such as deactivating
+     * it or new dates, and one that widens it, so that its next number is inside it again.
      */
     public function update(NumberTemplateRequest $request, NumberTemplate $numberTemplate): NumberTemplateResource
     {

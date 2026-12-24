@@ -19610,7 +19610,7 @@
             },
             "patch": {
                 "operationId": "number-templates.update",
-                "description": "Owners and admins, in the web app; API keys get 403.\n\nA change of the document type, the prefix or the next number cannot leave the range at a full\nnumber, the prefix and the number together, that is already used. It returns 422, on\nnext_number, as a new range does. A range of payment receipts does not give a number twice\neither, not even with another prefix.",
+                "description": "Owners and admins, in the web app; API keys get 403.\n\nA change of the document type, the prefix or the next number cannot leave the range at a full\nnumber, the prefix and the number together, that is already used. It returns 422, on\nnext_number, as a new range does. A range of payment receipts does not give a number twice\neither, not even with another prefix.\n\nAn exhausted range takes the changes that leave its next number as it is, such as deactivating\nit or new dates, and one that widens it, so that its next number is inside it again.",
                 "summary": "Update a numbering range",
                 "tags": [
                     "Numbering"

@@ -19610,7 +19610,7 @@
             },
             "patch": {
                 "operationId": "number-templates.update",
-                "description": "Pueden hacerlo los propietarios y los administradores, en la aplicaci\u00f3n web; las llaves de API reciben 403.\n\nUn cambio del tipo de documento, del prefijo o del siguiente n\u00famero no puede dejar el rango en un n\u00famero completo, que es el prefijo y el n\u00famero juntos, que ya est\u00e9 usado. Devuelve 422, en next_number, como un rango nuevo. Un rango de recibos de caja tampoco da un n\u00famero dos veces, ni siquiera con otro prefijo.",
+                "description": "Pueden hacerlo los propietarios y los administradores, en la aplicaci\u00f3n web; las llaves de API reciben 403.\n\nUn cambio del tipo de documento, del prefijo o del siguiente n\u00famero no puede dejar el rango en un n\u00famero completo, que es el prefijo y el n\u00famero juntos, que ya est\u00e9 usado. Devuelve 422, en next_number, como un rango nuevo. Un rango de recibos de caja tampoco da un n\u00famero dos veces, ni siquiera con otro prefijo.\n\nUn rango agotado admite los cambios que dejan igual su siguiente n\u00famero, como desactivarlo o cambiar sus fechas, y uno que lo ampl\u00ede, de modo que su siguiente n\u00famero quede otra vez dentro de \u00e9l.",
                 "summary": "Actualizar un rango de numeraci\u00f3n",
                 "tags": [
                     "Numeraci\u00f3n"

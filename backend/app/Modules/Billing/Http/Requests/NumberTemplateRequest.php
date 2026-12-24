@@ -2,6 +2,7 @@
 
 namespace App\Modules\Billing\Http\Requests;
 
+use App\Modules\Billing\Enums\NumberingStatus;
 use App\Modules\Billing\Enums\NumberingType;
 use App\Modules\Billing\Models\NumberTemplate;
 use App\Modules\Billing\Services\UsedNumbers;
@@ -65,9 +66,9 @@ final class NumberTemplateRequest extends FormRequest
 
             if ($from > $to) {
                 $errors->add('to_number', __('billing::validation.numbering.range_order'));
-            } elseif ($next < $from || $next > $to) {
+            } elseif ($next < $from || ($next > $to && ! $this->staysExhausted($next))) {
                 $errors->add('next_number', __('billing::validation.numbering.next_outside'));
-            } elseif ($this->movesNextNumber($type, $next) && ($unused = $numbers->firstUnused($type, $prefix, $next, $to, $this->template()?->id)) !== $next) {
+            } elseif ($next <= $to && $this->movesNextNumber($type, $next) && ($unused = $numbers->firstUnused($type, $prefix, $next, $to, $this->template()?->id)) !== $next) {
                 $number = $numbers->name($type, $prefix, $next);
                 $errors->add('next_number', $unused === null
                     ? __('billing::validation.numbering.next_used_last', ['number' => $number])
@@ -176,9 +177,18 @@ final class NumberTemplateRequest extends FormRequest
             : filled($this->template()?->technical_key);
     }
 
+    /** Whether the range had given its last number and the request leaves its next one as it was, past the range. */
+    private function staysExhausted(int $next): bool
+    {
+        $stored = $this->template();
+
+        return $stored !== null && $stored->status() === NumberingStatus::Exhausted && $stored->next_number === $next;
+    }
+
     /**
-     * Whether the request says which number comes next: it creates the range, or changes its document type, its prefix or
-     * its next number. Any other change leaves the range where it was, at a used number or not.
+     * Whether the request says which number comes next: it creates the range, changes its document type, its prefix or its
+     * next number, or widens one that had given its last. Any other change leaves the range where it was, at a used number
+     * or not.
      */
     private function movesNextNumber(NumberingType $type, int $next): bool
     {
@@ -187,7 +197,8 @@ final class NumberTemplateRequest extends FormRequest
         return $stored === null
             || $stored->document_type !== $type
             || ($stored->prefix ?? '') !== $this->resultingString('prefix')
-            || $stored->next_number !== $next;
+            || $stored->next_number !== $next
+            || $stored->status() === NumberingStatus::Exhausted;
     }
 
     /** Another range of the same document type and prefix that shares numbers with this one. */
