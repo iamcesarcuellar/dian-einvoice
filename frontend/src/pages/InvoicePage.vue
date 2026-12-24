@@ -107,7 +107,7 @@ watch(
   <template v-if="documentId === null">
     <Alert v-if="!canManage">
       <InfoIcon />
-      <AlertDescription>{{ t('invoices.editor.readOnly') }}</AlertDescription>
+      <AlertDescription>{{ isNote ? t(`notes.editor.readOnly.${kind}`) : t('invoices.editor.readOnly') }}</AlertDescription>
     </Alert>
     <template v-else-if="isNote && kind !== 'invoice'">
       <NoteInvoicePicker v-if="sourceInvoiceId === null" :kind="kind" />

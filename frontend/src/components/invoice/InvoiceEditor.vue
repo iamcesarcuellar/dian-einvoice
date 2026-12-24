@@ -593,7 +593,7 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
               <FormField
                 id="invoice-numbering"
                 :label="t('invoices.editor.numbering')"
-                :hint="t('invoices.editor.numberingHint')"
+                :hint="isNote ? t(`notes.editor.numberingHint.${type}`) : t('invoices.editor.numberingHint')"
                 :error="errors.number_template_id?.[0]"
               >
                 <SelectInput
@@ -606,7 +606,13 @@ const crumbs = computed(() => documentCrumbs(type.value, props.invoice?.full_num
               </FormField>
             </div>
 
-            <FormField id="invoice-notes" :label="t('invoices.editor.notes')" :hint="t('invoices.editor.notesHint')" :error="errors.notes?.[0]" optional>
+            <FormField
+              id="invoice-notes"
+              :label="t('invoices.editor.notes')"
+              :hint="isNote ? t(`notes.editor.notesHint.${type}`) : t('invoices.editor.notesHint')"
+              :error="errors.notes?.[0]"
+              optional
+            >
               <Textarea id="invoice-notes" v-model="form.notes" rows="2" :disabled="locked" />
             </FormField>
           </div>

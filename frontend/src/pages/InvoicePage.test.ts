@@ -341,9 +341,9 @@ describe('InvoicePage when a draft loads again and can no longer be changed', ()
 // goes with it, and leaving asks nothing.
 describe('InvoicePage when a new document loads the user again without the permission to change documents', () => {
   it.each([
-    { document: 'an invoice', open: openNewInvoice, field: '#invoice-notes' },
-    { document: 'a credit note', open: openNewCreditNote, field: '#note-reason' },
-  ])('shows a notice in place of the editor of $document and what was written in it', async ({ open, field }) => {
+    { document: 'an invoice', open: openNewInvoice, field: '#invoice-notes', notice: 'invoices.editor.readOnly' },
+    { document: 'a credit note', open: openNewCreditNote, field: '#note-reason', notice: 'notes.editor.readOnly.credit_note' },
+  ])('shows a notice in place of the editor of $document and what was written in it', async ({ open, field, notice }) => {
     const { wrapper, router } = await open()
 
     await wrapper.get(field).setValue('Delivered on Thursday')
@@ -352,7 +352,7 @@ describe('InvoicePage when a new document loads the user again without the permi
     await settle()
 
     expect(wrapper.find(field).exists(), 'the editor').toBe(false)
-    expect(wrapper.text()).toContain(i18n.global.t('invoices.editor.readOnly'))
+    expect(wrapper.text()).toContain(i18n.global.t(notice))
 
     void router.push('/invoices')
     await settle()

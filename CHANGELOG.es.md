@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 0cdf629e6b3f6079263e79674511d08bb108d73c3ba7e789de79583ec17c61ef. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 65437dabe853499fad28d2f34a62a6d2e5887fa4a7f0f157a102616a4c6a6741. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -68,6 +68,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - Una nota crédito y una nota débito pueden tener el mismo número, cuando sus numeraciones comparten el prefijo. Emitidas en el mismo segundo, para el mismo cliente y con los mismos valores, tienen el mismo CUDE, y emitir la segunda recibía 500. Ahora recibe 409. El mensaje dice que otro documento acaba de emitirse con el mismo número, en el mismo segundo y con los mismos valores, y pide emitir este otra vez. La nota sigue en borrador y su número no se gasta. Un segundo después, se emite.
 - La API aceptaba un NIT de empresa de hasta 15 dígitos. Los nombres de los archivos que se envían a la DIAN le dan diez dígitos al NIT (anexo 1.9, numeral 6.5.8), así que el simulador local rechazaba todos los documentos de una empresa con uno más largo. El registro, una empresa nueva y la configuración de una empresa aceptan ahora de 5 a 10 dígitos, y un NIT más largo recibe 422 en su campo. El NIT de un cliente conserva su límite de 15 dígitos, porque el simulador local acepta los documentos de ese cliente y se le entregan.
 - Un pago puede repartirse entre varias facturas sin decir su total, que entonces es la suma de sus valores. Cuando cada valor cabía en su factura pero juntos sumaban más de 9.999.999.999.999.999,99, registrar el pago recibía 500. Ahora recibe 422 en `allocations`, con un mensaje que da la suma y el límite, en inglés y en español. No se registra nada, y no se gasta ningún número de recibo.
+- En la página de una nota crédito o débito, la aplicación web le decía factura a la nota: en la tarjeta de su entrega, en los textos de su PDF y de Enviar de nuevo, y en el nombre que su código QR tiene para los lectores de pantalla. También lo hacían el texto emergente del estado de la entrega en las listas de notas, dos ayudas del editor de una nota, la de la numeración y la de las notas, y el aviso que recibe un rol que solo lee en lugar del editor de una nota nueva. Ahora cada uno de esos textos nombra el documento por su tipo, nota crédito o nota débito, en inglés y en español. Los textos de una factura son los mismos de antes.
 
 ### Revisiones
 
@@ -131,6 +132,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - Dos pruebas del backend emiten por la API una nota crédito y una nota débito con el mismo CUDE, con el reloj detenido (`tests/Integration/Billing/RepeatedCudeTest.php`): una después de la otra, y las dos a la vez, cada una con una Idempotency-Key. Una de las dos se emite. La otra recibe 409, sigue en borrador y se emite un segundo después, y el simulador local acepta las dos. Antes de este arreglo, las dos pruebas fallan con un 500.
 - Unas pruebas del backend revisan que el NIT de una empresa tenga de 5 a 10 dígitos en el registro, en una empresa nueva y en la configuración de una empresa, con el mensaje en los dos idiomas (`tests/Integration/Identity/NitLengthTest.php`). Con la regla anterior, el registro acepta uno de 11 dígitos y uno de 15. Otra prueba emite una factura, una nota crédito y una nota débito a un cliente con un NIT de 15 dígitos: el simulador local acepta las tres, y cada una se entrega.
 - Una prueba del backend registra por la API un pago para dos facturas, sin su total (`tests/Integration/Payments/PaymentLimitTest.php`). Cuando los valores suman más del límite, por mucho o por un centavo, el pago recibe 422 en inglés y en español, y las facturas, los pagos y las numeraciones quedan como estaban. Un pago por el límite exacto se registra, con el primer número de recibo. Antes de este arreglo, la prueba falla con un 500.
+- 42 pruebas de la aplicación web leen cada texto que nombra un documento (`documentNames.test.ts`): en la tarjeta de la entrega, en el PDF, en Enviar de nuevo, en el código QR, en el editor, en el aviso para un rol que solo lee y en una fila de la lista. Cada lugar se revisa con una factura, una nota crédito y una nota débito, en inglés y en español, contra el texto completo. En las tarjetas y los diálogos de una nota, nada puede decirle factura a la nota. Con los componentes anteriores, las 28 pruebas con una nota fallan y las 14 con una factura pasan.
 
 ### Prueba de carga
 

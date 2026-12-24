@@ -72,7 +72,9 @@ onBeforeUnmount(() => {
     <DialogContent class="grid h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-5xl">
       <DialogHeader>
         <DialogTitle>{{ t('invoices.delivery.pdfTitle', { number: invoice.full_number }) }}</DialogTitle>
-        <DialogDescription>{{ t('invoices.delivery.pdfDescription') }}</DialogDescription>
+        <DialogDescription>{{
+          invoice.type === 'invoice' ? t('invoices.delivery.pdfDescription') : t(`notes.delivery.pdfDescription.${invoice.type}`)
+        }}</DialogDescription>
       </DialogHeader>
 
       <div class="flex min-h-0 flex-col gap-3">
@@ -81,7 +83,11 @@ onBeforeUnmount(() => {
         <iframe
           v-else-if="viewerUrl"
           :src="viewerUrl"
-          :title="t('invoices.delivery.pdfFrame', { number: invoice.full_number })"
+          :title="
+            invoice.type === 'invoice'
+              ? t('invoices.delivery.pdfFrame', { number: invoice.full_number })
+              : t(`notes.delivery.pdfFrame.${invoice.type}`, { number: invoice.full_number })
+          "
           class="min-h-0 w-full flex-1 rounded-lg border bg-muted/40"
         />
       </div>

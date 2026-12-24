@@ -51,14 +51,19 @@ watch(open, (isOpen) => {
   <Dialog v-model:open="open">
     <DialogContent class="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>{{ t('invoices.delivery.sendTitle') }}</DialogTitle>
+        <DialogTitle>{{ invoice.type === 'invoice' ? t('invoices.delivery.sendTitle') : t(`notes.delivery.sendTitle.${invoice.type}`) }}</DialogTitle>
         <DialogDescription>{{ t('invoices.delivery.sendDescription') }}</DialogDescription>
       </DialogHeader>
 
       <form id="send-again-form" class="grid gap-4" novalidate @submit.prevent="submit">
         <FormError :error="error" />
 
-        <FormField id="send-again-email" :label="t('invoices.delivery.email')" :hint="t('invoices.delivery.emailHint')" :error="errors.email?.[0]">
+        <FormField
+          id="send-again-email"
+          :label="t('invoices.delivery.email')"
+          :hint="invoice.type === 'invoice' ? t('invoices.delivery.emailHint') : t(`notes.delivery.emailHint.${invoice.type}`)"
+          :error="errors.email?.[0]"
+        >
           <Input
             id="send-again-email"
             v-model="email"

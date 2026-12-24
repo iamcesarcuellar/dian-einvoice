@@ -1441,6 +1441,14 @@ export default {
           'Aumenta el valor de una factura aceptada. Conserva el cliente y la moneda de la factura; cambia cantidades y precios, quita líneas o agrega líneas libres.',
       },
       conditionsDescription: 'Las condiciones de pago vienen de la factura. El rango de numeración es el de este tipo de nota y no necesita resolución DIAN.',
+      numberingHint: {
+        credit_note: 'El número se asigna al emitir la nota crédito.',
+        debit_note: 'El número se asigna al emitir la nota débito.',
+      },
+      notesHint: {
+        credit_note: 'Aparecen en la nota crédito.',
+        debit_note: 'Aparecen en la nota débito.',
+      },
       issue: {
         credit_note: 'Emitir nota crédito',
         debit_note: 'Emitir nota débito',
@@ -1451,6 +1459,10 @@ export default {
         debit_note: '¿Eliminar este borrador de nota débito?',
       },
       deleteDescription: 'Se eliminan el borrador y sus líneas. La factura no cambia.',
+      readOnly: {
+        credit_note: 'Tu rol puede ver las notas crédito, pero no crearlas ni cambiarlas.',
+        debit_note: 'Tu rol puede ver las notas débito, pero no crearlas ni cambiarlas.',
+      },
     },
     reference: {
       title: 'Factura corregida',
@@ -1492,6 +1504,44 @@ export default {
         },
         voided: 'Anulada por la nota crédito {number}, aceptada por el simulador local de la DIAN',
         balance: 'Saldo: {status}',
+      },
+    },
+    dian: {
+      qrLabel: {
+        credit_note: 'Código QR con la URL de verificación de la nota crédito {number}',
+        debit_note: 'Código QR con la URL de verificación de la nota débito {number}',
+      },
+    },
+    delivery: {
+      description: {
+        credit_note: 'Cuando el simulador local acepta la nota crédito, su AttachedDocument y su PDF le llegan al cliente por correo, en un solo zip.',
+        debit_note: 'Cuando el simulador local acepta la nota débito, su AttachedDocument y su PDF le llegan al cliente por correo, en un solo zip.',
+      },
+      statusTitle: {
+        waiting: {
+          credit_note: 'Empieza cuando el simulador local acepte la nota crédito',
+          debit_note: 'Empieza cuando el simulador local acepte la nota débito',
+        },
+      },
+      waiting: {
+        credit_note: 'La entrega empieza cuando el simulador local acepte la nota crédito.',
+        debit_note: 'La entrega empieza cuando el simulador local acepte la nota débito.',
+      },
+      pdfDescription: {
+        credit_note: 'La representación gráfica de la nota crédito: un documento de prueba validado por un simulador local, sin validez tributaria.',
+        debit_note: 'La representación gráfica de la nota débito: un documento de prueba validado por un simulador local, sin validez tributaria.',
+      },
+      pdfFrame: {
+        credit_note: 'PDF de la nota crédito {number}',
+        debit_note: 'PDF de la nota débito {number}',
+      },
+      sendTitle: {
+        credit_note: 'Enviar de nuevo la nota crédito',
+        debit_note: 'Enviar de nuevo la nota débito',
+      },
+      emailHint: {
+        credit_note: 'El correo del cliente, congelado en la nota crédito. Cámbialo para enviar la nota crédito a otra dirección.',
+        debit_note: 'El correo del cliente, congelado en la nota débito. Cámbialo para enviar la nota débito a otra dirección.',
       },
     },
     balance: {

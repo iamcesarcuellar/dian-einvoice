@@ -1437,6 +1437,14 @@ export default {
           "It adds to an accepted invoice. It keeps the invoice's customer and currency; change quantities and prices, remove lines or add free-form lines.",
       },
       conditionsDescription: 'The payment terms come from the invoice. The numbering range is the one for this note type, and needs no DIAN resolution.',
+      numberingHint: {
+        credit_note: 'The number is assigned when the credit note is issued.',
+        debit_note: 'The number is assigned when the debit note is issued.',
+      },
+      notesHint: {
+        credit_note: 'Shown on the credit note.',
+        debit_note: 'Shown on the debit note.',
+      },
       issue: {
         credit_note: 'Issue credit note',
         debit_note: 'Issue debit note',
@@ -1447,6 +1455,10 @@ export default {
         debit_note: 'Delete this draft debit note?',
       },
       deleteDescription: 'The draft and its lines are deleted. The invoice does not change.',
+      readOnly: {
+        credit_note: 'Your role can view credit notes but not create or change them.',
+        debit_note: 'Your role can view debit notes but not create or change them.',
+      },
     },
     reference: {
       title: 'Corrected invoice',
@@ -1488,6 +1500,44 @@ export default {
         },
         voided: 'Voided by credit note {number}, accepted by the local DIAN simulator',
         balance: 'Balance: {status}',
+      },
+    },
+    dian: {
+      qrLabel: {
+        credit_note: 'QR code with the verification URL for credit note {number}',
+        debit_note: 'QR code with the verification URL for debit note {number}',
+      },
+    },
+    delivery: {
+      description: {
+        credit_note: 'Once the local simulator accepts the credit note, its AttachedDocument and PDF go to the customer by email, in one zip.',
+        debit_note: 'Once the local simulator accepts the debit note, its AttachedDocument and PDF go to the customer by email, in one zip.',
+      },
+      statusTitle: {
+        waiting: {
+          credit_note: 'It starts when the local simulator accepts the credit note',
+          debit_note: 'It starts when the local simulator accepts the debit note',
+        },
+      },
+      waiting: {
+        credit_note: 'The delivery starts once the local simulator accepts the credit note.',
+        debit_note: 'The delivery starts once the local simulator accepts the debit note.',
+      },
+      pdfDescription: {
+        credit_note: "The credit note's graphic representation: a test document validated by a local simulator, with no tax validity.",
+        debit_note: "The debit note's graphic representation: a test document validated by a local simulator, with no tax validity.",
+      },
+      pdfFrame: {
+        credit_note: 'PDF of credit note {number}',
+        debit_note: 'PDF of debit note {number}',
+      },
+      sendTitle: {
+        credit_note: 'Send the credit note again',
+        debit_note: 'Send the debit note again',
+      },
+      emailHint: {
+        credit_note: "The customer's email, frozen on the credit note. Change it to send the credit note to another address.",
+        debit_note: "The customer's email, frozen on the debit note. Change it to send the debit note to another address.",
       },
     },
     balance: {

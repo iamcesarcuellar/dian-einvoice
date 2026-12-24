@@ -45,7 +45,7 @@ const processing = computed(() => {
   const value = delivery.value
 
   if (!value || value.status === null) {
-    return t('invoices.delivery.waiting')
+    return props.invoice.type === 'invoice' ? t('invoices.delivery.waiting') : t(`notes.delivery.waiting.${props.invoice.type}`)
   }
 
   if (value.status !== 'pending') {
@@ -57,6 +57,15 @@ const processing = computed(() => {
   }
 
   return t(`invoices.delivery.processing.${value.step ?? 'attached_document'}`, { attempt: Math.max(1, value.attempt), max: value.max_attempts })
+})
+
+/** What the status means. Until the delivery starts, the text names the document. */
+const statusTitle = computed(() => {
+  const status = delivery.value?.status ?? 'waiting'
+
+  return status === 'waiting' && props.invoice.type !== 'invoice'
+    ? t(`notes.delivery.statusTitle.waiting.${props.invoice.type}`)
+    : t(`invoices.delivery.statusTitle.${status}`)
 })
 
 const time = computed(() => {
@@ -137,10 +146,13 @@ const error = computed(() => downloadPdf.error.value ?? downloadPackage.error.va
 </script>
 
 <template>
-  <FormSection :title="t('invoices.delivery.title')" :description="t('invoices.delivery.description')">
+  <FormSection
+    :title="t('invoices.delivery.title')"
+    :description="invoice.type === 'invoice' ? t('invoices.delivery.description') : t(`notes.delivery.description.${invoice.type}`)"
+  >
     <div class="grid gap-5">
       <div class="flex flex-wrap items-center gap-2">
-        <StatusBadge domain="delivery" :status="delivery?.status ?? 'waiting'" :hint="t(`invoices.delivery.statusTitle.${delivery?.status ?? 'waiting'}`)" />
+        <StatusBadge domain="delivery" :status="delivery?.status ?? 'waiting'" :hint="statusTitle" />
         <Badge variant="secondary">
           <InboxIcon />
           {{ t('invoices.delivery.localMailbox') }}

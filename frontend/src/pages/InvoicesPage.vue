@@ -122,6 +122,15 @@ function conceptOf(document: Invoice): string {
   return document.reason_code ? label(document.type === 'credit_note' ? 'creditNoteConcepts' : 'debitNoteConcepts', document.reason_code) : '—'
 }
 
+/** What the status of a delivery means. Until it starts, the text names the document. */
+function deliveryHint(document: Invoice): string {
+  const status = document.delivery?.status ?? 'waiting'
+
+  return status === 'waiting' && document.type !== 'invoice'
+    ? t(`notes.delivery.statusTitle.waiting.${document.type}`)
+    : t(`invoices.delivery.statusTitle.${status}`)
+}
+
 function actions(document: Invoice): RowAction[] {
   const open = () => void router.push({ name: routes.value.detail, params: { id: document.id } })
 
@@ -241,7 +250,7 @@ function actions(document: Invoice): RowAction[] {
           v-if="row.delivery && row.electronic.status === 'accepted'"
           domain="delivery"
           :status="row.delivery.status ?? 'waiting'"
-          :hint="t(`invoices.delivery.statusTitle.${row.delivery.status ?? 'waiting'}`)"
+          :hint="deliveryHint(row)"
           compact
         />
       </span>

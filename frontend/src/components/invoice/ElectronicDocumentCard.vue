@@ -272,7 +272,15 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
         </div>
 
         <figure v-if="invoice.qr_url" class="grid justify-items-center gap-1.5">
-          <QrCode :value="invoice.qr_url" :label="t('invoices.dian.qrLabel', { number: invoice.full_number })" class="size-36 border" />
+          <QrCode
+            :value="invoice.qr_url"
+            :label="
+              invoice.type === 'invoice'
+                ? t('invoices.dian.qrLabel', { number: invoice.full_number })
+                : t(`notes.dian.qrLabel.${invoice.type}`, { number: invoice.full_number })
+            "
+            class="size-36 border"
+          />
           <figcaption class="text-xs text-muted-foreground">{{ t('invoices.dian.qrCaption') }}</figcaption>
         </figure>
       </div>
