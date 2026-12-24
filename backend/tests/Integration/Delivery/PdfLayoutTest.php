@@ -258,8 +258,8 @@ final class PdfLayoutTest extends IntegrationTestCase
     /**
      * The largest invoice: 200 lines, the most a document takes, with every text at its limit, in words or in the widest letter,
      * with which it takes more pages and more memory. It is drawn with the memory a worker has, the limit PHP starts with and
-     * the one the drawing raises it to, and not with the limit of the tests (phpunit.xml). What it takes has to leave a quarter
-     * more to spare: a template that takes more memory fails here before a worker runs out of it.
+     * the one the drawing raises it to, and not with the limit of the tests (phpunit.xml). That limit has to be at least a
+     * quarter above what it takes: a template that takes more memory fails here before a worker runs out of it.
      */
     #[DataProvider('largestInvoices')]
     #[RunInSeparateProcess]
@@ -269,13 +269,15 @@ final class PdfLayoutTest extends IntegrationTestCase
         $body = LargestInvoice::invoice($language, $customer, $this->created('taxes', LargestInvoice::tax($widest)), $widest);
 
         $ofTheTests = $this->text(ini_get('memory_limit'));
-        ini_set('memory_limit', $this->text(get_cfg_var('memory_limit')));
+        $ofAWorker = $this->text(get_cfg_var('memory_limit'));
+        ini_set('memory_limit', $ofAWorker);
+        $this->assertSame($ofAWorker, ini_get('memory_limit'), 'PHP takes the limit it starts with.');
         memory_reset_peak_usage();
         $invoice = $this->delivered($company, 'invoices', $body);
         $peak = memory_get_peak_usage(true);
         ini_set('memory_limit', $ofTheTests);
 
-        $this->assertLessThanOrEqual(ini_parse_quantity($this->text(config('delivery.pdf_memory_limit'))) / 1.25, $peak, sprintf('The largest invoice took %d MiB: delivery.pdf_memory_limit has to be a quarter more.', intdiv($peak, 1024 ** 2)));
+        $this->assertLessThanOrEqual(ini_parse_quantity($this->text(config('delivery.pdf_memory_limit'))) / 1.25, $peak, sprintf('The largest invoice took %d MiB: delivery.pdf_memory_limit has to be at least a quarter above that.', intdiv($peak, 1024 ** 2)));
         $this->measure("200 longest lines, invoice in {$language->value}", $language, $invoice, [...$parties, $body['notes'], ...$this->texts($body['lines'])]);
         $this->assertNothingFound();
     }

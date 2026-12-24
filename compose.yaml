@@ -92,7 +92,7 @@ services:
   # could end PHPUnit (exit code 137). The concurrency tests fork the test runner into up to 12 processes
   # (tests/Support/Parallel.php), and each child gets its own copy of every page it writes. The runner hands back its
   # free memory before it forks, and the tests that build the API reference and those that draw the largest PDFs run in
-  # processes of their own. The largest invoice takes the most: a full run with it peaked at 695 MiB (cgroup
+  # processes of their own. The largest invoice takes the most: four full runs with it peaked at 598 to 696 MiB (cgroup
   # memory.peak, page cache included), and 1536 MiB is more than twice that. make test-backend prints the peak and the
   # limit at the end of every run.
   api-test:
@@ -104,8 +104,8 @@ services:
 
   # Optional (profile tools), only through make coverage: the tests of make test-backend with PCOV, which records the
   # lines they run. Its image is that of api with PCOV (target coverage of backend/Dockerfile), and neither api nor
-  # api-test runs it. The memory budget of api-test, more than twice what a full run with PCOV and the largest invoice
-  # peaked at: 615 MiB, page cache included.
+  # api-test runs it. The memory budget of api-test, more than twice what three full runs with PCOV and the largest
+  # invoice peaked at: 615 to 749 MiB, page cache included.
   api-coverage:
     <<: *backend
     build:

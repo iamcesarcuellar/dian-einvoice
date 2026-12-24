@@ -32,7 +32,8 @@ import { routesOf } from './routes'
 // Then the same pages, menus and dialogs again, after signing in, with the longest values the API accepts in place of the
 // demo's (longest.ts): the check puts them in the API's responses before they reach the page, and stores nothing. The
 // editor sends them only to the API's preview of the totals, which stores nothing either, and the only form the check
-// submits, Send again's, never reaches the API. The same rules hold, except for the one on lists, and three more:
+// submits after signing in, Send again's, never reaches the API. The same rules hold, except for the one on lists, and
+// three more:
 // - an amount is never cut with an ellipsis or a line clamp, and its figure is never split across lines;
 // - a long text cut with an ellipsis or a line clamp has its whole value in a tooltip: a title on its element or on one
 //   that holds it;

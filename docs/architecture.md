@@ -45,7 +45,7 @@ How many `use App\Modules\…` lines each module (row) has for each other module
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Billing | – | 17 | 6 | 1 | 18 | 32 | 13 | 24 |
 | Catalog | | – | | | | 14 | | 26 |
-| Delivery | 50 | | – | | 15 | 12 | | 4 |
+| Delivery | 52 | | – | | 15 | 12 | | 12 |
 | Developers | 7 | | 1 | – | 1 | 28 | 3 | |
 | Dian | 64 | 1 | 3 | | – | 27 | | 6 |
 | Identity | | | 1 | 4 | | – | | 10 |
