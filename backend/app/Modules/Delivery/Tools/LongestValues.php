@@ -1,12 +1,12 @@
 <?php
 
-namespace Tests\Support;
+namespace App\Modules\Delivery\Tools;
 
 /**
- * The longest values the API accepts for what the PDF of a document shows. Each constant is the limit of a rule, named with
- * its file (in backend/app/Modules), and each text made here is exactly as long as its limit. What is one word, such as an
- * email or a code, has no spaces; what is a sentence has spaces and, among its words, one that is longer than the boxes of
- * the PDF. All the words are invented.
+ * Development tool of make delivery-check and of the tests: the longest values the API accepts for what the PDF of a
+ * document shows. Each constant is the limit of a rule, named with its file (in backend/app/Modules), and each text made
+ * here is exactly as long as its limit. What is one word, such as an email or a code, has no spaces; what is a sentence has
+ * spaces and, among its words, one that is longer than the boxes of the PDF. All the words are invented.
  */
 final class LongestValues
 {

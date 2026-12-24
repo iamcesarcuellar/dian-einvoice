@@ -7,6 +7,7 @@ use App\Modules\Billing\Enums\ElectronicStatus;
 use App\Modules\Billing\Models\Document;
 use App\Modules\Billing\Models\NumberTemplate;
 use App\Modules\Billing\Tools\TemporaryCompany;
+use App\Modules\Delivery\Tools\LongestValues;
 use App\Modules\Reference\Enums\WithholdingType;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Carbon;
@@ -14,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\IntegrationTestCase;
 use Tests\Support\DocumentRequests;
-use Tests\Support\LongestValues;
 use Tests\Support\Parallel;
 
 /**

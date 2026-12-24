@@ -171,7 +171,10 @@ dian-schematron: dian-toolbox ## Checks on the running stack | Optional: run the
 
 # On an accepted demo invoice: validate its AttachedDocument against the official XSD (signed invoice and
 # ApplicationResponse inside), read its PDF with poppler (pages, number, CUFE), and find its email in the local mailbox.
-delivery-check: ## Checks on the running stack | Validate the AttachedDocument against its XSD, read the PDF with poppler, find the email in the mailbox
+# Then the same on the largest invoice, 200 lines with every text at its limit, in English and in Spanish: each one goes in
+# over HTTP, on a temporary company of its own, deleted at the end, and the queue workers take it to its customer's email
+# with the memory they have (compose.yaml).
+delivery-check: ## Checks on the running stack | Validate the AttachedDocument against its XSD, read the PDF with poppler and find the email in the mailbox, of a demo invoice and of the largest one, which goes through the workers
 	$(COMPOSE) exec api php artisan delivery:check
 
 # On a temporary company of its own, deleted at the end: an accepted invoice and 20 simultaneous payments

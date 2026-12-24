@@ -40,14 +40,25 @@ services:
       retries: 6
       start_period: 20s
 
-  # Queue workers: they run every step of the electronic document chain.
+  # Queue workers: they run every step of the electronic document chain, and draw the PDFs, the step that takes the most
+  # memory. Three numbers bound it, and WorkerMemoryTest fails when they do not fit each other:
+  # - PHP's limit is the 128 MiB of its php.ini, except while it draws a PDF: then it is that of
+  #   backend/config/delivery.php (768M). The largest invoice of the checks has 200 lines, the most a document takes, with
+  #   every text at its limit. In the widest letter, W, it took 535 to 568 MiB in the backend's tests, which fail unless
+  #   the limit is at least a quarter above what it takes.
+  # - --memory=96: a worker that holds more than that after a job starts again before the next one. PHP held 42 to 80 MiB
+  #   after PDFs of 2 to 68 pages, and 114 to 156 after that invoice. This number is under those 128 MiB, since PHP does not
+  #   go back to them while it holds more.
+  # - mem_limit: PHP reaches its limit, and says so, before the kernel ends the container. With PHP at its 768 MiB the
+  #   container held 782, and the healthcheck, another PHP process, takes 38 more. That invoice took a worker's container
+  #   to 286 MiB in words, as make delivery-check sends it, and to 546 MiB in the widest letter, sent by hand.
   worker:
     <<: *backend
-    mem_limit: 256m
+    mem_limit: 896m
     init: true
     deploy:
       replicas: 2
-    command: ["sh", "docker/supervise.sh", "php", "artisan", "queue:work", "redis", "--sleep=0.5", "--timeout=35", "--tries=10", "--memory=192"]
+    command: ["sh", "docker/supervise.sh", "php", "artisan", "queue:work", "redis", "--sleep=0.5", "--timeout=35", "--tries=10", "--memory=96"]
     healthcheck:
       test: ["CMD", "php", "artisan", "health:check", "worker"]
       interval: 30s
@@ -77,13 +88,13 @@ services:
     mem_limit: 2g
 
   # Optional (profile tools), only through make test-backend: PHPUnit over the mounted backend, in the image of api
-  # and with a memory budget of its own. The concurrency tests fork the test runner into up to 12 processes
-  # (tests/Support/Parallel.php), and each child gets its own copy of every page it writes. Two full runs peaked at
-  # 416 and 428 MiB (cgroup memory.peak): the runner hands back its free memory before it forks, and the tests that
-  # build the API reference run in processes of their own. Before both, the peak was 524 to 568 MiB: more than the
-  # 512 MiB of api, where the kernel reclaimed memory about 300 times a run and could end PHPUnit (exit code 137).
-  # 1536 MiB is more than twice the highest peak measured. make test-backend prints the peak and the limit at the end
-  # of every run.
+  # and with a memory budget of its own: with the 512 MiB of api, the kernel reclaimed memory about 300 times a run and
+  # could end PHPUnit (exit code 137). The concurrency tests fork the test runner into up to 12 processes
+  # (tests/Support/Parallel.php), and each child gets its own copy of every page it writes. The runner hands back its
+  # free memory before it forks, and the tests that build the API reference and those that draw the largest PDFs run in
+  # processes of their own. The largest invoice takes the most: a full run with it peaked at 696 MiB (cgroup
+  # memory.peak, page cache included), and 1536 MiB is more than twice that. make test-backend prints the peak and the
+  # limit at the end of every run.
   api-test:
     <<: *backend
     image: dian-einvoice-api:latest

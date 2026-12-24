@@ -3,12 +3,12 @@
 namespace Tests\Integration\Payments;
 
 use App\Modules\Billing\Tools\TemporaryCompany;
+use App\Modules\Delivery\Tools\LongestValues;
 use Illuminate\Support\Carbon;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\IntegrationTestCase;
 use Tests\Support\DocumentRequests;
-use Tests\Support\LongestValues;
 
 /**
  * The amount of a payment is the sum applied to its invoices, and it can hold 9,999,999,999,999,999.99, as an invoice's

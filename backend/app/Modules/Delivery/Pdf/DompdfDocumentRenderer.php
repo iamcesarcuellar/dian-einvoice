@@ -16,7 +16,8 @@ use RuntimeException;
  * TabularFigures). The running header with the test mark and the running footer with the CUFE, the
  * vector QR code (on every page, as section 11.7 of annex 1.9 requires) and the legends are fixed
  * elements of the template; the page number and the faint diagonal watermark are drawn on every
- * page by a page script, since dompdf has no CSS for them.
+ * page by a page script, since dompdf has no CSS for them. dompdf holds the whole document in
+ * memory, so PHP has more of it while it draws, and only then.
  */
 final class DompdfDocumentRenderer implements DocumentRenderer
 {
@@ -47,12 +48,36 @@ final class DompdfDocumentRenderer implements DocumentRenderer
         // exceptions, so they are ignored while it draws. The result is still checked: InvoicePdfs
         // refuses anything that is not a PDF of at least one page.
         set_error_handler(static fn (): bool => true, E_WARNING | E_NOTICE | E_USER_WARNING | E_USER_NOTICE | E_DEPRECATED | E_USER_DEPRECATED);
+        $limit = (string) ini_get('memory_limit');
+        $this->raiseMemoryLimit($limit);
 
         try {
             return $this->draw($representation);
         } finally {
+            $this->restoreMemoryLimit($limit);
             restore_error_handler();
         }
+    }
+
+    /** Gives PHP the memory a PDF is drawn with (delivery.pdf_memory_limit), unless its limit is higher already or it has none. */
+    private function raiseMemoryLimit(string $limit): void
+    {
+        $drawing = (string) config('delivery.pdf_memory_limit');
+
+        if ($limit !== '-1' && ini_parse_quantity($limit) < ini_parse_quantity($drawing)) {
+            ini_set('memory_limit', $drawing);
+        }
+    }
+
+    /**
+     * Gives PHP its limit back, once it frees what dompdf left. PHP takes no limit below what it still holds, as it can after a
+     * very long document: a worker that holds that much starts again before its next job (--memory, in compose.yaml).
+     */
+    private function restoreMemoryLimit(string $limit): void
+    {
+        gc_collect_cycles();
+        gc_mem_caches();
+        ini_set('memory_limit', $limit);
     }
 
     private function draw(InvoiceRepresentation $representation): RenderedDocument

@@ -26,9 +26,9 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Development tool for make stress, make chaos, make payments-check and make api-check: a SYNTHETIC company with everything issuing
- * needs (tax profile, made-up DIAN software, a test certificate and a numbering range with a random
- * technical key), and its deletion afterwards, with its files and its records in the simulator.
+ * Development tool for make stress, make chaos, make delivery-check, make payments-check and make api-check: a SYNTHETIC
+ * company with everything issuing needs (tax profile, made-up DIAN software, a test certificate and a numbering range with a
+ * random technical key), and its deletion afterwards, with its files and its records in the simulator.
  */
 final class TemporaryCompany
 {

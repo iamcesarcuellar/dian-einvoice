@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<!-- Traducción de README.md con SHA-256 e24f4f20c497684cd9dd5edf497ec12ffaeab4274f30174f23153c7b25c51013. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de README.md con SHA-256 319c909a799c96b15b457999171c16df7ae2c3d2cc2ec458822ce58f50c1812d. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Facturación electrónica para pequeñas y medianas empresas colombianas, con la API primero.
 
@@ -24,7 +24,7 @@ Una plataforma multiempresa para compañías y para el software que las atiende 
 - **La arquitectura de AWS como código, corriendo en un emulador.** Una app de CDK y un servicio serverless ponen la API en Lambda detrás de API Gateway y CloudFront, con SNS, SQS, S3, DynamoDB, KMS, Secrets Manager, SES y EventBridge Scheduler. `make cloud-check` prueba la etapa local de punta a punta, y la etapa de producción, con su VPC, Aurora MySQL y AWS WAF, se valida sin conexión ([infraestructura](docs/es/infrastructure.md), [estimación de costos](docs/es/cost.md)).
 - **Operada como un servicio.** Un id de correlación sigue a una factura desde su petición hasta sus webhooks, a través de registros en JSON, métricas, alarmas que nombran cada una su runbook y un notificador que publica en un chat. `make cloud-drill` tumba la DIAN y trae de vuelta cada factura una sola vez ([runbooks](docs/es/runbooks/README.md), [observabilidad](docs/es/observability.md)).
 - **En inglés y en español.** La aplicación web, los mensajes de la API y su referencia, el PDF y los correos salen en inglés o en español de Colombia: la interfaz sigue al navegador o a lo que elija cada usuario, cada petición su `Accept-Language`, y cada empresa elige el idioma de sus documentos. `make demo LOCALE=es` carga los datos de ejemplo en español ([LanguageTest](backend/tests/Integration/Security/LanguageTest.php), [la prueba en el navegador en español](e2e/tests/spanish.spec.ts)).
-- **Revisada de punta a punta.** 1.124 pruebas, PHPStan en el nivel 10 sin línea base, auditorías de cada dependencia y del historial de git, y una prueba en el navegador bajo la Content-Security-Policy del borde. cdk-nag y cfn-lint revisan las dos etapas ([calidad](#calidad)).
+- **Revisada de punta a punta.** 1.129 pruebas, PHPStan en el nivel 10 sin línea base, auditorías de cada dependencia y del historial de git, y una prueba en el navegador bajo la Content-Security-Policy del borde. cdk-nag y cfn-lint revisan las dos etapas ([calidad](#calidad)).
 
 ## Galería
 
@@ -48,7 +48,7 @@ Necesitas:
 - Los puertos 8600 a 8603 libres en 127.0.0.1. La nube emulada usa además el 8604, el 8605 y del 8610 al 8619.
 - Linux, o Windows con WSL 2: se probó en Linux bajo WSL 2, con Docker 29.1, Compose 2.40 y GNU make 4.3.
 
-> En un clon nuevo, el stack local ocupó 2,7 GB de disco: 1,7 GB de imágenes, 0,3 GB de volúmenes y 0,7 GB de dependencias en la carpeta del repositorio. Ya arriba, usó 2,4 GB de memoria con los datos de ejemplo en inglés y 2,5 GB con los de español, dentro de límites de memoria que suman 5,1 GB. Solo el servidor de desarrollo de la aplicación web ocupó de 1,6 a 1,7 GB. La prueba en el navegador y las capturas suman la imagen de Playwright (2,6 GB), y la nube emulada unos 2 GB más.
+> En un clon nuevo, el stack local ocupó 2,7 GB de disco: 1,7 GB de imágenes, 0,3 GB de volúmenes y 0,7 GB de dependencias en la carpeta del repositorio. Ya arriba, usó 2,4 GB de memoria con los datos de ejemplo en inglés y 2,5 GB con los de español, dentro de límites de memoria que suman 6,3 GB. Solo el servidor de desarrollo de la aplicación web ocupó de 1,6 a 1,7 GB. La prueba en el navegador y las capturas suman la imagen de Playwright (2,6 GB), y la nube emulada unos 2 GB más.
 
 ```sh
 git clone https://github.com/iamcesarcuellar/dian-einvoice.git
@@ -234,9 +234,9 @@ Los resultados de las ejecuciones de este commit, en la máquina de la sección 
 
 | Qué | Comando | Resultado |
 | --- | --- | --- |
-| Backend: pruebas unitarias, y de integración contra MySQL, Redis y el simulador | `make test-backend` | 371 pruebas y 9.590 aserciones, en 155 s; el contenedor de las pruebas llegó a un pico de 451 MiB de sus 1.536 MiB |
+| Backend: pruebas unitarias, y de integración contra MySQL, Redis y el simulador | `make test-backend` | 376 pruebas y 9.664 aserciones, en 202 s; el contenedor de las pruebas llegó a un pico de 696 MiB de sus 1.536 MiB |
 | Pruebas de la aplicación web, del simulador, de la infraestructura y de las herramientas | `make test-frontend`, `make test-simulator`, `make test-infra`, `make test-tools` | 203 pruebas de la aplicación web, 121 del simulador, 206 de la app de CDK y de las funciones, cdk-nag incluido, y 223 de las herramientas: 16 del codificador de imágenes de las capturas, 31 de la revisión de las traducciones, 14 de la revisión de la referencia de la API en español, 10 de la revisión de los registros de decisión, 26 del script de cobertura, y 126 de la prueba de carga: 75 de su resumen, 17 de su revisión del producto, 13 de cómo se guarda una ejecución, 11 de sus gráficos y 10 de su página |
-| Formateadores, linters y la documentación | `make lint` | Laravel Pint sobre 634 archivos, ESLint y Prettier: limpios; en la documentación, en los dos idiomas, 1.010 enlaces relativos y 120 anclas resuelven, 22 imágenes respetan su límite de tamaño y Mermaid dibuja 20 diagramas; las 49 traducciones al español siguen a sus originales, con el mismo código, los mismos enlaces, las mismas cifras y la misma estructura; los 15 registros de decisión de cada idioma mantienen su forma, su numeración y su índice; la referencia de la API en español describe el contrato en inglés, con sus 328 bloques traducidos o declarados iguales; las dos estimaciones de costos coinciden con sus precios y supuestos; y la página de la prueba de carga, sus 6 gráficos y la frase de los README son lo que dan las ejecuciones guardadas |
+| Formateadores, linters y la documentación | `make lint` | Laravel Pint sobre 636 archivos, ESLint y Prettier: limpios; en la documentación, en los dos idiomas, 1.010 enlaces relativos y 120 anclas resuelven, 22 imágenes respetan su límite de tamaño y Mermaid dibuja 20 diagramas; las 49 traducciones al español siguen a sus originales, con el mismo código, los mismos enlaces, las mismas cifras y la misma estructura; los 15 registros de decisión de cada idioma mantienen su forma, su numeración y su índice; la referencia de la API en español describe el contrato en inglés, con sus 328 bloques traducidos o declarados iguales; las dos estimaciones de costos coinciden con sus precios y supuestos; y la página de la prueba de carga, sus 6 gráficos y la frase de los README son lo que dan las ejecuciones guardadas |
 | Análisis estático | `make analyse` | PHPStan nivel 10 sin línea base, vue-tsc y tsc para el simulador, la app de CDK y las funciones: sin errores |
 | Dependencias, licencias y secretos | `make security` | Ningún aviso alto o crítico en las seis auditorías; 472 dependencias de producción, todas con licencia compatible con MIT; los 174 archivos de terceros en 8 grupos, como los lista NOTICE; gitleaks no encuentra secretos en el historial ni en los cambios |
 | Infraestructura como código, sin conexión | `make cdk-check` | 21 stacks entre las dos etapas y 3 paquetes de funciones: cdk-nag (AWS Solutions) sin hallazgos sin justificar, cfn-lint y actionlint limpios |

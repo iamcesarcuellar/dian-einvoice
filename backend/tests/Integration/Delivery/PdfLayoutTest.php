@@ -9,6 +9,8 @@ use App\Modules\Billing\Tools\TemporaryCompany;
 use App\Modules\Delivery\Enums\DocumentFileKind;
 use App\Modules\Delivery\Pdf\InvoiceRepresentationBuilder;
 use App\Modules\Delivery\Services\DocumentFiles;
+use App\Modules\Delivery\Tools\LargestInvoice;
+use App\Modules\Delivery\Tools\LongestValues;
 use App\Modules\Reference\Enums\CreditNoteConcept;
 use App\Modules\Reference\Enums\DebitNoteConcept;
 use App\Modules\Reference\Enums\FiscalResponsibility;
@@ -19,13 +21,11 @@ use App\Modules\Reference\Enums\TaxScheme;
 use App\Modules\Reference\Enums\TaxType;
 use App\Modules\Reference\Enums\UnitOfMeasure;
 use App\Modules\Reference\Enums\WithholdingType;
-use App\Modules\Reference\Models\Municipality;
 use App\Support\Language;
-use BackedEnum;
 use Illuminate\Support\Carbon;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Tests\IntegrationTestCase;
-use Tests\Support\LongestValues;
 use Tests\Support\PdfMeasure;
 
 /**
@@ -34,7 +34,7 @@ use Tests\Support\PdfMeasure;
  * document takes and with a summary taller than a page. Every long value of the company, its customer, its taxes, its
  * withholdings, its numbering and the document enters through the API, in the request a client of it sends, so the rules of
  * the API check it. The document is issued, the local simulator accepts it, the delivery draws and stores its PDF, and that
- * stored PDF is the one measured (PdfMeasure).
+ * stored PDF is the one measured (PdfMeasure). The largest invoice is drawn with the memory a worker has.
  *
  * The largest documents are drawn in a process of their own: what drawing them leaves in the process would make the test
  * runner heavier for every test after it, the concurrency tests that fork it included.
@@ -132,16 +132,16 @@ final class PdfLayoutTest extends IntegrationTestCase
             // The invoice: every number of a line at its limit in one line at least, every row of the summary, and the last
             // line brings the total to the largest amount.
             $lines = [
-                $this->longestLine($language, 1, ['quantity' => LongestValues::DECIMAL, 'unit_price' => '2499.999999', 'discount_rate' => '10.0001', 'tax_id' => $iva]),
-                $this->longestLine($language, 2, ['quantity' => '1500.000001', 'unit_price' => LongestValues::DECIMAL, 'discount_rate' => LongestValues::PERCENT, 'tax_id' => $reducedIva]),
-                $this->longestLine($language, 3, ['quantity' => LongestValues::DECIMAL, 'unit_price' => '2199.999999', 'tax_id' => $inc]),
-                $this->longestLine($language, 4, ['quantity' => '10000', 'unit_price' => '110000780379.599499', 'tax_id' => null]),
+                LargestInvoice::line($language, 1, ['quantity' => LongestValues::DECIMAL, 'unit_price' => '2499.999999', 'discount_rate' => '10.0001', 'tax_id' => $iva]),
+                LargestInvoice::line($language, 2, ['quantity' => '1500.000001', 'unit_price' => LongestValues::DECIMAL, 'discount_rate' => LongestValues::PERCENT, 'tax_id' => $reducedIva]),
+                LargestInvoice::line($language, 3, ['quantity' => LongestValues::DECIMAL, 'unit_price' => '2199.999999', 'tax_id' => $inc]),
+                LargestInvoice::line($language, 4, ['quantity' => '10000', 'unit_price' => '110000780379.599499', 'tax_id' => null]),
             ];
             $notes = LongestValues::sentence('Notes of the invoice', LongestValues::NOTES);
             $invoice = $this->delivered($company, 'invoices', [
                 'contact_id' => $customer,
                 'payment_form' => PaymentForm::Credit->value,
-                'payment_means_code' => $this->longest($language, 'payment_means', PaymentMeans::cases()),
+                'payment_means_code' => LargestInvoice::longest($language, 'payment_means', PaymentMeans::cases()),
                 'due_date' => Carbon::now('America/Bogota')->addYear()->toDateString(),
                 'notes' => $notes,
                 'lines' => $lines,
@@ -169,11 +169,11 @@ final class PdfLayoutTest extends IntegrationTestCase
             // The credit note: the amount with the longest words, and the longest text of a correction.
             $reason = LongestValues::sentence('Correction of the credit note', LongestValues::REASON);
             $notes = LongestValues::sentence('Notes of the credit note', LongestValues::NOTES);
-            $lines = [$this->longestLine($language, 1, ['quantity' => '10000', 'unit_price' => $language === Language::English ? '777777777777.777777' : '445445445445.445444', 'tax_id' => null])];
+            $lines = [LargestInvoice::line($language, 1, ['quantity' => '10000', 'unit_price' => $language === Language::English ? '777777777777.777777' : '445445445445.445444', 'tax_id' => null])];
             $this->numbering('credit-notes', LongestValues::PREFIX, LongestValues::NUMBER - 9, LongestValues::NUMBER);
             $credit = $this->delivered($company, 'credit-notes', [
                 'related_document_id' => $invoice->id,
-                'reason_code' => $this->longest($language, 'credit_note_concepts', CreditNoteConcept::cases()),
+                'reason_code' => LargestInvoice::longest($language, 'credit_note_concepts', CreditNoteConcept::cases()),
                 'reason_text' => $reason,
                 'notes' => $notes,
                 'lines' => $lines,
@@ -191,13 +191,13 @@ final class PdfLayoutTest extends IntegrationTestCase
             $reason = LongestValues::sentence('Correction of the debit note', LongestValues::REASON);
             $notes = LongestValues::sentence('Notes of the debit note', LongestValues::NOTES);
             $lines = [
-                $this->longestLine($language, 1, ['quantity' => LongestValues::DECIMAL, 'unit_price' => '1099.999999', 'tax_id' => null]),
-                $this->longestLine($language, 2, ['quantity' => '1100.000001', 'unit_price' => LongestValues::DECIMAL, 'tax_id' => null]),
+                LargestInvoice::line($language, 1, ['quantity' => LongestValues::DECIMAL, 'unit_price' => '1099.999999', 'tax_id' => null]),
+                LargestInvoice::line($language, 2, ['quantity' => '1100.000001', 'unit_price' => LongestValues::DECIMAL, 'tax_id' => null]),
             ];
             $this->numbering('debit-notes', LongestValues::PREFIX, LongestValues::NUMBER - 9, LongestValues::NUMBER);
             $debit = $this->delivered($company, 'debit-notes', [
                 'related_document_id' => $invoice->id,
-                'reason_code' => $this->longest($language, 'debit_note_concepts', DebitNoteConcept::cases()),
+                'reason_code' => LargestInvoice::longest($language, 'debit_note_concepts', DebitNoteConcept::cases()),
                 'reason_text' => $reason,
                 'notes' => $notes,
                 'lines' => $lines,
@@ -221,8 +221,6 @@ final class PdfLayoutTest extends IntegrationTestCase
     {
         foreach (Language::cases() as $language) {
             [$company, $customer, $parties] = $this->longestParties($language);
-            $tax = $this->rate('taxes', TaxType::Iva->value, 'Tax one', LongestValues::PERCENT);
-            $terms = ['contact_id' => $customer, 'payment_form' => PaymentForm::Cash->value, 'payment_means_code' => PaymentMeans::Cash->value];
 
             // Ordinary numbers and descriptions of one line and of several, which leave each line of the document in one row of
             // the table, so the pages end at rows of every height.
@@ -235,27 +233,50 @@ final class PdfLayoutTest extends IntegrationTestCase
                 'discount_rate' => $position % 4 === 0 ? '5' : '0',
                 'tax_id' => $position % 3 === 0 ? null : $company->iva(),
             ], range(1, LongestValues::LINES));
-            $invoice = $this->delivered($company, 'invoices', [...$terms, 'lines' => $lines]);
+            $invoice = $this->delivered($company, 'invoices', [
+                'contact_id' => $customer,
+                'payment_form' => PaymentForm::Cash->value,
+                'payment_means_code' => PaymentMeans::Cash->value,
+                'lines' => $lines,
+            ]);
             $this->measure("200 ordinary lines, invoice in {$language->value}", $language, $invoice, [...$parties, ...$this->texts($lines)]);
-
-            // The largest document, in Spanish only: with the language only the titles and the unit change, and the longest
-            // documents have them in both.
-            if ($language !== Language::Spanish) {
-                continue;
-            }
-
-            // Every text of every line at its limit, and its quantity or its unit price in turns: the amounts have to add up to
-            // one the document can carry.
-            $lines = array_map(fn (int $position): array => $this->longestLine($language, $position, [
-                'quantity' => $position % 2 === 0 ? LongestValues::DECIMAL : '25.000001',
-                'unit_price' => $position % 2 === 0 ? '25.000001' : LongestValues::DECIMAL,
-                'discount_rate' => '10.0001',
-                'tax_id' => $tax,
-            ]), range(1, LongestValues::LINES));
-            $invoice = $this->delivered($company, 'invoices', [...$terms, 'lines' => $lines]);
-            $this->measure("200 longest lines, invoice in {$language->value}", $language, $invoice, [...$parties, ...$this->texts($lines)]);
         }
 
+        $this->assertNothingFound();
+    }
+
+    /**
+     * @return iterable<string, array{Language, bool}>
+     */
+    public static function largestInvoices(): iterable
+    {
+        yield 'in English' => [Language::English, false];
+        yield 'in Spanish' => [Language::Spanish, false];
+        yield 'in the widest letter' => [Language::Spanish, true];
+    }
+
+    /**
+     * The largest invoice: 200 lines, the most a document takes, with every text at its limit, in words or in the widest letter,
+     * with which it takes more pages and more memory. It is drawn with the memory a worker has, the limit PHP starts with and
+     * the one the drawing raises it to, and not with the limit of the tests (phpunit.xml). What it takes has to leave a quarter
+     * more to spare: a template that takes more memory fails here before a worker runs out of it.
+     */
+    #[DataProvider('largestInvoices')]
+    #[RunInSeparateProcess]
+    public function test_every_word_of_the_largest_invoice_is_in_its_place_with_the_memory_of_a_worker(Language $language, bool $widest): void
+    {
+        [$company, $customer, $parties] = $this->longestParties($language, $widest);
+        $body = LargestInvoice::invoice($language, $customer, $this->created('taxes', LargestInvoice::tax($widest)), $widest);
+
+        $ofTheTests = $this->text(ini_get('memory_limit'));
+        ini_set('memory_limit', $this->text(get_cfg_var('memory_limit')));
+        memory_reset_peak_usage();
+        $invoice = $this->delivered($company, 'invoices', $body);
+        $peak = memory_get_peak_usage(true);
+        ini_set('memory_limit', $ofTheTests);
+
+        $this->assertLessThanOrEqual(ini_parse_quantity($this->text(config('delivery.pdf_memory_limit'))) / 1.25, $peak, sprintf('The largest invoice took %d MiB: delivery.pdf_memory_limit has to be a quarter more.', intdiv($peak, 1024 ** 2)));
+        $this->measure("200 longest lines, invoice in {$language->value}", $language, $invoice, [...$parties, $body['notes'], ...$this->texts($body['lines'])]);
         $this->assertNothingFound();
     }
 
@@ -292,7 +313,7 @@ final class PdfLayoutTest extends IntegrationTestCase
             [$company, $customer, $parties] = $this->longestParties($language, widest: true);
             $names = [LongestValues::widest('Tax', LongestValues::RATE_NAME), LongestValues::widest('Withholding', LongestValues::RATE_NAME)];
             $lines = [[
-                ...$this->longestLine($language, 1, ['quantity' => LongestValues::DECIMAL, 'unit_price' => '2499.999999', 'discount_rate' => '10.0001', 'tax_id' => $this->created('taxes', ['dian_code' => TaxType::Iva->value, 'name' => $names[0], 'rate' => LongestValues::PERCENT])]),
+                ...LargestInvoice::line($language, 1, ['quantity' => LongestValues::DECIMAL, 'unit_price' => '2499.999999', 'discount_rate' => '10.0001', 'tax_id' => $this->created('taxes', ['dian_code' => TaxType::Iva->value, 'name' => $names[0], 'rate' => LongestValues::PERCENT])]),
                 'code' => str_repeat('W', LongestValues::CODE),
                 'description' => LongestValues::widest('Description', LongestValues::DESCRIPTION),
             ]];
@@ -337,61 +358,17 @@ final class PdfLayoutTest extends IntegrationTestCase
      */
     private function longestParties(Language $language, bool $widest = false): array
     {
-        $municipality = Municipality::query()->with('department')->get()->sortByDesc(fn (Municipality $place): int => mb_strlen($place->name.$place->department?->name))->firstOrFail();
-        // The names in capital letters, as they are registered: wider than small ones.
-        $values = fn (string $party): array => $widest ? [
-            // In words of 34 letters, more than half a line of the footer: the ones with which the company's name takes the most.
-            'legal_name' => mb_strtoupper(LongestValues::widest($party, LongestValues::LEGAL_NAME, 34)),
-            'email' => LongestValues::email($party, 'W'),
-            'phone' => str_repeat('W', LongestValues::PHONE),
-            'address' => LongestValues::widest("{$party} address", LongestValues::ADDRESS),
-        ] : [
-            'legal_name' => mb_strtoupper(LongestValues::sentence("{$party} name", LongestValues::LEGAL_NAME)),
-            'email' => LongestValues::email(mb_strtolower($party)),
-            'phone' => LongestValues::digits($party === 'Company' ? '6045550101' : '6045550202', LongestValues::PHONE),
-            'address' => LongestValues::sentence("{$party} address", LongestValues::ADDRESS),
-        ];
-        // Every responsibility at once, but "not applicable", which goes alone (ValidFiscalResponsibilities).
-        $responsibilities = array_values(array_diff(array_column(FiscalResponsibility::cases(), 'value'), [FiscalResponsibility::NotApplicable->value]));
-        $profile = $values('Company');
-        $company = $this->issuer($language, [
-            ...$profile,
-            'identification_number' => LongestValues::digits((string) random_int(100_000_000, 999_999_999), LongestValues::NIT),
-            'tax_scheme' => $this->longest($language, 'tax_schemes', TaxScheme::cases()),
-            'fiscal_responsibilities' => $responsibilities,
-            'municipality_code' => $municipality->code,
-        ]);
-        $contact = $values('Customer');
-        $identification = str_repeat('W', LongestValues::IDENTIFICATION);
-        $customer = $this->created('contacts', [
-            ...$contact,
-            'organization_type' => '1',
-            'identification_type' => IdentificationType::ForeignNit->value,
-            'identification_number' => $identification,
-            'tax_scheme' => TaxScheme::Iva->value,
-            'fiscal_responsibilities' => $responsibilities,
-            'municipality_code' => $municipality->code,
-        ]);
-        $resolution = $widest ? str_repeat('W', LongestValues::RESOLUTION) : LongestValues::digits('18764', LongestValues::RESOLUTION);
-        $this->numbering('invoices', LongestValues::PREFIX, LongestValues::NUMBER - 9, LongestValues::NUMBER, $resolution);
+        $company = $this->issuer($language, LargestInvoice::issuer($language, $widest));
+        $customer = $this->created('contacts', LargestInvoice::customer($widest));
+        $this->created('number-templates', LargestInvoice::numbering($widest));
+        $municipality = LargestInvoice::municipality();
 
-        return [$company, $customer, [...array_values($profile), ...array_values($contact), $identification, "{$municipality->name}, {$municipality->department?->name}"]];
-    }
-
-    /**
-     * A line whose code, description and unit are as long as they can be, with the values given.
-     *
-     * @param  array{quantity: string, unit_price: string, discount_rate?: string, tax_id: ?string}  $values
-     * @return array<string, ?string>
-     */
-    private function longestLine(Language $language, int $position, array $values): array
-    {
-        return [
-            'code' => LongestValues::code("L{$position}", LongestValues::CODE),
-            'description' => LongestValues::sentence("Description {$position}", LongestValues::DESCRIPTION),
-            'unit_code' => $this->longest($language, 'units', UnitOfMeasure::cases()),
-            ...$values,
-        ];
+        return [$company, $customer, [
+            ...array_values(LargestInvoice::party('Company', $widest)),
+            ...array_values(LargestInvoice::party('Customer', $widest)),
+            str_repeat('W', LongestValues::IDENTIFICATION),
+            "{$municipality->name}, {$municipality->department?->name}",
+        ]];
     }
 
     /**
@@ -403,24 +380,6 @@ final class PdfLayoutTest extends IntegrationTestCase
     private function texts(array $lines): array
     {
         return array_values(array_filter([...array_column($lines, 'code'), ...array_column($lines, 'description')]));
-    }
-
-    /**
-     * The code whose name in the PDF is the longest one of a table of the DIAN.
-     *
-     * @param  list<BackedEnum>  $codes
-     */
-    private function longest(Language $language, string $table, array $codes): string
-    {
-        $names = [];
-
-        foreach ($codes as $code) {
-            $names[(string) $code->value] = mb_strlen((string) __("delivery::codes.{$table}.{$code->value}", [], $language->value));
-        }
-
-        arsort($names);
-
-        return (string) array_key_first($names);
     }
 
     /** A tax or a withholding with a name at its limit; its id. */

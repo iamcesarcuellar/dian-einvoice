@@ -4,11 +4,11 @@ namespace Tests\Integration\Billing;
 
 use App\Modules\Billing\Models\Document;
 use App\Modules\Billing\Tools\TemporaryCompany;
+use App\Modules\Delivery\Tools\LongestValues;
 use App\Modules\Reference\Enums\WithholdingType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\IntegrationTestCase;
 use Tests\Support\DocumentRequests;
-use Tests\Support\LongestValues;
 
 /**
  * The largest amount a document can hold, 9,999,999,999,999,999.99, for an invoice, a credit note and a debit note. A

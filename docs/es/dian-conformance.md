@@ -2,7 +2,7 @@
 
 [English](../dian-conformance.md) · **Español**
 
-<!-- Traducción de docs/dian-conformance.md con SHA-256 cc8fc672bf5e8221a4c212419974cb2926455f64483f941848e1e693fca48275. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/dian-conformance.md con SHA-256 ac63a010c080f1f89f2bf449692300c300ee0f7cbdc4e78a656d5078b4c3b93c. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Qué partes del estándar colombiano de facturación electrónica implementa este proyecto, y cómo revisar cada una: el comando, la prueba o el archivo que la muestra. Las rutas son relativas a `backend/`, salvo las que empiezan en la raíz del repositorio.
 
@@ -90,7 +90,7 @@ Los certificados son sintéticos y autofirmados, con claves RSA de 2.048 bits, y
 
 Cuando la DIAN acepta un documento, `app/Modules/Dian/Ubl/AttachedDocumentXml.php` arma el contenedor de la sección 6.4 (campos AE01 a AE55): `CustomizationID` "Documentos adjuntos", el remitente y el destinatario, el documento firmado en `Attachment`, y el ApplicationResponse de la DIAN, con el UUID y el código de respuesta, en `ParentDocumentLineReference`. Se firma con el mismo firmador y se guarda como `ad{NIT}{ppp}{aa}{dddddddd}.xml` (`app/Modules/Delivery/Services/AttachedDocuments.php`). La caja de herramientas no trae ningún ejemplo, así que sigue la tabla del anexo. Su `ValidatorID` nombra al simulador local en lugar del literal de AE52, y sus demás literales son los de una factura, también en las notas ([limitations.md](limitations.md#entrega-y-pdf)).
 
-**Lo muestra** `make delivery-check`: valida el AttachedDocument contra `UBL-AttachedDocument-2.1.xsd`, y revisa que tenga una sola firma y que el documento y el ApplicationResponse que lleva adentro coincidan byte por byte con los guardados. También lee el PDF con poppler, y encuentra el correo con su zip en el buzón local. `make dian-check` (paso 8) verifica esa firma con xmlsec1, confiando solo en el certificado de la empresa, y rechaza una copia con un dígito cambiado en la factura que lleva adentro: la firma cubre los documentos que contiene. `tests/Integration/Delivery/DeliveryTest.php::test_an_accepted_invoice_is_delivered_with_its_attached_document_pdf_and_email` cubre la entrega.
+**Lo muestra** `make delivery-check`: valida el AttachedDocument contra `UBL-AttachedDocument-2.1.xsd`, y revisa que tenga una sola firma y que el documento y el ApplicationResponse que lleva adentro coincidan byte por byte con los guardados. También lee el PDF con poppler, y encuentra el correo con su zip en el buzón local. Lo hace con una factura de la demo y con una de 200 líneas con cada texto en su límite, que manda por los workers de la cola en inglés y en español. `make dian-check` (paso 8) verifica esa firma con xmlsec1, confiando solo en el certificado de la empresa, y rechaza una copia con un dígito cambiado en la factura que lleva adentro: la firma cubre los documentos que contiene. `tests/Integration/Delivery/DeliveryTest.php::test_an_accepted_invoice_is_delivered_with_its_attached_document_pdf_and_email` cubre la entrega.
 
 ## Código QR
 
@@ -135,7 +135,7 @@ También revisa los nombres de los archivos zip y XML (secciones 6.5.7 y 6.5.8),
 | Comando | Qué muestra |
 | --- | --- |
 | `make dian-check` | El CUFE de 11.2.1 y el CUDE de 11.4.3; el XML de una factura emitida contra el XSD; su firma verificada por xmlsec1 y una copia alterada rechazada; las notas crédito y débito guardadas, válidas y verificadas; el AttachedDocument de una factura entregada, su firma verificada y una copia alterada rechazada |
-| `make delivery-check` | El AttachedDocument contra su XSD, con el documento y la respuesta que lleva adentro; el PDF leído con poppler; el correo en el buzón local |
+| `make delivery-check` | El AttachedDocument contra su XSD, con el documento y la respuesta que lleva adentro; el PDF leído con poppler; el correo en el buzón local: de una factura de la demo, y de una de 200 líneas con cada texto en su límite, que los workers de la cola entregan en inglés y en español |
 | `make test-backend` | `ConformanceTest`, `DocumentKeyTest`, `SoftwareSecurityCodeTest`, `DocumentCalculatorTest`, `ChainTest`, `DeliveryTest` y `QrContentTest`, entre las demás |
 | `make test-simulator` | Cada regla del simulador, cada una con un documento que la incumple |
 | `make dian-toolbox` | La caja de herramientas, descargada con su SHA-256, y los esquemas del repositorio comparados con los suyos |
