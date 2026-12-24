@@ -78,6 +78,9 @@ afterEach(() => {
 
 const NUMBERS: Record<DocumentType, string> = { invoice: 'SETP990000045', credit_note: 'NC12', debit_note: 'ND3' }
 
+/** The code that identifies a document: the CUFE of an invoice, the CUDE of a note. */
+const KEYS = { invoice: 'CUFE', credit_note: 'CUDE', debit_note: 'CUDE' } as const satisfies Record<DocumentType, Invoice['key_name']>
+
 /** What the app calls one document and several, by type. */
 const NAMES: Record<Language, Record<DocumentType, { one: string; many: string }>> = {
   en: {
@@ -96,9 +99,12 @@ const NAMES: Record<Language, Record<DocumentType, { one: string; many: string }
 function expected(language: Language, type: DocumentType) {
   const { one, many } = NAMES[language][type]
   const number = NUMBERS[type]
+  const key = KEYS[type]
 
   return language === 'en'
     ? {
+        electronic: `${key}, verification QR code, the UBL 2.1 XML signed with the company's certificate (XAdES-EPES), and the local DIAN simulator's response.`,
+        resend: `The XML is generated and signed again with the current settings, so the ${key} can change. Then it goes to the local simulator once more.`,
         delivery: `Once the local simulator accepts the ${one}, its AttachedDocument and PDF go to the customer by email, in one zip.`,
         notStarted: `Not started: It starts when the local simulator accepts the ${one}`,
         waiting: `The delivery starts once the local simulator accepts the ${one}.`,
@@ -112,6 +118,8 @@ function expected(language: Language, type: DocumentType) {
         readOnly: `Your role can view ${many} but not create or change them.`,
       }
     : {
+        electronic: `${key}, código QR de verificación, el XML UBL 2.1 firmado con el certificado de la empresa (XAdES-EPES) y la respuesta del simulador local de la DIAN.`,
+        resend: `El XML se genera y se firma de nuevo con la configuración actual, así que el ${key} puede cambiar. Luego va otra vez al simulador local.`,
         delivery: `Cuando el simulador local acepta la ${one}, su AttachedDocument y su PDF le llegan al cliente por correo, en un solo zip.`,
         notStarted: `Sin iniciar: Empieza cuando el simulador local acepte la ${one}`,
         waiting: `La entrega empieza cuando el simulador local acepte la ${one}.`,
@@ -140,7 +148,7 @@ function issued(type: DocumentType): Invoice {
     totals: { payable_amount: '1190.00' },
     receivable_amount: null,
     cufe: 'f'.repeat(96),
-    key_name: type === 'invoice' ? 'CUFE' : 'CUDE',
+    key_name: KEYS[type],
     qr_url: 'https://verification.example/document',
     xml: { available: false },
     electronic: { status: 'accepted', final: true, result: null, can_retry: false, can_resend: false },
@@ -224,17 +232,34 @@ function told(): string[] {
 const CASES = (['en', 'es'] as const).flatMap((language) => (['invoice', 'credit_note', 'debit_note'] as const).map((type) => ({ language, type })))
 
 // Invoices, credit notes and debit notes share their page, their list and their editor. Each text that names the document
-// calls it by its type, in both languages, and nothing on the cards and dialogs of a note calls the note an invoice.
+// calls it by its type, in both languages, and nothing on the cards and dialogs of a note calls the note an invoice or
+// its CUDE a CUFE.
 describe('What the page and the list of a document call it', () => {
-  /** On a note's card or dialog, which never mention the invoice it corrects. */
+  /** On a note's card or dialog, which never mention the invoice it corrects, or its CUFE. */
   function expectNoInvoice(language: Language, type: DocumentType): void {
     if (type !== 'invoice') {
       expect(
-        told().filter((text) => text.toLowerCase().includes(NAMES[language].invoice.one)),
-        'what calls the note an invoice',
+        told().filter((text) => text.toLowerCase().includes(NAMES[language].invoice.one) || text.includes(KEYS.invoice)),
+        'what calls the note an invoice, or its CUDE a CUFE',
       ).toEqual([])
     }
   }
+
+  it.each(CASES)('the electronic document, and the question before it is resent: $type, $language', async ({ language, type }) => {
+    const rejected = { status: 'rejected', final: true, result: null, can_retry: false, can_resend: true } as unknown as Invoice['electronic']
+    const wrapper = await open(ElectronicDocumentCard, { invoice: { ...issued(type), electronic: rejected } }, language)
+    const texts = expected(language, type)
+
+    expect.soft(wrapper.get('[data-slot="card-description"]').text()).toBe(texts.electronic)
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === i18n.global.t('invoices.dian.resend'))
+      ?.trigger('click')
+
+    expect.soft(document.body.querySelector('[data-slot="dialog-description"]')?.textContent).toBe(texts.resend)
+    expectNoInvoice(language, type)
+  })
 
   it.each(CASES)('the delivery card, before the delivery starts: $type, $language', async ({ language, type }) => {
     const wrapper = await open(DeliveryCard, { invoice: issued(type) }, language)

@@ -1507,6 +1507,10 @@ export default {
       },
     },
     dian: {
+      description:
+        'CUDE, código QR de verificación, el XML UBL 2.1 firmado con el certificado de la empresa (XAdES-EPES) y la respuesta del simulador local de la DIAN.',
+      resendDescription:
+        'El XML se genera y se firma de nuevo con la configuración actual, así que el CUDE puede cambiar. Luego va otra vez al simulador local.',
       qrLabel: {
         credit_note: 'Código QR con la URL de verificación de la nota crédito {number}',
         debit_note: 'Código QR con la URL de verificación de la nota débito {number}',

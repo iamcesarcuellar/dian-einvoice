@@ -25,9 +25,9 @@ import { electronicGroup, TONE_BADGE } from '@/lib/status'
 import { useSessionStore } from '@/stores/session'
 
 /**
- * The electronic side of an issued invoice: the state of its chain with the local DIAN simulator's
- * response (rules when rejected), Retry now and Resend, the CUFE, the QR code of the DIAN
- * verification URL and the signed UBL XML. Each pair of buttons sits next to what it opens: the
+ * The electronic side of an issued document: the state of its chain with the local DIAN simulator's
+ * response (rules when rejected), Retry now and Resend, the CUFE of an invoice or the CUDE of a note,
+ * the QR code of the DIAN verification URL and the signed UBL XML. Each pair of buttons sits next to what it opens: the
  * response under the result, the XML under its details. Accepted and rejected always mean by the
  * local simulator: no document of this project is registered with the DIAN.
  */
@@ -89,7 +89,7 @@ function ruleLabel(message: DianRuleMessage): string {
   return message.rule ? `${message.rule} · ${message.message}` : message.message
 }
 
-// Copying the CUFE.
+// Copying the CUFE or the CUDE.
 const copied = ref(false)
 let copiedTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -134,7 +134,7 @@ const retry = useMutation({
   },
 })
 
-// Resend generates the XML again, so the CUFE may change: it asks first.
+// Resend generates the XML again, so the CUFE or the CUDE may change: it asks first.
 const resendOpen = ref(false)
 
 const resend = useMutation({
@@ -157,7 +157,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
 </script>
 
 <template>
-  <FormSection :title="t('invoices.dian.title')" :description="t('invoices.dian.description')">
+  <FormSection :title="t('invoices.dian.title')" :description="invoice.type === 'invoice' ? t('invoices.dian.description') : t('notes.dian.description')">
     <!-- The QR code goes beside the texts when the card is 28rem wide or more, as from 1280 px. At 1024 px, the sidebar
          and the invoice's side column leave too little room beside it, and it goes below them. -->
     <div class="grid gap-5 @container">
@@ -296,7 +296,7 @@ onBeforeUnmount(() => clearTimeout(copiedTimer))
     <ConfirmDialog
       v-model:open="resendOpen"
       :title="t('invoices.dian.resendTitle', { number: invoice.full_number ?? '' })"
-      :description="t('invoices.dian.resendDescription')"
+      :description="invoice.type === 'invoice' ? t('invoices.dian.resendDescription') : t('notes.dian.resendDescription')"
       :confirm-label="t('invoices.dian.resend')"
       variant="default"
       :pending="resend.isPending.value"
