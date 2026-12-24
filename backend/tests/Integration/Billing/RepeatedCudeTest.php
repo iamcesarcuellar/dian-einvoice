@@ -6,8 +6,13 @@ use App\Modules\Billing\Enums\DocumentStatus;
 use App\Modules\Billing\Enums\ElectronicStatus;
 use App\Modules\Billing\Models\Document;
 use App\Modules\Billing\Tools\TemporaryCompany;
+use App\Modules\Dian\Pipeline\ChainEvents;
+use App\Support\Outbox\OutboxEvent;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Tests\IntegrationTestCase;
+use Tests\Support\ChainSteps;
 use Tests\Support\DocumentRequests;
 use Tests\Support\Parallel;
 
@@ -15,12 +20,12 @@ use Tests\Support\Parallel;
  * The CUDE of a note takes its number, its date and time to the second, its values and its customer, but not whether it
  * credits or debits, and a numbering of credit notes can share its prefix with one of debit notes. So two notes issued in
  * the same second can have the same CUDE, and no two documents can. The second one is not issued: 409, with a message in
- * the request's language, and the note stays a draft and takes no number. A second later, it is issued. Every value enters
- * through the API, and the clock of the test stands still.
+ * the request's language, and the note stays a draft and takes no number. A second later, it is issued. A rejected note is
+ * not resent with the CUDE of another either. Every value enters through the API, and the clock of the test stands still.
  */
 final class RepeatedCudeTest extends IntegrationTestCase
 {
-    use DocumentRequests;
+    use ChainSteps, DocumentRequests;
 
     private const array REFUSED = [
         'en' => [409, 'Another document was just issued with the same number, NC1, in the same second and with the same values. Issue this one again.'],
@@ -64,6 +69,84 @@ final class RepeatedCudeTest extends IntegrationTestCase
         $this->assertSame(self::REFUSED['en'], $issue($path, 'first'));
         $this->assertSame([200, '1000.00'], $issue($path, 'second'));
         $this->assertBothAccepted($notes);
+    }
+
+    /**
+     * A CUDE also takes the PIN of the company's software, and a resend calculates it again. So a credit note issued with one
+     * PIN and a debit note issued with the next one differ, until the credit note, rejected, is resent: it gets the same
+     * message and stays as it was. With a third PIN, it is sent.
+     */
+    public function test_a_rejected_note_is_not_resent_with_the_cude_of_another(): void
+    {
+        $company = $this->company();
+        $notes = $this->twins($company);
+        Carbon::setTestNow(Carbon::now());
+        $this->reject($company, $notes['credit-notes']);
+        $this->changePin($company);
+        $this->assertSame([200, '1000.00'], $this->issueAnswer($company, 'debit-notes', $notes['debit-notes']));
+        $this->drainOutbox($company);
+
+        $state = fn (): array => [
+            $this->signedIn($company->user, $company)->getJson("/api/v1/credit-notes/{$notes['credit-notes']}")->assertOk()->json('data'),
+            OutboxEvent::query()->where('aggregate_id', $notes['credit-notes'])->count(),
+        ];
+        $before = $state();
+        $this->assertSame(self::REFUSED, ['en' => $this->resend($company, $notes['credit-notes']), 'es' => $this->resend($company, $notes['credit-notes'], 'es')]);
+        $this->assertSame($before, $state());
+
+        $this->changePin($company);
+        $this->assertSame([200, '1000.00'], $this->resend($company, $notes['credit-notes']));
+        $this->drainOutbox($company);
+        $this->assertBothAccepted($notes);
+    }
+
+    /**
+     * A note resent on a later day takes that day's date, and a new CUDE with it, when its chain writes the XML. If another
+     * note has that CUDE, the step fails and changes nothing. The queue runs it again a second later, with another one. The
+     * step is not a request, so here the test runs it.
+     */
+    public function test_a_note_resent_on_a_later_day_takes_the_next_second_when_another_has_its_cude(): void
+    {
+        $company = $this->company();
+        $notes = $this->twins($company);
+        Carbon::setTestNow(Carbon::now());
+        $this->reject($company, $notes['credit-notes']);
+
+        Carbon::setTestNow(Carbon::now()->addDay());
+        $this->assertSame([200, '1000.00'], $this->issueAnswer($company, 'debit-notes', $notes['debit-notes']));
+        $this->assertSame([200, '1000.00'], $this->resend($company, $notes['credit-notes']));
+        $step = $this->chainUntil($company, $notes['credit-notes'], ChainEvents::GENERATE);
+        $before = Document::query()->findOrFail($notes['credit-notes'])->getAttributes();
+        $this->assertThrows(fn () => $this->runStep($step), UniqueConstraintViolationException::class, 'documents_cufe_unique');
+        $this->assertSame($before, Document::query()->findOrFail($notes['credit-notes'])->getAttributes());
+
+        Carbon::setTestNow(Carbon::now()->addSecond());
+        $this->runStep($step);
+        $this->assertBothAccepted($notes);
+    }
+
+    /** Issues the note, and the local simulator rejects it. */
+    private function reject(TemporaryCompany $company, string $note): void
+    {
+        $this->simulator()->setMode($company->company->identification_number, ['mode' => 'reject', 'rule' => 'CAU14', 'count' => 1]);
+        $this->assertSame([200, '1000.00'], $this->issueAnswer($company, 'credit-notes', $note));
+        $this->assertSame(ElectronicStatus::Rejected, $this->runChain(Document::query()->findOrFail($note))->electronic_status);
+    }
+
+    /** Saves a new PIN of the software in the company's DIAN settings. */
+    private function changePin(TemporaryCompany $company): void
+    {
+        $this->signedIn($company->user, $company)->patchJson('/api/v1/dian-settings', ['software_pin' => Str::random(12)])->assertOk();
+    }
+
+    /**
+     * What the API returns when a rejected credit note is resent.
+     *
+     * @return array{int, mixed}
+     */
+    private function resend(TemporaryCompany $company, string $note, string $language = 'en'): array
+    {
+        return $this->answer($this->signedIn($company->user, $company)->postJson("/api/v1/credit-notes/{$note}/resend", [], ['Accept-Language' => $language]));
     }
 
     /**

@@ -72,8 +72,8 @@ final class IssueDocument
      */
     private const string FULL_NUMBER_INDEX = 'documents_full_number_unique';
 
-    /** The index that keeps two documents from having the same CUFE or CUDE. */
-    private const string STAMP_INDEX = 'documents_cufe_unique';
+    /** The index that keeps two documents from having the same CUFE or CUDE, on issue and when one is resent. */
+    public const string STAMP_INDEX = 'documents_cufe_unique';
 
     /**
      * Length of the description of a correction, written by the user. It goes into cbc:Note of the

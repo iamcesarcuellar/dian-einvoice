@@ -8,6 +8,7 @@ use App\Modules\Billing\Models\Document;
 use App\Modules\Billing\Models\NumberTemplate;
 use App\Modules\Billing\Tools\TemporaryCompany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\IntegrationTestCase;
 use Tests\Support\DocumentRequests;
@@ -112,6 +113,110 @@ final class RepeatedFullNumberTest extends IntegrationTestCase
         $this->assertEqualsCanonicalizing($numbers, Document::query()->where('status', DocumentStatus::Issued)->pluck('full_number')->all());
     }
 
+    /** Two groups of three numberings, each group at one full number, three times over, with an Idempotency-Key. */
+    public function test_of_three_invoices_issued_at_the_same_time_with_one_full_number_only_one_is_issued(): void
+    {
+        $company = $this->company();
+        $numberings = [...$this->three($company, 'invoice', 'P0'), ...$this->three($company, 'invoice', 'P1')];
+        $draft = fn (int $index): string => $this->draft($company, 'invoices', $this->body($numberings[$index], '100'));
+        $drafts = array_map($draft, array_keys($numberings));
+        $numbers = [];
+
+        for ($round = 0; $round < 3; $round++) {
+            $answers = array_column(Parallel::run(count($drafts), fn (int $index): array => $this->issueAnswer($company, 'invoices', $drafts[$index], key: "synthetic-{$round}-{$index}")), 'value');
+
+            foreach (['P0', 'P1'] as $group => $prefix) {
+                $numbers[] = $number = $prefix.(1234 + $round);
+                $three = array_slice($answers, 3 * $group, 3);
+                $issued = (int) array_search([200, '100.00'], $three, true);
+                $this->assertSame(array_replace(array_fill(0, 3, $this->taken($number)['en']), [$issued => [200, '100.00']]), $three, "{$number}, round {$round}");
+
+                foreach ([1234, 234, 34] as $place => $next) {
+                    $index = 3 * $group + $place;
+
+                    if ($place === $issued) {
+                        $drafts[$index] = $draft($index);
+
+                        continue;
+                    }
+
+                    $this->assertSame($next + $round, NumberTemplate::query()->findOrFail($numberings[$index])->next_number);
+                    $this->assertSame([200, $next + $round + 1], $this->change($company, $numberings[$index], ['next_number' => $next + $round + 1]));
+                }
+            }
+        }
+
+        $this->assertEqualsCanonicalizing($numbers, Document::query()->where('status', DocumentStatus::Issued)->pluck('full_number')->all());
+    }
+
+    /**
+     * The first of three credit notes takes the number and gives it back, because a debit note of the same second has its
+     * CUDE: each process tells the others through a socket. The other two waited for the number, and now both go for it. One
+     * is issued. The other gets 409, and never 500: when the database ends it for a deadlock, its request runs again.
+     */
+    public function test_a_full_number_given_back_goes_to_only_one_of_the_two_that_wait_for_it(): void
+    {
+        $company = $this->company();
+        [$long, $middle, $short] = $this->three($company, 'credit_note', 'A');
+        $debits = $this->create($company, [...$this->range('A', 1, 9999, 'debit_note'), 'next_number' => 1234]);
+        // Each note has an invoice of its own, so only the number can make one wait for another.
+        $note = fn (string $path, string $numbering, string $price): string => $this->draft($company, $path, [
+            ...$this->body($numbering, $price),
+            'related_document_id' => $this->accepted($company, 'invoices', ['lines' => $this->body($numbering, '1000')['lines']])->id,
+        ]);
+        $notes = [$note('credit-notes', $long, '100'), $note('credit-notes', $middle, '101'), $note('credit-notes', $short, '102')];
+        $debit = $note('debit-notes', $debits, '100');
+        Carbon::setTestNow(Carbon::now());
+        $this->assertSame([200, '100.00'], $this->issueAnswer($company, 'debit-notes', $debit));
+
+        $sockets = array_map(function (): array {
+            $pair = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+            $this->assertIsArray($pair);
+            // Only if another process fails before it says anything.
+            array_map(fn ($socket): bool => stream_set_timeout($socket, 30), $pair);
+
+            return $pair;
+        }, [1, 2]);
+
+        $answers = array_column(Parallel::run(3, function (int $index) use ($company, $notes, $sockets): array {
+            $reached = false;
+
+            DB::connection()->beforeExecuting(function (string $query) use ($index, $sockets, &$reached): void {
+                // The first one has the number and is about to save its CUDE; each of the others is about to save the number.
+                if ($reached || ! str_starts_with($query, 'update `documents`') || ! str_contains($query, $index === 0 ? '`cufe` = ?' : '`full_number` = ?')) {
+                    return;
+                }
+
+                $reached = true;
+
+                if ($index > 0) {
+                    fwrite($sockets[$index - 1][1], '.');
+
+                    return;
+                }
+
+                foreach ($sockets as [$first]) {
+                    fwrite($first, '.');
+                }
+
+                foreach ($sockets as [$first]) {
+                    fread($first, 1);
+                }
+            });
+
+            if ($index > 0) {
+                fread($sockets[$index - 1][1], 1);
+            }
+
+            return $this->issueAnswer($company, 'credit-notes', $notes[$index], key: "synthetic-{$index}");
+        }), 'value');
+
+        $first = array_shift($answers);
+        $this->assertSame([409, 'Another document was just issued with the same number, A1234, in the same second and with the same values. Issue this one again.'], $first);
+        $this->assertContains($answers, [[[200, '101.00'], $this->taken('A1234')['en']], [$this->taken('A1234')['en'], [200, '102.00']]]);
+        $this->assertSame(['A1234'], Document::query()->whereKey($notes)->where('status', DocumentStatus::Issued)->pluck('full_number')->all());
+    }
+
     /** As the refusal of a repeated CUDE: the key keeps it as its answer, so the document is issued with a new one. */
     public function test_the_refusal_is_kept_with_its_idempotency_key(): void
     {
@@ -190,6 +295,21 @@ final class RepeatedFullNumberTest extends IntegrationTestCase
         return [
             $this->create($company, [...$long, 'next_number' => 123]),
             $this->create($company, [...$short, 'next_number' => 23, 'technical_key' => $long['technical_key'] ?? null]),
+        ];
+    }
+
+    /**
+     * Three numberings of a type whose next numbers make one full number: a prefix and 1234, that prefix with a 1 after it
+     * and 234, and with a 12 after it and 34.
+     *
+     * @return array{string, string, string}
+     */
+    private function three(TemporaryCompany $company, string $type, string $prefix): array
+    {
+        return [
+            $this->create($company, [...$this->range($prefix, 1, 9999, $type), 'next_number' => 1234]),
+            $this->create($company, [...$this->range("{$prefix}1", 1, 999, $type), 'next_number' => 234]),
+            $this->create($company, [...$this->range("{$prefix}12", 1, 99, $type), 'next_number' => 34]),
         ];
     }
 
