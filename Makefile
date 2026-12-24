@@ -203,12 +203,14 @@ ui-check: ## Checks on the running stack | Type-check and build the web app, the
 	$(COMPOSE) exec -T web sh -c 'pnpm typecheck && pnpm exec vite build --outDir /tmp/ui-check-dist --emptyOutDir'
 	$(COMPOSE) exec -T api php artisan ui:check
 
-# Formatters and linters, checking only: Laravel Pint for the backend, ESLint and Prettier for the web app, ESLint
-# for the simulator and the CDK app, the syntax of the scripts of the functions, and the documentation (make
-# docs-check). Each one runs in a throwaway container of its service; the stack need not be up.
+# Formatters and linters, checking only: Laravel Pint for the backend, ESLint and Prettier for the web app, Prettier
+# for the browser tests' TypeScript (e2e/tests and e2e/playwright.config.ts), the one of the web app's image with the
+# web app's settings, ESLint for the simulator and the CDK app, the syntax of the scripts of the functions, and the
+# documentation (make docs-check). Each one runs in a throwaway container of its service; the stack need not be up.
 lint: ## Quality | Run the formatters and linters, then docs-check; the stack need not be up
 	$(COMPOSE) run --rm --no-deps -T api vendor/bin/pint --test
 	$(COMPOSE) run --rm --no-deps -T web sh -c 'pnpm lint && pnpm format:check'
+	$(COMPOSE) run --rm --no-deps -T -v $(CURDIR)/e2e:/e2e:ro web pnpm exec prettier --config .prettierrc.json --check '/e2e/tests/**/*.ts' /e2e/playwright.config.ts
 	$(COMPOSE) --profile tools run --rm $(BUILD) -T simulator-dev npm run lint
 	$(CLOUD) run --rm --no-deps $(BUILD) -T cdk npm run lint
 	$(CLOUD) run --rm --no-deps $(BUILD) -T functions sh -c 'for script in scripts/*.mjs; do node --check "$$script" || exit 1; done'
@@ -251,10 +253,11 @@ analyse: ## Quality | Run static analysis: PHPStan level 10 without a baseline, 
 	$(CLOUD) run --rm --no-deps $(BUILD) -T cdk npm run typecheck
 	$(CLOUD) run --rm --no-deps $(BUILD) -T functions npm run --silent typecheck
 
-# Apply the formatters and the automatic fixes of the linters.
+# Apply the formatters and the automatic fixes of the linters, the browser tests' format included.
 fix: ## Quality | Apply the formatters and the linters' automatic fixes
 	$(COMPOSE) run --rm --no-deps -T api vendor/bin/pint
 	$(COMPOSE) run --rm --no-deps -T web pnpm fix
+	$(COMPOSE) run --rm --no-deps -T -v $(CURDIR)/e2e:/e2e web pnpm exec prettier --config .prettierrc.json --write '/e2e/tests/**/*.ts' /e2e/playwright.config.ts
 	$(COMPOSE) --profile tools run --rm $(BUILD) -T simulator-dev npm run fix
 	$(CLOUD) run --rm --no-deps $(BUILD) -T cdk npm run fix
 

@@ -71,7 +71,10 @@ test('the invoice editor counts what is written before its options are in and wh
 
   /** Tries to leave the editor for the list of invoices: the editor asks first, and the test stays. */
   async function leaveAndStay(): Promise<void> {
-    await page.getByRole('navigation', { name: 'breadcrumb' }).getByRole('link', { name: t('en', 'nav.invoices') }).click()
+    await page
+      .getByRole('navigation', { name: 'breadcrumb' })
+      .getByRole('link', { name: t('en', 'nav.invoices') })
+      .click()
     await expect(question).toBeVisible()
     await question.getByRole('button', { name: t('en', 'unsaved.stay') }).click()
     await expect(question).toBeHidden()
@@ -142,7 +145,10 @@ test('the invoice editor counts what is written before its options are in and wh
 
   await test.step('delete the draft', async () => {
     await page.getByRole('button', { name: t('en', 'invoices.editor.deleteDraft') }).click()
-    await page.getByRole('dialog', { name: t('en', 'invoices.editor.deleteTitle') }).getByRole('button', { name: t('en', 'common.delete') }).click()
+    await page
+      .getByRole('dialog', { name: t('en', 'invoices.editor.deleteTitle') })
+      .getByRole('button', { name: t('en', 'common.delete') })
+      .click()
     await expect(page).toHaveURL(/\/invoices$/)
   })
 })

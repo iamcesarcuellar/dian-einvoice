@@ -16,7 +16,8 @@ export async function routesOf(page: Page): Promise<Route[]> {
       readonly components?: unknown
       readonly meta: { readonly guest?: boolean; readonly public?: boolean }
     }
-    const root = document.querySelector('#app') as (Element & { __vue_app__?: { config: { globalProperties: { $router?: { getRoutes(): RouteRecord[] } } } } }) | null
+    const root = document.querySelector('#app') as
+      (Element & { __vue_app__?: { config: { globalProperties: { $router?: { getRoutes(): RouteRecord[] } } } } }) | null
     const router = root?.__vue_app__?.config.globalProperties.$router
 
     if (router === undefined) {

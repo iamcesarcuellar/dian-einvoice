@@ -19,7 +19,12 @@ interface Listed {
 
 /** The value of each parameter of a route: an object of the demo data, or a link of an email that is not valid. */
 const PARAMETERS: Readonly<Record<string, (first: (resource: string, accept?: (item: Listed) => boolean) => Promise<string>) => Promise<string>>> = {
-  '/invoices/:id': (first) => first('invoices', (invoice) => (invoice.electronic as { status?: string } | null)?.status === 'accepted' && (invoice.delivery as { status?: string } | null)?.status === 'delivered'),
+  '/invoices/:id': (first) =>
+    first(
+      'invoices',
+      (invoice) =>
+        (invoice.electronic as { status?: string } | null)?.status === 'accepted' && (invoice.delivery as { status?: string } | null)?.status === 'delivered',
+    ),
   '/invoices/credit-notes/:id': (first) => first('credit-notes'),
   '/invoices/debit-notes/:id': (first) => first('debit-notes'),
   '/payments/:id': (first) => first('payments', (payment) => payment.status !== 'voided'),
@@ -83,10 +88,15 @@ async function openLists(page: Page): Promise<number> {
     }
 
     await list.click()
-    await page.getByRole('listbox').or(page.getByRole('option')).first().waitFor({ state: 'visible', timeout: 2_000 }).then(
-      () => (opened += 1),
-      () => undefined,
-    )
+    await page
+      .getByRole('listbox')
+      .or(page.getByRole('option'))
+      .first()
+      .waitFor({ state: 'visible', timeout: 2_000 })
+      .then(
+        () => (opened += 1),
+        () => undefined,
+      )
     await page.keyboard.press('Escape')
   }
 
@@ -131,7 +141,9 @@ test('a tour of every route of the web app, its main dialogs, menus and lists, w
   const companyId = await page.evaluate(() => localStorage.getItem('dian-einvoice.current-company'))
   expect(companyId).toBeTruthy()
   const first = async (resource: string, accept: (item: Listed) => boolean = () => true): Promise<string> => {
-    const answer = await page.request.get(`/api/v1/${resource}?per_page=50`, { headers: { Accept: 'application/json', Referer: `${ORIGIN}/`, 'X-Company-Id': companyId ?? '' } })
+    const answer = await page.request.get(`/api/v1/${resource}?per_page=50`, {
+      headers: { Accept: 'application/json', Referer: `${ORIGIN}/`, 'X-Company-Id': companyId ?? '' },
+    })
     expect(answer.ok(), resource).toBe(true)
     const found = ((await answer.json()) as { data: Listed[] }).data.find(accept)
     expect(found, `the demo data has ${resource} for the tour`).toBeDefined()
