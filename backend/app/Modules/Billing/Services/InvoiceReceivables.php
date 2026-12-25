@@ -16,7 +16,7 @@ use Illuminate\Support\Carbon;
  * the net of its accepted credit notes, plus the net of its accepted debit notes, less the payments
  * applied and not voided. A negative receivable is a credit in favor of the customer. The invoice
  * stores it with its payment status, refreshed whenever a note is accepted or a payment is applied
- * or voided; overdue is calculated against today in Colombia.
+ * or voided, from the notes accepted by then; overdue is calculated against today in Colombia.
  */
 final class InvoiceReceivables
 {
@@ -36,6 +36,17 @@ final class InvoiceReceivables
         ])->save();
     }
 
+    /**
+     * What is left to collect on an invoice the caller holds locked. Its accepted notes are read with
+     * a locking read, which sees the latest committed rows, as InvoiceBalance reads them. A plain read
+     * inside the transaction would see its snapshot, taken at its first read, often before the invoice
+     * lock was granted: a note accepted meanwhile would be missed, and the wrong balance stored.
+     *
+     * The read waits for a transaction that holds a note of the invoice, such as the delivery's while
+     * it draws the note's PDF. The acceptance, the issue and the resend of a note hold it too, and then
+     * wait for the invoice: that is a deadlock, and the database ends one of the two. Its transaction
+     * runs again, or its whole request when it has an Idempotency-Key.
+     */
     public function calculate(Document $invoice): BigDecimal
     {
         $receivable = BigDecimal::of((string) $invoice->amount_due)->minus((string) $invoice->paid_amount);
@@ -44,6 +55,7 @@ final class InvoiceReceivables
             ->where('related_document_id', $invoice->getKey())
             ->where('status', DocumentStatus::Issued)
             ->where('electronic_status', ElectronicStatus::Accepted)
+            ->sharedLock()
             ->get(['id', 'type', 'amount_due']);
 
         foreach ($notes as $note) {

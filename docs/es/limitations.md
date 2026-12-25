@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 9c548db4072d7e8c8687bec13f723ceb3dee634f98a79f73ef49555a923534bb. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 be4d222fad592c845b6289a000b4357c07fc341251cfa52900596363208739df. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -138,6 +138,7 @@ Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estad
 - make load midió la base de datos del stack local en una sola máquina, dentro de los límites de su contenedor ([performance.md](performance.md)). No dice nada de la capacidad que necesita Aurora en la etapa de producción, que [cost.md](cost.md#supuestos) supone para cada volumen.
 - El stack local corre la cadena y la entrega en una sola cola de Redis, con los mismos dos workers. Antes del arreglo del buzón local, el núcleo mató el buzón durante la carga sostenida de make load: cuando terminó, la cola todavía tenía trabajos y la cadena no había terminado ([performance.md](performance.md#antes-y-después)). Después del arreglo, a la tasa sostenida, la cadena y la entrega terminaron. Por encima de esa tasa, la prueba de carga no separa quién frena a quién.
 - Cuando se mata un worker en medio de un trabajo, el trabajo espera REDIS_QUEUE_RETRY_AFTER (45 segundos) antes de que otro worker lo tome.
+- Un pago de una factura, o su anulación, espera mientras la entrega dibuja el PDF de una de las notas de la factura: mientras tanto tiene bloqueada la fila de la nota, y el saldo cuenta esa nota.
 - Los registros operativos viejos se depuran una vez por hora (config/retention.php). En el stack local los depura el relay; en las funciones, el programador de Laravel de la función scheduler.
 - Cada servicio tiene su revisión de estado. El stack local no tiene métricas ni alertas, y conserva el formato de líneas de Laravel. Los registros estructurados, las métricas, las alarmas y las notificaciones son de las funciones (docs/es/observability.md).
 - El target production de la imagen FrankenPHP del backend no copia código ni instala dependencias: solo sirve al stack local. Las funciones corren la imagen del target lambda, que lleva la aplicación y sus dependencias de producción.

@@ -71,11 +71,23 @@ trait PaymentRequests
      */
     private function payment(TemporaryCompany $company, string $invoice, array $headers): TestResponse
     {
+        return $this->paymentOf($company, [$invoice => '10.00'], $headers);
+    }
+
+    /**
+     * Records a payment of one or more invoices.
+     *
+     * @param  array<string, string>  $amounts  What it applies to each invoice, by its id.
+     * @param  array<string, string>  $headers
+     * @return TestResponse<Response>
+     */
+    private function paymentOf(TemporaryCompany $company, array $amounts, array $headers = []): TestResponse
+    {
         return $this->signedIn($company->user, $company)->postJson('/api/v1/payments', [
             'contact_id' => $company->customer()->id,
             'payment_date' => Carbon::now(NumberTemplate::TIMEZONE)->toDateString(),
             'payment_means_code' => '47',
-            'allocations' => [['document_id' => $invoice, 'amount' => '10.00']],
+            'allocations' => array_map(fn (string $invoice, string $amount): array => ['document_id' => $invoice, 'amount' => $amount], array_keys($amounts), $amounts),
         ], $headers);
     }
 

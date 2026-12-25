@@ -13,9 +13,11 @@ use App\Modules\Payments\Services\RecordPayment;
 use App\Modules\Reference\Enums\PaymentForm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Tests\IntegrationTestCase;
+use Tests\Support\DocumentRequests;
 use Tests\Support\Parallel;
 
 /**
@@ -24,6 +26,8 @@ use Tests\Support\Parallel;
  */
 final class PaymentsTest extends IntegrationTestCase
 {
+    use DocumentRequests;
+
     public function test_a_payment_split_across_invoices_and_its_void_move_the_balances(): void
     {
         $company = $this->company();
@@ -86,6 +90,50 @@ final class PaymentsTest extends IntegrationTestCase
         $numbers = array_map(fn (string $number): int => (int) preg_replace('/\D/', '', $number), array_values(array_filter(array_column($outcomes, 'value'))));
         sort($numbers);
         $this->assertSame(range($receipts->from_number, $receipts->from_number + 3), $numbers);
+    }
+
+    /**
+     * With a key, the second void has already read the payment, not voided yet, when the first one ends: each process tells
+     * the other through a socket. The second one is refused, and the invoice gets its balance back once.
+     */
+    public function test_a_payment_voided_twice_at_the_same_time_gives_the_balance_back_once(): void
+    {
+        $company = $this->company();
+        $invoice = $this->accepted($company, 'invoices', ['lines' => [['description' => 'Synthetic consulting service', 'quantity' => '1', 'unit_price' => '1000', 'tax_id' => null]]]);
+        $payment = $this->text($this->pay($company, '900.00', [$invoice->id => '900.00'])->assertCreated()->json('data.id'));
+        $sockets = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+        $this->assertIsArray($sockets);
+        // Only if the other process fails before it says anything.
+        array_map(fn ($socket): bool => stream_set_timeout($socket, 30), $sockets);
+
+        $outcomes = Parallel::run(2, function (int $index) use ($company, $payment, $sockets): int {
+            $socket = $sockets[$index];
+            $void = fn (): int => $this->signedIn($company->user, $company)
+                ->postJson("/api/v1/payments/{$payment}/void", ['reason' => 'Synthetic payment recorded twice by mistake'], ['Idempotency-Key' => "synthetic-void-{$index}"])
+                ->getStatusCode();
+
+            if ($index === 0) {
+                fread($socket, 1);
+                $status = $void();
+                fwrite($socket, '.');
+
+                return $status;
+            }
+
+            $waited = false;
+            DB::connection()->beforeExecuting(function (string $query) use ($socket, &$waited): void {
+                if (! $waited && str_contains($query, 'from `payments`') && str_ends_with($query, 'for update')) {
+                    $waited = true;
+                    fwrite($socket, '.');
+                    fread($socket, 1);
+                }
+            });
+
+            return $void();
+        });
+
+        $this->assertSame([200, 409], array_column($outcomes, 'value'));
+        $this->assertOwed($invoice, '1000.00', InvoicePaymentStatus::Unpaid);
     }
 
     public function test_payments_are_listed_newest_first_by_each_filter_found_by_number_customer_or_reference_and_shown_with_their_invoices(): void
