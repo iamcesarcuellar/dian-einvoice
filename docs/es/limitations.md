@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 be4d222fad592c845b6289a000b4357c07fc341251cfa52900596363208739df. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 4b14b69d35cb8b175bb9a94274257f2707eb8a6bf5f37b538967c2d441faccba. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -134,7 +134,7 @@ Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estad
 
 - El simulador guarda el estado de cada stack en un solo archivo JSON propio, y lo escribe después de cada cambio.
 - Las búsquedas usan LIKE, sin índices de texto completo. Las consultas de la actividad reciente y de lo que requiere atención en el tablero no tienen índices propios. La cartera por edades se calcula en PHP en cada petición. El chunk del tablero en la aplicación web es grande.
-- make stress usa un solo rango de numeración y una sola empresa. make load cuenta los deadlocks y las esperas por bloqueos de la base de datos bajo carga, en una sola máquina y solo contra el stack local; [performance.md](performance.md) da los deadlocks que contó. Un cambio de borrador todavía puede perder todos sus intentos por un deadlock.
+- make stress usa un solo rango de numeración y una sola empresa. make load cuenta los deadlocks y las esperas por bloqueos de la base de datos bajo carga, en una sola máquina y solo contra el stack local; [performance.md](performance.md) da los deadlocks que contó. Crear, cambiar o eliminar un borrador corre otra vez después de un deadlock, hasta cinco intentos en total. Todavía puede perder los cinco: la petición recibe entonces 500, y nada cambia.
 - make load midió la base de datos del stack local en una sola máquina, dentro de los límites de su contenedor ([performance.md](performance.md)). No dice nada de la capacidad que necesita Aurora en la etapa de producción, que [cost.md](cost.md#supuestos) supone para cada volumen.
 - El stack local corre la cadena y la entrega en una sola cola de Redis, con los mismos dos workers. Antes del arreglo del buzón local, el núcleo mató el buzón durante la carga sostenida de make load: cuando terminó, la cola todavía tenía trabajos y la cadena no había terminado ([performance.md](performance.md#antes-y-después)). Después del arreglo, a la tasa sostenida, la cadena y la entrega terminaron. Por encima de esa tasa, la prueba de carga no separa quién frena a quién.
 - Cuando se mata un worker en medio de un trabajo, el trabajo espera REDIS_QUEUE_RETRY_AFTER (45 segundos) antes de que otro worker lo tome.

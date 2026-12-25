@@ -27,8 +27,8 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 final class DocumentDrafts
 {
     /**
-     * Attempts of a change when the database ends it for a deadlock, or its wait for a lock times
-     * out, as many as an issue gets.
+     * Attempts of a creation, a change or a deletion when the database ends it for a deadlock, or
+     * its wait for a lock times out, as many as an issue gets.
      */
     private const int ATTEMPTS = 5;
 
@@ -53,6 +53,11 @@ final class DocumentDrafts
     public function __construct(private readonly DocumentPricing $pricing) {}
 
     /**
+     * Creates a draft, in up to ATTEMPTS attempts. Each one reads again what the draft takes and
+     * builds it anew, so nothing of an attempt that the database rolled back is used. In a request
+     * with an Idempotency-Key, whose transaction wraps this one, the whole request runs again
+     * instead (HandleIdempotency).
+     *
      * @param  DraftInput  $input  Validated draft input.
      */
     public function create(DocumentType $type, array $input, ?User $actor = null): Document
@@ -94,7 +99,7 @@ final class DocumentDrafts
             ]);
 
             return $document;
-        });
+        }, self::ATTEMPTS);
     }
 
     /**
@@ -136,12 +141,13 @@ final class DocumentDrafts
         }, self::ATTEMPTS);
     }
 
+    /** Deletes a draft, in up to ATTEMPTS attempts, each one from the locked row. */
     public function delete(Document $document): void
     {
         DB::transaction(function () use ($document): void {
             // Lines, taxes, withholdings and events go with it (foreign keys cascade).
             $this->lockDraft($document, __("billing::errors.issued_delete.{$document->type->value}"))->delete();
-        });
+        }, self::ATTEMPTS);
     }
 
     /** The invoice a note corrects: the request checked it is an accepted invoice. */
