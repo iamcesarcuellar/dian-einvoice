@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 use RuntimeException;
 use stdClass;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -25,7 +26,7 @@ use Throwable;
  * whose response carries a secret, which opt out of it (the Developers module's routes.php). The
  * first request reserves the key, runs and keeps its answer (status and body) for 24 hours with a
  * fingerprint of the request: method, path and body (JSON compared by content, not by spacing or key
- * order). Then:
+ * order; an upload by its fields and the content of its files). Then:
  *
  * - the same key with the same request gets the kept answer, with Idempotent-Replayed: true, and
  *   nothing runs again;
@@ -80,7 +81,7 @@ final class HandleIdempotency
             throw new BadRequestHttpException(__('developers::errors.idempotency_key'));
         }
 
-        [$outcome, $row] = $this->store->reserve($this->currentCompany->id(), $key, IdempotencyFingerprint::of($request->method(), $request->getPathInfo(), (string) $request->getContent()), $request->method(), $request->getPathInfo());
+        [$outcome, $row] = $this->store->reserve($this->currentCompany->id(), $key, $this->fingerprint($request), $request->method(), $request->getPathInfo());
 
         return match ($outcome) {
             'mismatch' => ProblemDetails::response(422, __('developers::errors.idempotency_mismatch')),
@@ -97,6 +98,33 @@ final class HandleIdempotency
     public static function runsAgain(Request $request, Throwable $error): bool
     {
         return $request->attributes->getInt(self::ATTEMPTS_LEFT) > 0 && (new ConcurrencyErrorDetector)->causedByConcurrencyError($error);
+    }
+
+    /**
+     * The fingerprint of the request, from its body as it came. PHP takes the body of an upload apart
+     * and leaves it empty, so a request with files counts by its fields and by the SHA-256 of each file.
+     */
+    private function fingerprint(Request $request): string
+    {
+        return $request->files->count() === 0
+            ? IdempotencyFingerprint::of($request->method(), $request->getPathInfo(), (string) $request->getContent())
+            : IdempotencyFingerprint::ofUpload($request->method(), $request->getPathInfo(), $request->request->all(), $this->digests($request->files->all()));
+    }
+
+    /**
+     * The files of a request, each as the SHA-256 of its content, or as its error when it did not
+     * arrive whole, which the rules of the route refuse.
+     *
+     * @param  array<mixed>  $files
+     * @return array<mixed>
+     */
+    private function digests(array $files): array
+    {
+        return array_map(fn (mixed $file): mixed => match (true) {
+            is_array($file) => $this->digests($file),
+            $file instanceof UploadedFile => $file->isValid() ? hash_file('sha256', $file->getPathname()) : $file->getError(),
+            default => null,
+        }, $files);
     }
 
     /**

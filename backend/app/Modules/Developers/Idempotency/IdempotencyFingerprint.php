@@ -5,7 +5,8 @@ namespace App\Modules\Developers\Idempotency;
 /**
  * The fingerprint an Idempotency-Key is kept with: SHA-256 of the method, the path and the body,
  * a JSON body in a canonical form (objects with their keys sorted at every level, lists in their
- * order, no spacing), so the same request written another way is still the same request. Pure PHP.
+ * order, no spacing), so the same request written another way is still the same request. An upload
+ * counts by its fields and by the digests of its files. Pure PHP.
  */
 final class IdempotencyFingerprint
 {
@@ -17,6 +18,18 @@ final class IdempotencyFingerprint
             : $content;
 
         return hash('sha256', $method."\n".$path."\n".$body);
+    }
+
+    /**
+     * The fingerprint of a request with files. Its fields are serialized, not written as JSON, which
+     * would not take a value that is not UTF-8, such as a password typed in another encoding.
+     *
+     * @param  array<mixed>  $fields  Each field with its value.
+     * @param  array<mixed>  $files  Each file's field, with the SHA-256 of the file's content.
+     */
+    public static function ofUpload(string $method, string $path, array $fields, array $files): string
+    {
+        return hash('sha256', $method."\n".$path."\n".serialize([self::canonical($fields), self::canonical($files)]));
     }
 
     private static function canonical(mixed $value): mixed
