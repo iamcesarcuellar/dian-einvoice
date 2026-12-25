@@ -32,6 +32,11 @@ final class RepeatedCudeTest extends IntegrationTestCase
         'es' => [409, 'Otro documento acaba de emitirse con el mismo número, NC1, en el mismo segundo y con los mismos valores. Emite este otra vez.'],
     ];
 
+    private const array NOT_RESENT = [
+        'en' => [409, 'Another note already has the CUDE this one would get: it was issued with the same number, NC1, in the same second and with the same values. Issue a new note instead of resending this one.'],
+        'es' => [409, 'Otra nota ya tiene el CUDE que tendría esta: se emitió con el mismo número, NC1, en el mismo segundo y con los mismos valores. En lugar de reenviar esta, emite una nota nueva.'],
+    ];
+
     public function test_the_second_of_two_notes_with_the_same_cude_is_issued_a_second_later(): void
     {
         $company = $this->company();
@@ -73,8 +78,8 @@ final class RepeatedCudeTest extends IntegrationTestCase
 
     /**
      * A CUDE also takes the PIN of the company's software, and a resend calculates it again. So a credit note issued with one
-     * PIN and a debit note issued with the next one differ, until the credit note, rejected, is resent: it gets the same
-     * message and stays as it was. With a third PIN, it is sent.
+     * PIN and a debit note issued with the next one differ, until the credit note, rejected, is resent: it gets a message of
+     * its own and stays as it was. With a third PIN, it is sent.
      */
     public function test_a_rejected_note_is_not_resent_with_the_cude_of_another(): void
     {
@@ -91,13 +96,50 @@ final class RepeatedCudeTest extends IntegrationTestCase
             OutboxEvent::query()->where('aggregate_id', $notes['credit-notes'])->count(),
         ];
         $before = $state();
-        $this->assertSame(self::REFUSED, ['en' => $this->resend($company, $notes['credit-notes']), 'es' => $this->resend($company, $notes['credit-notes'], 'es')]);
+        $this->assertSame(self::NOT_RESENT, ['en' => $this->resend($company, $notes['credit-notes']), 'es' => $this->resend($company, $notes['credit-notes'], 'es')]);
         $this->assertSame($before, $state());
 
         $this->changePin($company);
         $this->assertSame([200, '1000.00'], $this->resend($company, $notes['credit-notes']));
         $this->drainOutbox($company);
         $this->assertBothAccepted($notes);
+    }
+
+    /**
+     * What that message says to do. Resent again a day later, the note gets the same refusal, since it keeps its date. A new
+     * note with the same correction takes the next number, and so a CUDE of its own, even in the same second as the other two:
+     * the simulator accepts it, and its invoice counts it once. The rejected one no longer fits that invoice.
+     */
+    public function test_a_new_note_takes_the_place_of_one_that_is_not_resent(): void
+    {
+        $company = $this->company();
+        $notes = $this->twins($company);
+        $second = Carbon::now();
+        Carbon::setTestNow($second);
+        $this->reject($company, $notes['credit-notes']);
+        $this->changePin($company);
+        $this->assertSame([200, '1000.00'], $this->issueAnswer($company, 'debit-notes', $notes['debit-notes']));
+        $this->drainOutbox($company);
+        $rejected = Document::query()->findOrFail($notes['credit-notes']);
+
+        Carbon::setTestNow($second->copy()->addDay());
+        $this->assertSame(self::NOT_RESENT['en'], $this->resend($company, $rejected->id));
+
+        Carbon::setTestNow($second);
+        $new = $this->draft($company, 'credit-notes', [
+            'related_document_id' => $rejected->related_document_id,
+            'lines' => [['description' => 'Synthetic consulting service', 'quantity' => '1', 'unit_price' => '1000', 'tax_id' => null]],
+        ]);
+        $this->assertSame([200, '1000.00'], $this->issueAnswer($company, 'credit-notes', $new));
+        $accepted = $this->runChain(Document::query()->findOrFail($new));
+        $this->assertSame(
+            ['NC2', $rejected->issue_date?->toDateString(), $rejected->issue_time, ElectronicStatus::Accepted],
+            [$accepted->full_number, $accepted->issue_date?->toDateString(), $accepted->issue_time, $accepted->electronic_status],
+        );
+
+        $invoice = $this->signedIn($company->user, $company)->getJson("/api/v1/invoices/{$rejected->related_document_id}")->assertOk();
+        $this->assertSame(['0.00', 'credited'], [$invoice->json('data.receivable_amount'), $invoice->json('data.balance_status')]);
+        $this->assertSame([422, ElectronicStatus::Rejected], [$this->resend($company, $rejected->id)[0], $rejected->refresh()->electronic_status]);
     }
 
     /**

@@ -30,8 +30,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * note sent again is checked with its invoice locked, as when it was issued: a credit note must
  * still fit what is left to credit, and neither a credit note nor a debit note may take the
  * invoice's balance past the largest amount it can hold. No two documents have the same CUDE, and
- * with another software PIN a note can come to the one of another: it gets 409, as on issue, and
- * stays rejected.
+ * with another software PIN a note can come to the one of another: it gets 409 and stays rejected.
+ * It keeps its number, date and values, so sending it again gives the same CUDE while the PIN is
+ * the same; the message asks for a new note instead.
  */
 final class ElectronicDocumentActions
 {
@@ -140,7 +141,7 @@ final class ElectronicDocumentActions
                 ]);
             } catch (UniqueConstraintViolationException $exception) {
                 throw $exception->index === IssueDocument::STAMP_INDEX
-                    ? new ConflictHttpException(__('billing::errors.repeated_stamp', ['number' => $document->full_number]), $exception)
+                    ? new ConflictHttpException(__('billing::errors.repeated_stamp_resend', ['number' => $document->full_number]), $exception)
                     : $exception;
             }
 

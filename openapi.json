@@ -5005,7 +5005,7 @@
         "/credit-notes/{document}/resend": {
             "post": {
                 "operationId": "credit-notes.resend",
-                "description": "After the local simulator rejected the document, the chain runs again from the XML\ngeneration; otherwise 409. A note must still fit its invoice's balance, as when it was issued;\notherwise 422.",
+                "description": "After the local simulator rejected the document, the chain runs again from the XML\ngeneration; otherwise 409. A note must still fit its invoice's balance, as when it was issued;\notherwise 422.\n\nResending a note calculates its CUDE again, with the software PIN the DIAN settings have now.\nWhen another note already has that CUDE, the request returns 409 too, and the note stays\nrejected: issue a new note instead.",
                 "summary": "Resend a rejected document",
                 "tags": [
                     "Credit notes"
@@ -10431,7 +10431,7 @@
         "/debit-notes/{document}/resend": {
             "post": {
                 "operationId": "debit-notes.resend",
-                "description": "After the local simulator rejected the document, the chain runs again from the XML\ngeneration; otherwise 409. A note must still fit its invoice's balance, as when it was issued;\notherwise 422.",
+                "description": "After the local simulator rejected the document, the chain runs again from the XML\ngeneration; otherwise 409. A note must still fit its invoice's balance, as when it was issued;\notherwise 422.\n\nResending a note calculates its CUDE again, with the software PIN the DIAN settings have now.\nWhen another note already has that CUDE, the request returns 409 too, and the note stays\nrejected: issue a new note instead.",
                 "summary": "Resend a rejected document",
                 "tags": [
                     "Debit notes"
@@ -15473,7 +15473,7 @@
         "/invoices/{document}/resend": {
             "post": {
                 "operationId": "invoices.resend",
-                "description": "After the local simulator rejected the document, the chain runs again from the XML\ngeneration; otherwise 409. A note must still fit its invoice's balance, as when it was issued;\notherwise 422.",
+                "description": "After the local simulator rejected the document, the chain runs again from the XML\ngeneration; otherwise 409. A note must still fit its invoice's balance, as when it was issued;\notherwise 422.\n\nResending a note calculates its CUDE again, with the software PIN the DIAN settings have now.\nWhen another note already has that CUDE, the request returns 409 too, and the note stays\nrejected: issue a new note instead.",
                 "summary": "Resend a rejected document",
                 "tags": [
                     "Invoices"

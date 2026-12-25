@@ -333,6 +333,7 @@ The technical terms of the documents, with the one Spanish term each takes in do
 | Global scope (of a model), fail closed | Scope global, fallar en modo cerrado | alcance global |
 | Gap (in a numbering) | Salto | hueco |
 | Deadlock, row lock | Deadlock, bloqueo de fila | interbloqueo |
+| Named lock | Bloqueo con nombre | |
 | Eventual consistency, at least once | Consistencia eventual, al menos una vez | |
 | Idempotent consumer | Consumidor idempotente | |
 | Floating point, round half to even | Punto flotante, redondear la mitad al par | coma flotante |

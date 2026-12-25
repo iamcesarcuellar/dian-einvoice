@@ -9,6 +9,7 @@ return [
         'debit_note' => 'This debit note is already issued.',
     ],
     'repeated_stamp' => 'Another document was just issued with the same number, :number, in the same second and with the same values. Issue this one again.',
+    'repeated_stamp_resend' => 'Another note already has the CUDE this one would get: it was issued with the same number, :number, in the same second and with the same values. Issue a new note instead of resending this one.',
     'issued_edit' => [
         'invoice' => 'Issued invoices cannot be edited.',
         'credit_note' => 'Issued credit notes cannot be edited.',

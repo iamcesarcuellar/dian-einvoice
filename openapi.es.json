@@ -5005,7 +5005,7 @@
         "/credit-notes/{document}/resend": {
             "post": {
                 "operationId": "credit-notes.resend",
-                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML; si no, 409. Una nota debe seguir cabiendo en el saldo de su factura, como cuando se emiti\u00f3; si no, 422.",
+                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML; si no, 409. Una nota debe seguir cabiendo en el saldo de su factura, como cuando se emiti\u00f3; si no, 422.\n\nReenviar una nota calcula otra vez su CUDE, con el PIN del software que tiene ahora la configuraci\u00f3n de la DIAN. Cuando otra nota ya tiene ese CUDE, la petici\u00f3n tambi\u00e9n devuelve 409, y la nota sigue rechazada: en su lugar, emite una nota nueva.",
                 "summary": "Reenviar un documento rechazado",
                 "tags": [
                     "Notas cr\u00e9dito"
@@ -10431,7 +10431,7 @@
         "/debit-notes/{document}/resend": {
             "post": {
                 "operationId": "debit-notes.resend",
-                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML; si no, 409. Una nota debe seguir cabiendo en el saldo de su factura, como cuando se emiti\u00f3; si no, 422.",
+                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML; si no, 409. Una nota debe seguir cabiendo en el saldo de su factura, como cuando se emiti\u00f3; si no, 422.\n\nReenviar una nota calcula otra vez su CUDE, con el PIN del software que tiene ahora la configuraci\u00f3n de la DIAN. Cuando otra nota ya tiene ese CUDE, la petici\u00f3n tambi\u00e9n devuelve 409, y la nota sigue rechazada: en su lugar, emite una nota nueva.",
                 "summary": "Reenviar un documento rechazado",
                 "tags": [
                     "Notas d\u00e9bito"
@@ -15473,7 +15473,7 @@
         "/invoices/{document}/resend": {
             "post": {
                 "operationId": "invoices.resend",
-                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML; si no, 409. Una nota debe seguir cabiendo en el saldo de su factura, como cuando se emiti\u00f3; si no, 422.",
+                "description": "Cuando el simulador local ya rechaz\u00f3 el documento, la cadena vuelve a correr desde la generaci\u00f3n del XML; si no, 409. Una nota debe seguir cabiendo en el saldo de su factura, como cuando se emiti\u00f3; si no, 422.\n\nReenviar una nota calcula otra vez su CUDE, con el PIN del software que tiene ahora la configuraci\u00f3n de la DIAN. Cuando otra nota ya tiene ese CUDE, la petici\u00f3n tambi\u00e9n devuelve 409, y la nota sigue rechazada: en su lugar, emite una nota nueva.",
                 "summary": "Reenviar un documento rechazado",
                 "tags": [
                     "Facturas"

@@ -2,7 +2,7 @@
 
 [English](../../runbooks/api-errors.md) · **Español**
 
-<!-- Traducción de docs/runbooks/api-errors.md con SHA-256 42b3162081ad1981feeb56753e1db39576b4083d8129395fcf3cd2c5b96e8dc8. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/runbooks/api-errors.md con SHA-256 557496a8ad2b4b2f26489fd42235e862d9e389512956493553a9527060c4fafb. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 | | |
 | --- | --- |
@@ -12,7 +12,7 @@
 
 ## Qué significa y a quién afecta
 
-Las peticiones que pasan por el borde, desde la aplicación web y desde las integraciones, reciben un 5xx. Sus usuarios no pueden iniciar sesión, emitir ni descargar. Una integración que reintenta una emisión con su Idempotency-Key recibe la misma respuesta cada vez.
+Las peticiones que pasan por el borde, desde la aplicación web y desde las integraciones, reciben un 5xx. Sus usuarios no pueden iniciar sesión, emitir ni descargar. Una integración que reintenta una emisión con su Idempotency-Key recibe la misma respuesta cada vez, salvo que esa respuesta sea un 5xx de la API: entonces la petición corre de nuevo. En los dos casos, su efecto queda una sola vez.
 
 Cada respuesta de la API lleva `X-Correlation-Id`, y cada respuesta de error lleva `correlation_id`. Un cliente puede mandarle ese id a soporte ([customer-report.md](customer-report.md)).
 

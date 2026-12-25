@@ -10,6 +10,7 @@ return [
         'debit_note' => 'Esta nota débito ya está emitida.',
     ],
     'repeated_stamp' => 'Otro documento acaba de emitirse con el mismo número, :number, en el mismo segundo y con los mismos valores. Emite este otra vez.',
+    'repeated_stamp_resend' => 'Otra nota ya tiene el CUDE que tendría esta: se emitió con el mismo número, :number, en el mismo segundo y con los mismos valores. En lugar de reenviar esta, emite una nota nueva.',
     'issued_edit' => [
         'invoice' => 'Las facturas emitidas no se pueden editar.',
         'credit_note' => 'Las notas crédito emitidas no se pueden editar.',

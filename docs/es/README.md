@@ -2,7 +2,7 @@
 
 [English](../README.md) · **Español**
 
-<!-- Traducción de docs/README.md con SHA-256 f0ef0dbced9343fbffd57cac8bc06338a9b25d84bfd0ea5601e7f640403c12c9. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/README.md con SHA-256 478e88c57353d4d9ce8c93d66dc08e172c7c0a002bd78f123ffcf2378fc8c3bf. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Todos los documentos del repositorio, uno por línea, y un glosario de los términos que comparten con la aplicación web. Empieza por el [README](../../README.es.md): qué es el proyecto, cómo correrlo con `make demo` y un recorrido de cinco minutos.
 
@@ -335,6 +335,7 @@ Los términos técnicos de los documentos, con el único término en español qu
 | Global scope (of a model), fail closed | Scope global, fallar en modo cerrado | alcance global |
 | Gap (in a numbering) | Salto | hueco |
 | Deadlock, row lock | Deadlock, bloqueo de fila | interbloqueo |
+| Named lock | Bloqueo con nombre | |
 | Eventual consistency, at least once | Consistencia eventual, al menos una vez | |
 | Idempotent consumer | Consumidor idempotente | |
 | Floating point, round half to even | Punto flotante, redondear la mitad al par | coma flotante |

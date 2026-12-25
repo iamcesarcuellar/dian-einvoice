@@ -289,6 +289,10 @@ final class DocumentController
      * After the local simulator rejected the document, the chain runs again from the XML
      * generation; otherwise 409. A note must still fit its invoice's balance, as when it was issued;
      * otherwise 422.
+     *
+     * Resending a note calculates its CUDE again, with the software PIN the DIAN settings have now.
+     * When another note already has that CUDE, the request returns 409 too, and the note stays
+     * rejected: issue a new note instead.
      */
     public function resend(Request $request, Document $document, ElectronicDocumentActions $actions): DocumentResource
     {

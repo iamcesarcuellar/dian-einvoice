@@ -10,7 +10,7 @@
 
 ## What it means and who it affects
 
-Requests through the edge, from the web app and from integrations, get a 5xx. Their users cannot sign in, issue or download. An integration that retries an issue with its Idempotency-Key gets the same response each time.
+Requests through the edge, from the web app and from integrations, get a 5xx. Their users cannot sign in, issue or download. An integration that retries an issue with its Idempotency-Key gets the same response each time, unless that response is a 5xx from the API: then the request runs again. Either way, its effect happens once.
 
 Every API response carries `X-Correlation-Id`, and every problem response carries `correlation_id`. A customer can send that id to support ([customer-report.md](customer-report.md)).
 
