@@ -34,6 +34,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
+use PDOException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
@@ -49,8 +50,9 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * skipped or repeated. Another numbering can make the same full number, and the database lets only
  * one document have it: the other one gets 409.
  * The database can still end the transaction for a deadlock, as when another draft of the invoice
- * moves to the numbering of the credit note being issued. A deadlock is retried: this transaction
- * runs again or, when that of an Idempotency-Key wraps it, the whole request does
+ * moves to the numbering of the credit note being issued. The issue itself ends it when the draft
+ * changed while it waited, and what it had read is out of date (outdated). Either way it is retried:
+ * this transaction runs again or, when that of an Idempotency-Key wraps it, the whole request does
  * (HandleIdempotency).
  * The same transaction records the issued event, which starts the electronic document chain:
  * generating and signing the XML, sending it to the DIAN (the local simulator) and recording the
@@ -131,8 +133,8 @@ final class IssueDocument
 
             $company = $this->currentCompany->company();
             $settings = DianSetting::current();
-            $lines = $this->pricing->storedLines($document);
-            $withholdings = $this->pricing->storedWithholdings($document);
+            // The draft's copies, as its last change left them.
+            [$lines, $withholdings] = $this->pricing->currentCopies($document) ?? throw $this->outdated();
 
             $this->validate($document, $invoice, $lines, $withholdings, $today, $settings);
 
@@ -253,6 +255,18 @@ final class IssueDocument
         ));
 
         return $document;
+    }
+
+    /**
+     * The error that ends an attempt whose draft changed while it waited, once it had read how the
+     * draft was before. MySQL gives a transaction the current rows when it locks them, and those of
+     * its first plain read when it does not: the document issued, and its response, could mix the
+     * two. This is a serialization failure, the error of a transaction that cannot be put in order
+     * with another one. It is retried like a deadlock, and the next attempt reads everything anew.
+     */
+    private function outdated(): PDOException
+    {
+        return new PDOException('The draft changed while its issue waited for it.', 40001);
     }
 
     /**

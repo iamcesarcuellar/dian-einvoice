@@ -19,6 +19,7 @@ use App\Modules\Reference\Enums\UnitOfMeasure;
 use App\Modules\Reference\Enums\WithholdingBase;
 use App\Modules\Reference\Enums\WithholdingType;
 use Brick\Math\BigDecimal;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -182,9 +183,7 @@ final class DocumentPricing
      */
     public function storedLines(Document $document): array
     {
-        return array_values($document->lines()->get()
-            ->map(fn (DocumentLine $line): array => $line->only(self::LINE_FIELDS))
-            ->all());
+        return $this->lineCopies($document->lines()->get());
     }
 
     /**
@@ -197,6 +196,41 @@ final class DocumentPricing
         return array_values($document->withholdings()->get()
             ->map(fn (DocumentWithholding $withholding): array => $withholding->only(self::WITHHOLDING_FIELDS))
             ->all());
+    }
+
+    /**
+     * The line and withholding copies of a draft whose row is locked, or null when they are out of
+     * date: a change of them ended after this transaction first read something without a lock, as
+     * that of an Idempotency-Key does before it waits for the draft. From then on, every plain read
+     * gives it the data from before that change.
+     *
+     * A change of any copy writes all the lines again, with new ids. So the lines read are locked by
+     * their ids: if they are all still there, no copy has changed. A locking read by document would
+     * also lock the index gap next to them, where the lines of the next draft go. The request that
+     * creates it already holds the numbering that the issue of an invoice locks after this, and each
+     * would wait for the other.
+     *
+     * @return array{list<LineCopy>, list<WithholdingCopy>}|null
+     */
+    public function currentCopies(Document $document): ?array
+    {
+        $lines = $document->lines()->get();
+        // By the primary key, whatever the optimizer prefers: another index has gaps to lock too. A draft
+        // read without lines has no ids to look for, and its issue ends here or is refused.
+        $current = $lines->isEmpty()
+            ? $document->lines()->lockForUpdate()->count()
+            : DocumentLine::query()->forceIndex('PRIMARY')->whereKey($lines->modelKeys())->lockForUpdate()->count();
+
+        return $current === $lines->count() ? [$this->lineCopies($lines), $this->storedWithholdings($document)] : null;
+    }
+
+    /**
+     * @param  Collection<int, DocumentLine>  $lines
+     * @return list<LineCopy>
+     */
+    private function lineCopies(Collection $lines): array
+    {
+        return array_values($lines->map(fn (DocumentLine $line): array => $line->only(self::LINE_FIELDS))->all());
     }
 
     /**
