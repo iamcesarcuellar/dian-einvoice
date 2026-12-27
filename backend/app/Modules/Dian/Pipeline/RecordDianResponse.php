@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * description, message, the rules with their messages and the ApplicationResponse, all from the
  * local simulator. A rejection is final: rules are not retried; Resend sends it again. An
  * acceptance starts the customer delivery in the same transaction (AttachedDocument, PDF, email);
- * the acceptance of a note also updates the balance status of its invoice, locked after the note.
+ * the acceptance of a note also updates the balance status of its invoice, locked before the note.
  */
 final class RecordDianResponse extends ChainStep
 {
@@ -34,7 +34,11 @@ final class RecordDianResponse extends ChainStep
 
     public function process(ElectronicDocumentPipeline $pipeline, DeliveryPipeline $delivery, InvoiceBalance $balances): void
     {
-        $recorded = DB::transaction(function () use ($pipeline, $delivery, $balances): ?array {
+        $invoiceId = $pipeline->invoiceOf($this->documentId);
+        $recorded = DB::transaction(function () use ($pipeline, $delivery, $balances, $invoiceId): ?array {
+            // A note: its invoice first, and then its own row. A rejection does not change the invoice, but
+            // the step learns that it is one with the note locked, when it is too late to ask for the other.
+            $invoice = $invoiceId === null ? null : $pipeline->lock($invoiceId);
             $document = $pipeline->lock($this->documentId);
 
             if ($document === null || $document->electronic_run !== $this->run || ! $this->expects($document) || $this->transmissionId === null) {
@@ -83,12 +87,8 @@ final class RecordDianResponse extends ChainStep
                 ...$summary,
             ]);
 
-            if ($accepted && $document->isNote() && $document->related_document_id !== null) {
-                $invoice = Document::query()->whereKey($document->related_document_id)->lockForUpdate()->first();
-
-                if ($invoice !== null) {
-                    $balances->noteAccepted($invoice, $document);
-                }
+            if ($accepted && $invoice !== null) {
+                $balances->noteAccepted($invoice, $document);
             }
 
             if ($accepted) {

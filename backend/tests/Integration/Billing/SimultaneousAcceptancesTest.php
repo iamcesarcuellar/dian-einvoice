@@ -56,9 +56,8 @@ final class SimultaneousAcceptancesTest extends IntegrationTestCase
     }
 
     /**
-     * One process has the invoice, just as the other asks for it: each tells the other through a socket. An issue that asks
-     * for the invoice does not hold its note yet, so both run once. An acceptance holds its own, and the issue that has the
-     * invoice asks for it: the database ends the request, which has written less, and the API runs it again.
+     * One process has the invoice, just as the other asks for it: each tells the other through a socket. The one that asks
+     * does not hold its own note yet, so the other can read it, and the request runs once.
      */
     #[DataProvider('orders')]
     public function test_a_note_is_issued_while_another_note_of_its_invoice_is_accepted(int $first, string $accepted, string $issued, string $number, string $receivable, string $status): void
@@ -94,7 +93,7 @@ final class SimultaneousAcceptancesTest extends IntegrationTestCase
             return $this->counted(fn (): array => $this->issueAnswer($company, $issued, $note, key: 'synthetic-issue'));
         });
 
-        $this->assertSame([[null, null], [null, [[200, '100.00'], $first + 1]]], array_map(fn (array $outcome): array => [$outcome['error'], $outcome['value']], $outcomes));
+        $this->assertSame([[null, null], [null, [[200, '100.00'], 1]]], array_map(fn (array $outcome): array => [$outcome['error'], $outcome['value']], $outcomes));
         $this->assertSame([$receivable, $status], $this->balance($company, $invoice));
 
         // Issued once, and the key kept that response. Once the simulator accepts the note, the balance counts both.
@@ -188,10 +187,9 @@ final class SimultaneousAcceptancesTest extends IntegrationTestCase
 
     /**
      * The other way round: the payment, or the void, has the invoice and asks for its notes, while the acceptance, the issue
-     * or the resend of a credit note waits for the invoice. The issue does not hold the note yet, so each of the two runs
-     * once. The acceptance and the resend have it: the database ends one of the two, which runs again, so there are three
-     * attempts. The balance counts the note once it is accepted, whichever of the two ran again. The response gives the
-     * balance when the request ended, which counts the note only if the acceptance ended first.
+     * or the resend of a credit note waits for the invoice. None of the three holds the note yet, so each of the two runs
+     * once. The payment, or the void, ends first: its response gives the balance without the note, and the balance counts
+     * the note once it is accepted.
      */
     #[DataProvider('collisions')]
     public function test_a_payment_or_a_void_that_has_the_invoice_meets_a_note_that_waits_for_it(string $step, bool $void, ?string $key): void
@@ -217,7 +215,7 @@ final class SimultaneousAcceptancesTest extends IntegrationTestCase
 
         [$without, $with] = $void ? ['1000.00', '900.00'] : ['100.00', '0.00'];
         $this->assertSame(
-            [$event === null ? [200, '100.00'] : null, [$void ? 200 : 201, [$event !== null && $own === 2 ? $with : $without]], $step === 'issue' ? 2 : 3],
+            [$event === null ? [200, '100.00'] : null, [$void ? 200 : 201, [$without]], 2],
             [$answer, $response, $others + $own],
         );
 

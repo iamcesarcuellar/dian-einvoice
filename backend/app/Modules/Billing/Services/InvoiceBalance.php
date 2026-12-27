@@ -243,8 +243,10 @@ final class InvoiceBalance
      * the latest committed rows. A plain read inside the transaction would see its snapshot, taken at
      * its first read, often before the invoice lock was granted: a note another transaction issued or
      * accepted meanwhile would be missed, and two simultaneous credit notes could both take what is
-     * left. The read waits for whoever holds one of the notes, a draft included. A deadlock is retried
-     * by the transaction of the caller, or by that of its Idempotency-Key when the request has one.
+     * left. The read waits for whoever holds one of the notes, a draft included. Another issue, an
+     * acceptance or a resend is not among them: it waits for the invoice before it locks its note. A
+     * deadlock is retried by the transaction of the caller, or by that of its Idempotency-Key when the
+     * request has one.
      *
      * @return iterable<Document>
      */

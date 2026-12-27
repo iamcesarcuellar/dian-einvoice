@@ -13,17 +13,21 @@ use Closure;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\IntegrationTestCase;
+use Tests\Support\ChainSteps;
 use Tests\Support\DocumentRequests;
 use Tests\Support\ForcedOrder;
+use Tests\Support\PaymentRequests;
 
 /**
- * A request that issues a note locks its numbering, then its invoice, and only then the note. So the notes of an invoice
- * issued at the same time wait in line, and one that waits holds no note that another one reads: each request runs once,
- * and gives what it would give alone. Every value of a document enters through the API.
+ * Whoever locks a note to issue it, to record its acceptance or to resend it locks its invoice first, and an issue locks its
+ * numbering before both. So the requests and the steps that meet at an invoice wait there in line, and none of them holds a
+ * note that another one reads: each runs once, and gives what it would give alone. An acceptance is not a request: it is
+ * the step of the chain that records the simulator's response, and here the test runs it. Every value of a document enters
+ * through the API.
  */
 final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
 {
-    use DocumentRequests, ForcedOrder;
+    use ChainSteps, DocumentRequests, ForcedOrder, PaymentRequests;
 
     /** Each credit note reads all the others, to know what is left to credit. */
     #[DataProvider('crowds')]
@@ -123,6 +127,69 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
             'the credit note has the invoice' => ['credit-notes', 'debit-notes'],
             'the debit note has the invoice' => ['debit-notes', 'credit-notes'],
         ];
+    }
+
+    /**
+     * What one does with a credit note of the invoice while the other does its own with another one: the first has the
+     * invoice and is about to read its notes, and the second, with what it has done so far, is about to lock it. The balance
+     * counts both once the simulator accepts them.
+     */
+    #[DataProvider('pairs')]
+    public function test_an_acceptance_an_issue_and_a_resend_that_meet_at_an_invoice_each_run_once(string $first, string $second): void
+    {
+        $company = $this->prepared();
+        $invoice = $this->invoice($company);
+        [$ahead, $behind] = array_map(fn (string $step): array => $this->ready($company, $invoice, $step), [$first, $second]);
+
+        $given = $this->inOrder($ahead['run'], $this->readingItsNotes(), $behind['run'], $this->locking($invoice));
+
+        $this->assertSame([[$ahead['alone'], 1], [$behind['alone'], 1]], $given);
+        $this->assertNumbered($company, [$ahead['note'], $behind['note']], 'NC', 2);
+
+        foreach ([$ahead['note'], $behind['note']] as $note) {
+            $this->assertSame(ElectronicStatus::Accepted, $this->runChain(Document::query()->findOrFail($note))->electronic_status);
+        }
+
+        $this->assertSame(['800.00', 'partially_credited', 'unpaid', '0.00', '800.00'], $this->balance($company, $invoice));
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function pairs(): array
+    {
+        return [
+            'an acceptance has the invoice, and an issue asks for it' => ['acceptance', 'issue'],
+            'an issue has the invoice, and an acceptance asks for it' => ['issue', 'acceptance'],
+            'an acceptance has the invoice, and a resend asks for it' => ['acceptance', 'resend'],
+            'a resend has the invoice, and an acceptance asks for it' => ['resend', 'acceptance'],
+            'an issue has the invoice, and a resend asks for it' => ['issue', 'resend'],
+        ];
+    }
+
+    /**
+     * SimultaneousAcceptancesTest runs a payment, or the void of one, that has the invoice next to each step of a note that
+     * asks for it. This is the pair it leaves out: the void of a payment of 900.00, and the resend of a credit note.
+     */
+    public function test_a_void_that_has_the_invoice_and_the_resend_of_its_note_each_run_once(): void
+    {
+        $company = $this->prepared();
+        $invoice = $this->invoice($company);
+        $payment = $this->text($this->paymentOf($company, [$invoice => '900.00'])->assertCreated()->json('data.id'));
+        $resend = $this->ready($company, $invoice, 'resend');
+
+        $given = $this->inOrder(
+            function () use ($company, $payment): array {
+                $response = $this->signedIn($company->user, $company)->postJson("/api/v1/payments/{$payment}/void", ['reason' => 'Synthetic payment recorded twice by mistake']);
+
+                return [$response->getStatusCode(), $response->json('data.events.1.payload.invoices.*.balance')];
+            },
+            $this->readingItsNotes(),
+            $resend['run'],
+            $this->locking($invoice),
+        );
+
+        $this->assertSame([[[200, ['1000.00']], 1], [$resend['alone'], 1]], $given);
+        $this->assertSame(ElectronicStatus::Accepted, $this->runChain(Document::query()->findOrFail($resend['note']))->electronic_status);
+        $this->assertSame(['900.00', 'partially_credited', 'unpaid', '0.00', '900.00'], $this->balance($company, $invoice));
     }
 
     /** Two requests for each of three notes, one of them with a key: one issues the note, and the other finds it issued. */
@@ -283,6 +350,42 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
     private function moving(TemporaryCompany $company, string $note, ?string $numbering): Closure
     {
         return fn (): array => $this->answer($this->signedIn($company->user, $company)->patchJson("/api/v1/credit-notes/{$note}", ['number_template_id' => $numbering]));
+    }
+
+    /**
+     * A credit note of 100.00 of the invoice, as far as it gets before its acceptance, its issue or its resend: its id, what
+     * runs next and what that gives alone.
+     *
+     * @return array{note: string, run: Closure(): mixed, alone: array{int, mixed}|null}
+     */
+    private function ready(TemporaryCompany $company, string $invoice, string $step): array
+    {
+        $note = $this->note($company, 'credit-notes', $invoice, '100');
+
+        if ($step === 'issue') {
+            return ['note' => $note, 'run' => $this->issuing($company, 'credit-notes', $note, true), 'alone' => [200, '100.00']];
+        }
+
+        if ($step === 'resend') {
+            $this->simulator()->setMode($company->company->identification_number, ['mode' => 'reject', 'rule' => 'CAU14', 'count' => 1]);
+        }
+
+        $this->assertSame([200, '100.00'], $this->issueAnswer($company, 'credit-notes', $note));
+
+        if ($step === 'acceptance') {
+            $event = $this->chainUntil($company, $note, ChainEvents::RESPONSE_RECEIVED);
+
+            return ['note' => $note, 'run' => fn () => $this->runStep($event), 'alone' => null];
+        }
+
+        $this->actingIn($company);
+        $this->assertSame(ElectronicStatus::Rejected, $this->runChain(Document::query()->findOrFail($note))->electronic_status);
+
+        return [
+            'note' => $note,
+            'run' => fn (): array => $this->answer($this->signedIn($company->user, $company)->postJson("/api/v1/credit-notes/{$note}/resend", [], ['Idempotency-Key' => "synthetic-resend-{$note}"])),
+            'alone' => [200, '100.00'],
+        ];
     }
 
     /**

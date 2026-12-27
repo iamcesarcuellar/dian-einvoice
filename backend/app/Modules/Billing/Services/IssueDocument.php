@@ -40,17 +40,18 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * Issues a draft invoice, credit note or debit note in one database transaction. An invoice locks
  * its row and then its numbering's, so issues of one numbering queue for it. A note locks its
  * numbering, then the invoice it corrects, and only then its own row. The database locks the first
- * two in that order when a request drafts a note. So notes of one invoice issued at the same time
- * wait in line, and one that waits holds no note that another one reads.
+ * two in that order when a request drafts a note, and whoever records a note's acceptance or
+ * resends it also locks the invoice before the note. So notes of one invoice wait in line, and one
+ * that waits holds no note that another one reads.
  * The issue takes the next number, freezes the copies and stamps the CUFE of an invoice or the CUDE
  * of a note. The lock on the invoice makes the credit ceiling and the limit of its balance hold
  * between notes issued at the same time. Any failure rolls everything back, so a number is never
  * skipped or repeated. Another numbering can make the same full number, and the database lets only
  * one document have it: the other one gets 409.
- * The database can still end the transaction for a deadlock: when another note of the invoice is
- * being accepted or resent, or when another draft of it moves to the numbering of the credit note
- * being issued. A deadlock is retried: this transaction runs again or, when that of an
- * Idempotency-Key wraps it, the whole request does (HandleIdempotency).
+ * The database can still end the transaction for a deadlock, as when another draft of the invoice
+ * moves to the numbering of the credit note being issued. A deadlock is retried: this transaction
+ * runs again or, when that of an Idempotency-Key wraps it, the whole request does
+ * (HandleIdempotency).
  * The same transaction records the issued event, which starts the electronic document chain:
  * generating and signing the XML, sending it to the DIAN (the local simulator) and recording the
  * answer all run in the queue.

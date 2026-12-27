@@ -92,7 +92,11 @@ final class ElectronicDocumentActions
 
     public function resend(string $documentId, ?User $actor = null): Document
     {
-        return DB::transaction(function () use ($documentId, $actor): Document {
+        $invoiceId = $this->pipeline->invoiceOf($documentId);
+
+        return DB::transaction(function () use ($documentId, $actor, $invoiceId): Document {
+            // A note: its invoice first, and then its own row, as on issue.
+            $invoice = $invoiceId === null ? null : $this->pipeline->lock($invoiceId);
             $document = $this->pipeline->lock($documentId) ?? throw new NotFoundHttpException;
 
             if ($document->electronic_status !== ElectronicStatus::Rejected) {
@@ -106,8 +110,7 @@ final class ElectronicDocumentActions
             }
 
             if ($document->isNote()) {
-                // The note is locked; its invoice after it, as on issue.
-                $invoice = Document::query()->whereKey($document->related_document_id)->lockForUpdate()->firstOrFail();
+                $invoice ??= throw new NotFoundHttpException;
 
                 if ($invoice->balance_status === BalanceStatus::Voided) {
                     throw new ConflictHttpException(__('billing::errors.invoice_voided', ['number' => $invoice->full_number]));

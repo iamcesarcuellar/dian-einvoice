@@ -29,6 +29,23 @@ final class ElectronicDocumentPipeline
     }
 
     /**
+     * The id of the invoice that a note corrects, which never changes; null for an invoice, or for a
+     * document that is gone.
+     *
+     * Whoever locks both locks the invoice first, as when a note is issued. The one that has the
+     * invoice then reads its notes with locks, and must not find one held by somebody who waits for
+     * the invoice. The id is read before the transaction starts, and without a lock. Inside it, this
+     * would be its first plain read, and MySQL shows a transaction the data as it was at that moment,
+     * before it had its locks.
+     */
+    public function invoiceOf(string $documentId): ?string
+    {
+        $document = Document::query()->find($documentId, ['id', 'type', 'related_document_id']);
+
+        return $document?->isNote() === true ? $document->related_document_id : null;
+    }
+
+    /**
      * Moves the document to $state, which the state machine must allow, and saves it with the
      * other attributes.
      *
