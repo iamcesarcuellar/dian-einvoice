@@ -17,7 +17,7 @@
 # production: queue:work needs it to enforce --timeout and to stop gracefully on SIGTERM, the outbox relay
 # to stop between batches, and the consumer functions to stop a job that outlives its timeout;
 # billing:stress and payments:check also use it to fork, and are development tools.
-FROM dunglas/frankenphp:1-php8.5-alpine AS production
+FROM dunglas/frankenphp:1.13.5-php8.5.12-alpine AS production
 
 # expose_php off: answers do not name the PHP version (X-Powered-By).
 RUN install-php-extensions pdo_mysql intl zip pcntl redis \
