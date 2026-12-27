@@ -2,7 +2,7 @@
 
 [English](../infrastructure.md) · **Español**
 
-<!-- Traducción de docs/infrastructure.md con SHA-256 708bc3435ddcafe2d628ec6c60cfe83c75c0f553c2efa671ba6c840492e0a817. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/infrastructure.md con SHA-256 17e88dac2b49d381e70177b3fb6011d036065024c5abf1eddc80b3529c484dcb. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página describe la arquitectura de nube de producción de la plataforma, escrita como código y probada en local. No hay nada desplegado en una cuenta real de AWS. Los servicios de AWS corren en un emulador local, [Floci](https://github.com/floci-io/floci) (de código abierto, MIT, sin cuenta ni token).
 
@@ -139,7 +139,7 @@ Las funciones viven en `infra/functions`, un servicio serverless que se desplieg
 
 Todas las funciones de PHP corren una misma imagen de contenedor: el target `lambda` de `backend/Dockerfile`. La imagen tiene:
 
-- la aplicación con sus dependencias de producción, sobre la imagen oficial de [Bref](https://bref.sh) 3 para PHP 8.5 (`bref/php-85:3.0.12`, la misma versión menor de PHP que la imagen local);
+- la aplicación con sus dependencias de producción, sobre la imagen oficial de [Bref](https://bref.sh) 3 para PHP 8.5 (`bref/php-85:3.0.13`, la misma versión menor de PHP que la imagen local);
 - las extensiones que exige la aplicación (las entradas `ext-*` de `backend/composer.json`; la compilación falla si falta una);
 - el puente de Bref para Laravel.
 

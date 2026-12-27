@@ -137,7 +137,7 @@ The functions live in `infra/functions`, a serverless service deployed with [osl
 
 Every PHP function runs one container image: the `lambda` target of `backend/Dockerfile`. The image holds:
 
-- the application with its production dependencies, on the official [Bref](https://bref.sh) 3 image for PHP 8.5 (`bref/php-85:3.0.12`, the same PHP minor version as the local image);
+- the application with its production dependencies, on the official [Bref](https://bref.sh) 3 image for PHP 8.5 (`bref/php-85:3.0.13`, the same PHP minor version as the local image);
 - the extensions the application requires (the `ext-*` entries of `backend/composer.json`; the build fails when one is missing);
 - Bref's Laravel bridge.
 

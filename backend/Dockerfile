@@ -52,7 +52,7 @@ RUN install-php-extensions pcov-1.0.12 \
     && printf 'pcov.directory = /app/app\n' > "$PHP_INI_DIR/conf.d/zz-coverage.ini"
 
 # The functions, built in two steps: Composer and the build-time artisan commands stay in this one.
-FROM bref/php-85:3.0.12 AS lambda-build
+FROM bref/php-85:3.0.13 AS lambda-build
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
@@ -96,7 +96,7 @@ RUN php /tmp/check-extensions.php composer.json \
     && test -f bootstrap/cache/packages.php && test -f bootstrap/cache/services.php \
     && test -f lang/en/problems.php && test -f lang/es/validation.php
 
-FROM bref/php-85:3.0.12 AS lambda
+FROM bref/php-85:3.0.13 AS lambda
 
 # Root owns every file and nobody else can write them: the functions run as an unprivileged user, as
 # Lambda does, and write only to /tmp.

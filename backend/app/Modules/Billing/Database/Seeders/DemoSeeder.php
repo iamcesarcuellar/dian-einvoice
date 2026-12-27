@@ -430,13 +430,15 @@ final class DemoSeeder extends Seeder
                 throw new LogicException("The demo plan settles draft {$position}.");
             }
 
-            $at = $this->at($today, $daysAgo, $time)->addDays($settlement[0])->addHours(2);
+            // A settlement of days alone is a payment in full.
+            [$days, $share] = [...$settlement, 'full'];
+            $at = $this->at($today, $daysAgo, $time)->addDays($days)->addHours(2);
 
             if ($at->isFuture()) {
                 throw new LogicException("The demo plan pays invoice {$position} after now.");
             }
 
-            $steps[] = [$at, ['payment', "invoice-{$position}", $means, $this->reference($set, $means, $position), [[$position, $settlement[1] ?? 'full']], $position % 2 === 0 ? 'owner' : 'admin']];
+            $steps[] = [$at, ['payment', "invoice-{$position}", $means, $this->reference($set, $means, $position), [[$position, $share]], $position % 2 === 0 ? 'owner' : 'admin']];
         }
 
         foreach (self::TIMELINE[$set] ?? [] as $row) {
