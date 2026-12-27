@@ -32,7 +32,8 @@ trait ForcedOrder
     /**
      * Runs two tasks that meet. The second one stops right before its first query of the kind given, with all it has done so
      * far. Then the first one starts, and when it is about to run a query of its own kind, or has ended if it has none, the
-     * second one goes on. Each tells the other through a socket.
+     * second one goes on. Each tells the other through a socket. When one of them never gets there, both fail: they did not
+     * meet, and what they give says nothing.
      *
      * @param  Closure(): mixed  $first
      * @param  (Closure(string, array<mixed>): bool)|null  $until
@@ -44,18 +45,14 @@ trait ForcedOrder
     {
         $sockets = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
         $this->assertIsArray($sockets);
-        // Only if the other process fails before it says anything.
-        array_map(fn ($socket): bool => stream_set_timeout($socket, 30), $sockets);
         [$ahead, $behind] = $sockets;
 
         return $this->atOnce([
             function () use ($first, $until, $ahead): mixed {
-                fread($ahead, 1);
+                $this->hear($ahead);
 
                 if ($until !== null) {
-                    $this->before($until, fn () => fwrite($ahead, '.'));
-
-                    return $first();
+                    return $this->stopping($first, $until, $ahead, fn () => fwrite($ahead, '.'));
                 }
 
                 $given = $first();
@@ -63,15 +60,53 @@ trait ForcedOrder
 
                 return $given;
             },
-            function () use ($second, $before, $behind): mixed {
-                $this->before($before, function () use ($behind): void {
-                    fwrite($behind, '.');
-                    fread($behind, 1);
-                });
-
-                return $second();
-            },
+            fn (): mixed => $this->stopping($second, $before, $behind, function () use ($behind): void {
+                fwrite($behind, '.');
+                $this->hear($behind);
+            }),
         ]);
+    }
+
+    /**
+     * Waits until the other task says that it got where it had to. The 30 seconds are only for one that fails before it says
+     * anything.
+     *
+     * @param  resource  $socket
+     */
+    private function hear($socket): void
+    {
+        stream_set_timeout($socket, 30);
+        $this->assertSame('.', fread($socket, 1), 'The two tasks did not meet.');
+    }
+
+    /**
+     * Runs a task, and does something once, right before its first query of the kind given. If it never runs one, it tells
+     * the other task, which waits for it, and fails.
+     *
+     * @param  Closure(): mixed  $task
+     * @param  Closure(string, array<mixed>): bool  $kind
+     * @param  resource  $socket
+     * @param  Closure(): mixed  $action
+     */
+    private function stopping(Closure $task, Closure $kind, $socket, Closure $action): mixed
+    {
+        $times = 0;
+
+        DB::connection()->beforeExecuting(function (string $query, array $bindings) use ($kind, $action, &$times): void {
+            if ($times === 0 && $kind($query, $bindings)) {
+                $times++;
+                $action();
+            }
+        });
+
+        $given = $task();
+
+        if ($times === 0) {
+            fwrite($socket, '!');
+            $this->fail('The two tasks did not meet.');
+        }
+
+        return $given;
     }
 
     /**
@@ -97,21 +132,30 @@ trait ForcedOrder
     }
 
     /**
-     * Does something once, right before the first query of the kind given.
+     * What a request or a step gives, and what the queries of its transactions do, in order: the name of the row each one
+     * locks to change it, or 'other' for all those in between, which lock none of the rows given.
      *
-     * @param  Closure(string, array<mixed>): bool  $kind
-     * @param  Closure(): mixed  $action
+     * @template T
+     *
+     * @param  callable(): T  $task
+     * @param  array<string, string>  $rows  The id of each row, by the name it has here.
+     * @return array{T, list<string>}
      */
-    private function before(Closure $kind, Closure $action): void
+    private function watched(callable $task, array $rows): array
     {
-        $reached = false;
+        $done = [];
 
-        DB::connection()->beforeExecuting(function (string $query, array $bindings) use ($kind, $action, &$reached): void {
-            if (! $reached && $kind($query, $bindings)) {
-                $reached = true;
-                $action();
+        DB::connection()->beforeExecuting(function (string $query, array $bindings, Connection $connection) use (&$done, $rows): void {
+            $row = array_find_key($rows, fn (string $id): bool => $this->locking($id)($query, $bindings)) ?? 'other';
+
+            if ($connection->transactionLevel() > 0 && ($row !== 'other' || array_last($done) !== 'other')) {
+                $done[] = $row;
             }
         });
+
+        $given = $task();
+
+        return [$given, $done];
     }
 
     /**

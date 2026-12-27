@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · **Español**
 
-<!-- Traducción de docs/coverage.md con SHA-256 3f2491541f9ee10b03b918a59ddb4da90a7c2ef5dfc5de915c542af76a2e31bc. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/coverage.md con SHA-256 1e16cdb3730b6c70c6cd450478401b18eca89eff7602370f01369494fe83dda1. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo, y qué líneas del código de la aplicación web ejecutan sus pruebas unitarias, carpeta por carpeta. `make coverage` mide las dos, escribe las dos tablas de abajo y la cifra del README, y revisa los umbrales del núcleo. Una línea cubierta es una línea que una prueba ejecutó, no una línea que una prueba revisó: una prueba puede ejecutar una línea sin hacer ninguna aserción sobre lo que hizo.
 
@@ -19,21 +19,21 @@ Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo, 
 
 | Módulo | Líneas cubiertas | Líneas | Cobertura | Umbral |
 | --- | ---: | ---: | ---: | ---: |
-| Billing | 2.144 | 2.203 | 97,3 % | 95 % |
+| Billing | 2.153 | 2.214 | 97,2 % | 95 % |
 | Catalog | 507 | 546 | 92,9 % | — |
 | Delivery | 1.593 | 1.671 | 95,3 % | 90 % |
 | Developers | 1.099 | 1.271 | 86,5 % | — |
-| Dian | 2.070 | 2.185 | 94,7 % | 90 % |
+| Dian | 2.074 | 2.189 | 94,7 % | 90 % |
 | Identity | 1.052 | 1.119 | 94,0 % | — |
 | Payments | 479 | 494 | 97,0 % | 95 % |
 | Reference | 83 | 194 | 42,8 % | — |
 | Workspace | 316 | 472 | 66,9 % | — |
-| Código común: Http, Providers, Rules, Support | 1.551 | 1.904 | 81,5 % | — |
+| Código común: Http, Providers, Rules, Support | 1.552 | 1.904 | 81,5 % | — |
 | Comandos de revisión | 21 | 1.893 | 1,1 % | — |
 | Datos de ejemplo | 116 | 404 | 28,7 % | — |
-| Total | 11.031 | 14.356 | 76,8 % | — |
+| Total | 11.045 | 14.371 | 76,9 % | — |
 
-El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 6.286 de 6.553 líneas, 95,9 %.
+El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 6.299 de 6.568 líneas, 95,9 %.
 
 <!-- make coverage writes up to here -->
 

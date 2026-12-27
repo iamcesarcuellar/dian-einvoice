@@ -166,9 +166,9 @@ final class BalanceLimitTest extends IntegrationTestCase
     }
 
     /**
-     * The check must not make debit notes issued at the same time wait for each other: the database would end one of them
-     * for a deadlock. The API would run it again, and its response would not show it: SimultaneousNotesTest counts how many
-     * times each one runs.
+     * Debit notes issued at the same time wait in line for their numbering, and the check lets each of them through. A
+     * deadlock would not show in a response, since the API would run the request again: SimultaneousNotesTest counts how
+     * many times each one runs.
      */
     public function test_ordinary_debit_notes_issued_at_the_same_time_with_a_key_are_all_issued(): void
     {

@@ -10,7 +10,6 @@ use App\Modules\Billing\Tools\TemporaryCompany;
 use App\Modules\Dian\Pipeline\ChainEvents;
 use App\Support\Outbox\OutboxEvent;
 use Closure;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\IntegrationTestCase;
 use Tests\Support\ChainSteps;
@@ -19,11 +18,11 @@ use Tests\Support\ForcedOrder;
 use Tests\Support\PaymentRequests;
 
 /**
- * Whoever locks a note to issue it, to record its acceptance or to resend it locks its invoice first, and an issue locks its
- * numbering before both. So the requests and the steps that meet at an invoice wait there in line, and none of them holds a
- * note that another one reads: each runs once, and gives what it would give alone. An acceptance is not a request: it is
- * the step of the chain that records the simulator's response, and here the test runs it. Every value of a document enters
- * through the API.
+ * Whoever locks a note to issue it, to resend it or to record the simulator's response to it locks its invoice first, and an
+ * issue locks its numbering before both. So the requests and the steps that meet at an invoice wait there in line, and none
+ * of them holds a note that another one reads: each runs once, and gives what it would give alone. An acceptance or a
+ * rejection is not a request: it is the step of the chain that records the response, and here the test runs it. Every value
+ * of a document enters through the API.
  */
 final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
 {
@@ -132,49 +131,55 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
     /**
      * What one does with a credit note of the invoice while the other does its own with another one: the first has the
      * invoice and is about to read its notes, and the second, with what it has done so far, is about to lock it. The balance
-     * counts both once the simulator accepts them.
+     * counts those that the simulator accepts in the end. A rejection does not change the invoice, but it asks for it too:
+     * its step learns what the response is with the note locked, when it is too late to ask.
      */
     #[DataProvider('pairs')]
-    public function test_an_acceptance_an_issue_and_a_resend_that_meet_at_an_invoice_each_run_once(string $first, string $second): void
+    public function test_what_is_done_with_two_notes_that_meet_at_their_invoice_runs_once_each(string $first, string $second, bool $keyed, string $receivable): void
     {
         $company = $this->prepared();
         $invoice = $this->invoice($company);
-        [$ahead, $behind] = array_map(fn (string $step): array => $this->ready($company, $invoice, $step), [$first, $second]);
+        [$ahead, $behind] = array_map(fn (string $step): array => $this->ready($company, $invoice, $step, $keyed), [$first, $second]);
 
         $given = $this->inOrder($ahead['run'], $this->readingItsNotes(), $behind['run'], $this->locking($invoice));
 
         $this->assertSame([[$ahead['alone'], 1], [$behind['alone'], 1]], $given);
         $this->assertNumbered($company, [$ahead['note'], $behind['note']], 'NC', 2);
 
-        foreach ([$ahead['note'], $behind['note']] as $note) {
-            $this->assertSame(ElectronicStatus::Accepted, $this->runChain(Document::query()->findOrFail($note))->electronic_status);
+        foreach ([$ahead, $behind] as $ready) {
+            $this->assertSame($ready['ends'], $this->runChain(Document::query()->findOrFail($ready['note']))->electronic_status);
         }
 
-        $this->assertSame(['800.00', 'partially_credited', 'unpaid', '0.00', '800.00'], $this->balance($company, $invoice));
+        $this->assertSame([$receivable, 'partially_credited', 'unpaid', '0.00', $receivable], $this->balance($company, $invoice));
     }
 
-    /** @return array<string, array{string, string}> */
+    /** @return array<string, array{string, string, bool, string}> */
     public static function pairs(): array
     {
         return [
-            'an acceptance has the invoice, and an issue asks for it' => ['acceptance', 'issue'],
-            'an issue has the invoice, and an acceptance asks for it' => ['issue', 'acceptance'],
-            'an acceptance has the invoice, and a resend asks for it' => ['acceptance', 'resend'],
-            'a resend has the invoice, and an acceptance asks for it' => ['resend', 'acceptance'],
-            'an issue has the invoice, and a resend asks for it' => ['issue', 'resend'],
+            'an acceptance has the invoice, and an issue asks for it' => ['acceptance', 'issue', true, '800.00'],
+            'an issue has the invoice, and an acceptance asks for it' => ['issue', 'acceptance', true, '800.00'],
+            'an acceptance has the invoice, and a resend asks for it' => ['acceptance', 'resend', true, '800.00'],
+            'a resend has the invoice, and an acceptance asks for it' => ['resend', 'acceptance', true, '800.00'],
+            'an issue has the invoice, and a resend asks for it' => ['issue', 'resend', true, '800.00'],
+            'an acceptance has the invoice, and another one asks for it' => ['acceptance', 'acceptance', true, '800.00'],
+            'a resend has the invoice, and another one asks for it, without keys' => ['resend', 'resend', false, '800.00'],
+            'an issue has the invoice, and a rejection asks for it' => ['issue', 'rejection', true, '900.00'],
         ];
     }
 
     /**
      * SimultaneousAcceptancesTest runs a payment, or the void of one, that has the invoice next to each step of a note that
-     * asks for it. This is the pair it leaves out: the void of a payment of 900.00, and the resend of a credit note.
+     * asks for it. This is the pair it leaves out: the void of a payment of 900.00, and the resend of a credit note, with an
+     * Idempotency-Key or without one, as the web app sends it.
      */
-    public function test_a_void_that_has_the_invoice_and_the_resend_of_its_note_each_run_once(): void
+    #[DataProvider('keys')]
+    public function test_a_void_that_has_the_invoice_and_the_resend_of_its_note_each_run_once(bool $keyed): void
     {
         $company = $this->prepared();
         $invoice = $this->invoice($company);
         $payment = $this->text($this->paymentOf($company, [$invoice => '900.00'])->assertCreated()->json('data.id'));
-        $resend = $this->ready($company, $invoice, 'resend');
+        $resend = $this->ready($company, $invoice, 'resend', $keyed);
 
         $given = $this->inOrder(
             function () use ($company, $payment): array {
@@ -188,7 +193,8 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
         );
 
         $this->assertSame([[[200, ['1000.00']], 1], [$resend['alone'], 1]], $given);
-        $this->assertSame(ElectronicStatus::Accepted, $this->runChain(Document::query()->findOrFail($resend['note']))->electronic_status);
+        $this->assertNumbered($company, [$resend['note']], 'NC', 1);
+        $this->assertSame($resend['ends'], $this->runChain(Document::query()->findOrFail($resend['note']))->electronic_status);
         $this->assertSame(['900.00', 'partially_credited', 'unpaid', '0.00', '900.00'], $this->balance($company, $invoice));
     }
 
@@ -209,9 +215,26 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
         $this->assertSame(['1000.00', 'open', 'unpaid', '300.00', '700.00'], $this->balance($company, $invoice));
     }
 
+    /** The second click on a note that is already issued waits for no row but the note's, which is enough to refuse it. */
+    #[DataProvider('keys')]
+    public function test_a_note_already_issued_is_refused_with_its_row_alone(bool $keyed): void
+    {
+        $company = $this->prepared();
+        $invoice = $this->invoice($company);
+        $note = $this->note($company, 'credit-notes', $invoice, '100');
+        $rows = ['numbering' => $this->numberingOf($company, 'credit-notes', $note), 'invoice' => $invoice, 'note' => $note];
+        $this->assertSame([200, '100.00'], $this->issueAnswer($company, 'credit-notes', $note));
+
+        [$answer, $done] = $this->watched($this->issuing($company, 'credit-notes', $note, $keyed), $rows);
+
+        $this->assertSame([[409, 'This credit note is already issued.'], ['note']], [$answer, array_values(array_diff($done, ['other']))]);
+    }
+
     /**
      * A change moves the draft to another numbering once its issue has read which one it had, and is about to lock its first
-     * row. The note takes its number from the numbering it has when it is issued, and the other one gives none.
+     * row. The note takes its number from the numbering it has when it is issued, and the other one gives none. The issue
+     * finds the change once it has the note, and starts again: it never locks a numbering after an invoice, where whoever
+     * drafts another note of the two would wait for it.
      */
     #[DataProvider('numberings')]
     public function test_a_note_whose_numbering_changes_while_its_issue_waits_takes_the_number_of_the_new_one(bool $keyed, bool $named): void
@@ -219,20 +242,25 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
         $company = $this->prepared();
         $invoice = $this->invoice($company);
         $note = $this->note($company, 'credit-notes', $invoice, '100');
-        $before = $this->numberingOf($company, $note);
+        $before = $this->numberingOf($company, 'credit-notes', $note);
         // The default from now on.
         $after = $this->noteNumbering($company, 'credit-notes', 'NX');
 
         $answers = $this->inOrder(
-            $this->moving($company, $note, $named ? $after : null),
+            $this->moving($company, 'credit-notes', $note, $named ? $after : null),
             null,
-            $this->issuing($company, 'credit-notes', $note, $keyed),
+            function () use ($company, $invoice, $note, $keyed, $before, $after): array {
+                [$answer, $done] = $this->watched($this->issuing($company, 'credit-notes', $note, $keyed), ['before' => $before, 'after' => $after, 'invoice' => $invoice, 'note' => $note]);
+
+                return [...$answer, array_values(array_diff($done, ['other']))];
+            },
             fn (string $query): bool => str_ends_with($query, 'for update'),
         );
 
-        $this->assertSame([[[200, '100.00'], 1], [[200, '100.00'], 1]], $answers);
+        $this->assertSame([[[200, '100.00'], 1], [[200, '100.00', ['before', 'invoice', 'note', 'after', 'invoice', 'note']], 2]], $answers);
         $this->assertNumbered($company, [$note], 'NX', 1);
-        $this->assertSame([$after, 1], [$this->numberingOf($company, $note), NumberTemplate::query()->findOrFail($before)->next_number]);
+        $this->assertSame([$after, 1], [$this->numberingOf($company, 'credit-notes', $note), NumberTemplate::query()->findOrFail($before)->next_number]);
+        $this->assertSame(['1000.00', 'open', 'unpaid', '100.00', '900.00'], $this->balance($company, $invoice));
     }
 
     /** @return array<string, array{bool, bool}> */
@@ -247,55 +275,70 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
     }
 
     /**
-     * A plain read shows a transaction the data as it was at its first one. Without a key, the transaction of an issue reads
-     * nothing that way until it has its locks, so it sees what was committed while it waited for them.
+     * A plain read shows a transaction the data as it was at its first one. Without a key, none of these transactions reads
+     * anything that way until it has its locks, so it sees what was committed while it waited for them.
+     *
+     * @param  list<string>  $order
      */
-    public function test_a_note_issued_without_a_key_locks_its_numbering_its_invoice_and_itself_before_it_reads(): void
+    #[DataProvider('orders')]
+    public function test_a_note_is_locked_after_its_invoice_and_before_anything_is_read(string $step, array $order): void
     {
         $company = $this->prepared();
         $invoice = $this->invoice($company);
-        $note = $this->note($company, 'credit-notes', $invoice, '100');
-        $numbering = $this->numberingOf($company, $note);
-        $queries = [];
+        $ready = $this->ready($company, $invoice, $step, false);
+        $rows = ['numbering' => $this->numberingOf($company, 'credit-notes', $ready['note']), 'invoice' => $invoice, 'note' => $ready['note']];
 
-        DB::connection()->beforeStartingTransaction(function () use (&$queries): void {
-            $queries = [];
-        });
-        DB::connection()->beforeExecuting(function (string $query, array $bindings) use (&$queries, $numbering, $invoice, $note): void {
-            $row = array_search(true, array_map(fn (string $id): bool => $this->locking($id)($query, $bindings), ['numbering' => $numbering, 'invoice' => $invoice, 'note' => $note]), true);
-            $queries[] = $row === false ? 'other' : $row;
-        });
+        $this->assertSame([[$ready['alone'], 1], [...$order, 'other']], $this->watched(fn (): array => $this->attempted($ready['run']), $rows));
+    }
 
-        $this->assertSame([[200, '100.00'], 1], $this->attempted($this->issuing($company, 'credit-notes', $note, false)));
-        $this->assertSame(['numbering', 'invoice', 'note'], array_slice($queries, 0, 3));
-        $this->assertSame(['other'], array_values(array_unique(array_slice($queries, 3))));
+    /** @return array<string, array{string, list<string>}> */
+    public static function orders(): array
+    {
+        return [
+            'an issue' => ['issue', ['numbering', 'invoice', 'note']],
+            'a resend' => ['resend', ['invoice', 'note']],
+            'an acceptance' => ['acceptance', ['invoice', 'note']],
+            'a rejection' => ['rejection', ['invoice', 'note']],
+        ];
     }
 
     /**
      * What can still meet. A change of a draft holds its row, and moving it to another numbering makes the database lock that
-     * one too. An issue that has that numbering, and reads the notes of the invoice, waits for the draft: the database ends
-     * one of the two, which runs again.
+     * one too. The issue of a credit note that has that numbering, and reads the notes of the invoice, waits for the draft:
+     * the database ends one of the two, which runs again. The issue of a debit note reads them too, for the limit of the
+     * invoice's balance, but waits for none of them, so both run once.
      */
-    #[DataProvider('keys')]
-    public function test_a_draft_that_moves_to_the_numbering_of_an_issue_of_its_invoice_makes_one_of_the_two_run_again(bool $keyed): void
+    #[DataProvider('moves')]
+    public function test_a_draft_moves_to_the_numbering_of_the_issue_of_another_note_of_its_invoice(string $path, bool $keyed, int $attempts, string $pending, string $left): void
     {
         $company = $this->prepared();
         $invoice = $this->invoice($company);
-        $moved = $this->note($company, 'credit-notes', $invoice, '100');
-        $numbering = $this->noteNumbering($company, 'credit-notes', 'NX');
-        $issued = $this->note($company, 'credit-notes', $invoice, '100');
+        $moved = $this->note($company, $path, $invoice, '100');
+        $numbering = $this->noteNumbering($company, $path, 'NX');
+        $issued = $this->note($company, $path, $invoice, '100');
 
         $answers = $this->inOrder(
-            $this->issuing($company, 'credit-notes', $issued, $keyed),
+            $this->issuing($company, $path, $issued, $keyed),
             $this->readingItsNotes(),
-            $this->moving($company, $moved, $numbering),
+            $this->moving($company, $path, $moved, $numbering),
             fn (string $query): bool => str_starts_with($query, 'update `documents`'),
         );
 
-        $this->assertSame([[200, '100.00'], [200, '100.00'], 3], [$answers[0][0], $answers[1][0], $answers[0][1] + $answers[1][1]], (string) json_encode($answers));
+        $this->assertSame([[200, '100.00'], [200, '100.00'], $attempts], [$answers[0][0], $answers[1][0], $answers[0][1] + $answers[1][1]], (string) json_encode($answers));
         $this->assertNumbered($company, [$issued], 'NX', 1);
-        $this->assertSame($numbering, $this->numberingOf($company, $moved));
-        $this->assertSame(['1000.00', 'open', 'unpaid', '100.00', '900.00'], $this->balance($company, $invoice));
+        $this->assertSame($numbering, $this->numberingOf($company, $path, $moved));
+        $this->assertSame(['1000.00', 'open', 'unpaid', $pending, $left], $this->balance($company, $invoice));
+    }
+
+    /** @return array<string, array{string, bool, int, string, string}> */
+    public static function moves(): array
+    {
+        return [
+            'credit notes, with a key: one of the two runs again' => ['credit-notes', true, 3, '100.00', '900.00'],
+            'credit notes, without a key: one of the two runs again' => ['credit-notes', false, 3, '100.00', '900.00'],
+            'debit notes, with a key: each runs once' => ['debit-notes', true, 2, '0.00', '1000.00'],
+            'debit notes, without a key: each runs once' => ['debit-notes', false, 2, '0.00', '1000.00'],
+        ];
     }
 
     /** @return array<string, array{bool}> */
@@ -343,39 +386,40 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
     }
 
     /**
-     * The request that moves the draft of a credit note to another numbering, or to none.
+     * The request that moves the draft of a note to another numbering, or to none.
      *
      * @return Closure(): array{int, mixed}
      */
-    private function moving(TemporaryCompany $company, string $note, ?string $numbering): Closure
+    private function moving(TemporaryCompany $company, string $path, string $note, ?string $numbering): Closure
     {
-        return fn (): array => $this->answer($this->signedIn($company->user, $company)->patchJson("/api/v1/credit-notes/{$note}", ['number_template_id' => $numbering]));
+        return fn (): array => $this->answer($this->signedIn($company->user, $company)->patchJson("/api/v1/{$path}/{$note}", ['number_template_id' => $numbering]));
     }
 
     /**
-     * A credit note of 100.00 of the invoice, as far as it gets before its acceptance, its issue or its resend: its id, what
-     * runs next and what that gives alone.
+     * A credit note of 100.00 of the invoice, as far as it gets before its issue, its resend, its acceptance or its
+     * rejection: its id, what runs next, what that gives alone and how the note ends. A request has an Idempotency-Key or
+     * not, as said.
      *
-     * @return array{note: string, run: Closure(): mixed, alone: array{int, mixed}|null}
+     * @return array{note: string, run: Closure(): mixed, alone: array{int, mixed}|null, ends: ElectronicStatus}
      */
-    private function ready(TemporaryCompany $company, string $invoice, string $step): array
+    private function ready(TemporaryCompany $company, string $invoice, string $step, bool $keyed): array
     {
         $note = $this->note($company, 'credit-notes', $invoice, '100');
 
         if ($step === 'issue') {
-            return ['note' => $note, 'run' => $this->issuing($company, 'credit-notes', $note, true), 'alone' => [200, '100.00']];
+            return ['note' => $note, 'run' => $this->issuing($company, 'credit-notes', $note, $keyed), 'alone' => [200, '100.00'], 'ends' => ElectronicStatus::Accepted];
         }
 
-        if ($step === 'resend') {
+        if ($step !== 'acceptance') {
             $this->simulator()->setMode($company->company->identification_number, ['mode' => 'reject', 'rule' => 'CAU14', 'count' => 1]);
         }
 
         $this->assertSame([200, '100.00'], $this->issueAnswer($company, 'credit-notes', $note));
 
-        if ($step === 'acceptance') {
+        if ($step !== 'resend') {
             $event = $this->chainUntil($company, $note, ChainEvents::RESPONSE_RECEIVED);
 
-            return ['note' => $note, 'run' => fn () => $this->runStep($event), 'alone' => null];
+            return ['note' => $note, 'run' => fn () => $this->runStep($event), 'alone' => null, 'ends' => $step === 'acceptance' ? ElectronicStatus::Accepted : ElectronicStatus::Rejected];
         }
 
         $this->actingIn($company);
@@ -383,8 +427,9 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
 
         return [
             'note' => $note,
-            'run' => fn (): array => $this->answer($this->signedIn($company->user, $company)->postJson("/api/v1/credit-notes/{$note}/resend", [], ['Idempotency-Key' => "synthetic-resend-{$note}"])),
+            'run' => fn (): array => $this->answer($this->signedIn($company->user, $company)->postJson("/api/v1/credit-notes/{$note}/resend", [], $keyed ? ['Idempotency-Key' => "synthetic-resend-{$note}"] : [])),
             'alone' => [200, '100.00'],
+            'ends' => ElectronicStatus::Accepted,
         ];
     }
 
@@ -401,10 +446,10 @@ final class InvoiceBeforeItsNotesTest extends IntegrationTestCase
         return array_map(fn (string $field): mixed => $response->json("data.{$field}"), ['receivable_amount', 'balance_status', 'payment_status', 'balance.pending_credits', 'balance.remaining_to_credit']);
     }
 
-    /** The numbering of a credit note. */
-    private function numberingOf(TemporaryCompany $company, string $note): string
+    /** The numbering of a note. */
+    private function numberingOf(TemporaryCompany $company, string $path, string $note): string
     {
-        return $this->text($this->signedIn($company->user, $company)->getJson("/api/v1/credit-notes/{$note}")->assertOk()->json('data.number_template_id'));
+        return $this->text($this->signedIn($company->user, $company)->getJson("/api/v1/{$path}/{$note}")->assertOk()->json('data.number_template_id'));
     }
 
     /**

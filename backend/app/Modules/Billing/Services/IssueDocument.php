@@ -104,11 +104,11 @@ final class IssueDocument
     {
         $started = hrtime(true);
         [$numberingId, $invoiceId] = $this->lockedFirst($documentId);
-        $document = DB::transaction(function () use ($documentId, $actor, $numberingId, $invoiceId): Document {
+        $document = DB::transaction(function () use ($documentId, $actor, &$numberingId, $invoiceId): Document {
             // 1. A note: its numbering, and then the invoice it corrects. A draft refers to both, and the
             // database locks them in that order when it is created, and then its place next to the notes
             // of the invoice, which the checks below also lock.
-            $template = $numberingId === null ? null : $this->lockNumbering($numberingId);
+            $template = $this->lockNumbering($numberingId);
             $invoice = $invoiceId === null ? null : Document::query()->whereKey($invoiceId)->lockForUpdate()->first();
 
             // 2. The document. A second click waits for it, or for what a note locks before it, and then
@@ -120,7 +120,16 @@ final class IssueDocument
             }
 
             if ($document->isNote()) {
-                $template = $this->currentNumbering($document, $template);
+                $current = $this->numberingId($document);
+
+                // A change of the draft gave it another numbering. Locking it now would be out of order, so
+                // the next attempt starts with it, and the one locked here gives no number.
+                if ($current !== $numberingId) {
+                    $numberingId = $current;
+
+                    throw $this->outdated();
+                }
+
                 $invoice = $this->corrected($invoice);
             }
 
@@ -152,7 +161,7 @@ final class IssueDocument
 
             // 3. The numbering. An invoice locks it only now, so the other issues of the range wait as
             // little as they can. From here on every write is serialized by these locks.
-            $template = $this->numberingToUse($document, $document->isNote() ? $template : $this->currentNumbering($document));
+            $template = $this->numberingToUse($document, $document->isNote() ? $template : $this->lockNumbering($this->numberingId($document)));
 
             if ($invoice !== null) {
                 $this->balances->assertReceivableFits($document, $invoice, $totals->amountDue);
@@ -504,43 +513,30 @@ final class IssueDocument
     }
 
     /**
-     * What a note locks before its own row: its numbering and the invoice it corrects, by their ids.
-     * Both are null for an invoice, which locks nothing before its row.
+     * What a draft note locks before its own row: its numbering and the invoice it corrects, by their
+     * ids. Both are null for an invoice, and for a note already issued: its own row is enough to
+     * refuse it, and it never goes back to draft.
      *
      * They are read before the transaction starts, and without a lock. Inside it, this would be its
      * first plain read, and MySQL shows a transaction the data as it was at that moment: an issue
      * would then check what it read before it had to wait. The invoice of a note never changes, and
-     * its numbering is compared with the one of the locked row (currentNumbering), in every attempt.
+     * its numbering is compared with the one of the locked row, in every attempt.
      *
      * @return array{string|null, string|null}
      */
     private function lockedFirst(string $documentId): array
     {
-        $document = Document::query()->find($documentId, ['id', 'type', 'number_template_id', 'related_document_id']);
+        $document = Document::query()->find($documentId, ['id', 'type', 'status', 'number_template_id', 'related_document_id']);
 
-        return $document?->isNote() === true ? [$this->numberingId($document), $document->related_document_id] : [null, null];
+        return $document?->isNote() === true && $document->isDraft()
+            ? [$this->numberingId($document), $document->related_document_id]
+            : [null, null];
     }
 
-    /** A numbering, locked until the transaction ends. */
-    private function lockNumbering(string $id): ?NumberTemplate
+    /** A numbering, locked until the transaction ends; null when there is none to lock. */
+    private function lockNumbering(?string $id): ?NumberTemplate
     {
-        return NumberTemplate::query()->whereKey($id)->lockForUpdate()->first();
-    }
-
-    /**
-     * The numbering that the locked document takes, locked until the transaction ends. A note comes
-     * with the one it locked before its row. A change of the draft can have given it another one
-     * meanwhile: then that one is locked now, and the other gives no number.
-     */
-    private function currentNumbering(Document $document, ?NumberTemplate $locked = null): ?NumberTemplate
-    {
-        $id = $this->numberingId($document);
-
-        return match (true) {
-            $id === null => null,
-            $id === $locked?->id => $locked,
-            default => $this->lockNumbering($id),
-        };
+        return $id === null ? null : NumberTemplate::query()->whereKey($id)->lockForUpdate()->first();
     }
 
     /** The numbering, already locked, once the document can take its next number. */
