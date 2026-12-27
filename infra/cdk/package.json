@@ -15,16 +15,16 @@
     "test": "node --test --test-reporter=spec --test-timeout=120000 test/"
   },
   "dependencies": {
-    "aws-cdk-lib": "2.278.0",
+    "aws-cdk-lib": "2.279.0",
     "cdk-nag": "3.1.0",
     "constructs": "^10.8.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/node": "26.6.11",
-    "aws-cdk": "2.1149.0",
-    "eslint": "10.16.0",
+    "@types/node": "26.6.12",
+    "aws-cdk": "2.1151.0",
+    "eslint": "10.17.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "8.74.0"
+    "typescript-eslint": "8.76.0"
   }
 }

@@ -22,13 +22,15 @@ The dependencies brought up to date, with every high and critical advisory close
 - The backend's formatter is laravel/pint 1.33.0. Its static analysis takes larastan/larastan 3.16.0, which requires PHPStan 2.4.0 or later, and phpstan/phpstan 2.4.0 with it. With them, `make analyse` reported one error, in the demo seeder. The seeder now reads each invoice's settlement in another way, and the demo data is the same.
 - The functions' image is built on bref/php-85 3.0.13, which brings PHP 8.5.14 in place of 8.5.13.
 - cross-spawn 7.1.2 closes GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (high) in the web app, the simulator, the CDK app and the functions. ESLint brings it to the first three, and osls to the functions.
-- minimatch 11.0.12 closes GHSA-3924-r96c-gp9w (low) in the web app and the simulator. In the CDK app, the copy that aws-cdk-lib 2.278.0 carries inside it stays at 11.0.9, so npm audit still reports that low advisory there until the CDK app takes a later aws-cdk-lib.
+- minimatch 11.0.12 closes GHSA-3924-r96c-gp9w (low) in the web app, the simulator and the CDK app. The CDK app takes aws-cdk-lib 2.279.0, which carries that version inside it in place of 11.0.9, and `npm audit` finds no advisory there.
 - dompurify 3.5.1 closes GHSA-hrxw-jjj6-2g2j (high) in the browser tooling, which takes it through Mermaid.
-- The web app takes @lucide/vue 1.87.0, @tanstack/vue-query 5.108.4, @vueuse/core 15.1.0, reka-ui 2.12.0, vue 3.5.47, vue-i18n 11.4.25 and vue-router 5.6.1.
-- Its tooling takes @types/node 26.6.11, @vitejs/plugin-vue 6.1.1, ESLint 10.16.0, eslint-config-prettier 10.1.9, eslint-plugin-vue 10.13.0, Prettier 3.10.2, Vite 8.4.1 and Vitest 5.1.2.
+- The web app takes @fontsource-variable/inter 5.3.2, @lucide/vue 1.94.0, @tanstack/vue-query 5.108.9, @unovis/ts and @unovis/vue 1.9.0, @vueuse/core 15.1.0, pinia 4.1.1, reka-ui 2.12.0, vue 3.5.48, vue-i18n 11.5.2, vue-router 5.7.6 and vue-sonner 2.1.0.
+- vue-i18n 11.5.2 closes GHSA-8372-hg7c-8476 (moderate), which its own project published on December 16, 2026 (UTC). `pnpm audit` did not report it.
+- vue-router 5.7.6 no longer requires muggle-string, so the production dependencies are 471, one fewer. Each one's license is compatible with the MIT License.
+- The web app's tooling takes @types/node 26.6.12, @vitejs/plugin-vue 6.1.2, ESLint 10.17.0, eslint-config-prettier 10.2.0, eslint-plugin-vue 10.13.0, Prettier 3.10.3, tw-animate-css 1.5.0, Vite 8.4.4, Vitest 5.1.2 and vue-tsc 3.4.3.
 - The web app's tooling gains one development dependency for `make coverage`: @vitest/coverage-v8 5.1.2, the same version as Vitest. With it, the web app's lock file takes in eight packages, itself included, and no package already there changes its version.
-- The simulator takes ESLint 10.16.0 and @types/node 26.6.11. The CDK app takes cdk-nag 3.1.0, ESLint 10.16.0, typescript-eslint 8.74.0 and @types/node 26.6.11.
-- The functions take osls 4.10.0 and the AWS SDK for JavaScript 3.1184.0, and their tooling @types/node 26.6.11.
+- The simulator takes fflate 0.8.4, ESLint 10.17.0, typescript-eslint 8.76.0 and @types/node 26.6.12. The CDK app takes aws-cdk 2.1151.0, cdk-nag 3.1.0, ESLint 10.17.0, typescript-eslint 8.76.0 and @types/node 26.6.12.
+- The functions take osls 4.11.0 and the AWS SDK for JavaScript 3.1194.0, and their tooling @types/node 26.6.12.
 - The local mailbox runs Mailpit v1.34.1, and the emulated cloud's proxy runs nginx 1.31.10.
 
 ### Docker images
@@ -210,7 +212,7 @@ The dependencies brought up to date, with every high and critical advisory close
 
 ### Documentation
 
-- The README and docs/infrastructure.md name osls 4.10.0, the version the functions run.
+- The README and docs/infrastructure.md name osls 4.11.0, the version the functions run.
 - The README and docs/infrastructure.md name `make clean-images`. docs/infrastructure.md and docs/deployment.md say what each `make cloud-up` removes, and docs/limitations.md says that the registry behind the emulator's ECR keeps every image pushed until `make cloud-clean`.
 - The README counts the new tests of the backend, the web app, the CDK app and the functions.
 - The README's row for `make e2e`, and `make help`, name the browser tests of the unsaved changes warning.

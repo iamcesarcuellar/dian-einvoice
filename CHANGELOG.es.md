@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 73d092799644a1ec76baf45c25b68469c3e8a0d9e0414184faff61eb4ed8732f. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 4a98f32b2b12f2627eb11699064ab393086eb90aea86f7c8440e1b46d958b8a4. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -24,13 +24,15 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - El formateador del backend pasa a laravel/pint 1.33.0. Su análisis estático pasa a larastan/larastan 3.16.0, que pide PHPStan 2.4.0 o posterior, y con él a phpstan/phpstan 2.4.0. Con ellos, `make analyse` reportó un error, en el seeder de la demo. El seeder ahora lee de otra manera el pago de cada factura, y los datos de ejemplo son los mismos.
 - La imagen de las funciones se construye sobre bref/php-85 3.0.13, que trae PHP 8.5.14 en lugar de la 8.5.13.
 - cross-spawn 7.1.2 cierra GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f (altos) en la aplicación web, el simulador, la app de CDK y las funciones. Lo trae ESLint en los tres primeros, y osls en las funciones.
-- minimatch 11.0.12 cierra GHSA-3924-r96c-gp9w (bajo) en la aplicación web y el simulador. En la app de CDK, la copia que viene empaquetada dentro de aws-cdk-lib 2.278.0 se queda en la 11.0.9, así que npm audit todavía reporta ahí ese aviso bajo, hasta que la app de CDK pase a una aws-cdk-lib posterior.
+- minimatch 11.0.12 cierra GHSA-3924-r96c-gp9w (bajo) en la aplicación web, el simulador y la app de CDK. La app de CDK pasa a aws-cdk-lib 2.279.0, que trae esa versión empaquetada dentro en lugar de la 11.0.9, y `npm audit` no encuentra ahí ningún aviso.
 - dompurify 3.5.1 cierra GHSA-hrxw-jjj6-2g2j (alto) en las herramientas de navegador del repositorio, que lo reciben a través de Mermaid.
-- La aplicación web pasa a @lucide/vue 1.87.0, @tanstack/vue-query 5.108.4, @vueuse/core 15.1.0, reka-ui 2.12.0, vue 3.5.47, vue-i18n 11.4.25 y vue-router 5.6.1.
-- Sus herramientas pasan a @types/node 26.6.11, @vitejs/plugin-vue 6.1.1, ESLint 10.16.0, eslint-config-prettier 10.1.9, eslint-plugin-vue 10.13.0, Prettier 3.10.2, Vite 8.4.1 y Vitest 5.1.2.
+- La aplicación web pasa a @fontsource-variable/inter 5.3.2, @lucide/vue 1.94.0, @tanstack/vue-query 5.108.9, @unovis/ts y @unovis/vue 1.9.0, @vueuse/core 15.1.0, pinia 4.1.1, reka-ui 2.12.0, vue 3.5.48, vue-i18n 11.5.2, vue-router 5.7.6 y vue-sonner 2.1.0.
+- vue-i18n 11.5.2 cierra GHSA-8372-hg7c-8476 (moderado), un aviso que publicó el propio proyecto de vue-i18n el 16 de diciembre de 2026 (UTC). `pnpm audit` no lo reportaba.
+- vue-router 5.7.6 ya no pide muggle-string, así que las dependencias de producción son 471, una menos. La licencia de cada una es compatible con la licencia MIT.
+- Las herramientas de la aplicación web pasan a @types/node 26.6.12, @vitejs/plugin-vue 6.1.2, ESLint 10.17.0, eslint-config-prettier 10.2.0, eslint-plugin-vue 10.13.0, Prettier 3.10.3, tw-animate-css 1.5.0, Vite 8.4.4, Vitest 5.1.2 y vue-tsc 3.4.3.
 - Las herramientas de la aplicación web suman una dependencia de desarrollo para `make coverage`: @vitest/coverage-v8 5.1.2, la misma versión que Vitest. Con ella, el archivo de bloqueo de la aplicación web recibe ocho paquetes, ella incluida, y ningún paquete que ya estaba cambia de versión.
-- El simulador pasa a ESLint 10.16.0 y @types/node 26.6.11. La app de CDK pasa a cdk-nag 3.1.0, ESLint 10.16.0, typescript-eslint 8.74.0 y @types/node 26.6.11.
-- Las funciones pasan a osls 4.10.0 y al AWS SDK para JavaScript 3.1184.0, y sus herramientas a @types/node 26.6.11.
+- El simulador pasa a fflate 0.8.4, ESLint 10.17.0, typescript-eslint 8.76.0 y @types/node 26.6.12. La app de CDK pasa a aws-cdk 2.1151.0, cdk-nag 3.1.0, ESLint 10.17.0, typescript-eslint 8.76.0 y @types/node 26.6.12.
+- Las funciones pasan a osls 4.11.0 y al AWS SDK para JavaScript 3.1194.0, y sus herramientas a @types/node 26.6.12.
 - El buzón local pasa a Mailpit v1.34.1, y el proxy de la nube emulada a nginx 1.31.10.
 
 ### Imágenes de Docker
@@ -212,7 +214,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 
 ### Documentación
 
-- El README y docs/es/infrastructure.md nombran osls 4.10.0, la versión que corren las funciones.
+- El README y docs/es/infrastructure.md nombran osls 4.11.0, la versión que corren las funciones.
 - El README y docs/es/infrastructure.md nombran `make clean-images`. docs/es/infrastructure.md y docs/es/deployment.md dicen lo que borra cada `make cloud-up`, y docs/es/limitations.md dice que el registro de imágenes detrás del ECR del emulador guarda cada imagen subida hasta `make cloud-clean`.
 - El README cuenta las pruebas nuevas del backend, de la aplicación web, de la app de CDK y de las funciones.
 - La fila de `make e2e` del README, y `make help`, nombran las pruebas en el navegador del aviso de cambios sin guardar.

@@ -4,7 +4,7 @@
 
 <!-- Generado por make licenses (scripts/licenses.sh, scripts/security/third-party.mjs). No lo edites: make security falla cuando este archivo no es lo que dan los archivos de bloqueo. -->
 
-Las dependencias de producción de las cinco aplicaciones de este repositorio, como las instalan sus archivos de bloqueo: 472 paquetes, cada uno con la licencia que declara. Un paquete instalado en más de una versión aparece una sola vez, con la licencia de cada versión, y las versiones mismas están en los archivos de bloqueo. Las herramientas de desarrollo (linters, ejecutores de pruebas, el navegador de la prueba de punta a punta) no se distribuyen con el código y no se listan. Tampoco las imágenes de contenedor del stack local, que corren como procesos aparte. Los archivos de otros que viven en el propio repositorio vienen [después del resumen](#archivos-de-terceros-en-el-repositorio), y [NOTICE.es.txt](../../NOTICE.es.txt) recoge sus avisos.
+Las dependencias de producción de las cinco aplicaciones de este repositorio, como las instalan sus archivos de bloqueo: 471 paquetes, cada uno con la licencia que declara. Un paquete instalado en más de una versión aparece una sola vez, con la licencia de cada versión, y las versiones mismas están en los archivos de bloqueo. Las herramientas de desarrollo (linters, ejecutores de pruebas, el navegador de la prueba de punta a punta) no se distribuyen con el código y no se listan. Tampoco las imágenes de contenedor del stack local, que corren como procesos aparte. Los archivos de otros que viven en el propio repositorio vienen [después del resumen](#archivos-de-terceros-en-el-repositorio), y [NOTICE.es.txt](../../NOTICE.es.txt) recoge sus avisos.
 
 Este proyecto está bajo la [licencia MIT](../../LICENSE). Cada licencia de abajo es compatible con ella, y `make security` lo revisa en cada ejecución contra la lista de `scripts/security/compatibility.mjs`:
 
@@ -30,11 +30,11 @@ Este proyecto está bajo la [licencia MIT](../../LICENSE). Cada licencia de abaj
 | LGPL-2.1 | copyleft débil, como biblioteca | 1 |  |  |  |  |
 | LGPL-2.1-or-later | copyleft débil, como biblioteca | 1 |  |  |  |  |
 | LGPL-3.0-or-later | copyleft débil, como biblioteca | 1 |  |  |  |  |
-| MIT | permisiva | 89 | 138 | 2 | 11 | 65 |
+| MIT | permisiva | 89 | 137 | 2 | 11 | 65 |
 | OFL-1.1 | fuente tipográfica |  | 1 |  |  |  |
 | PSF-2.0 | permisiva |  |  |  |  | 1 |
 | Python-2.0 | permisiva |  |  |  |  | 1 |
-| **Paquetes** | | **105** | **194** | **2** | **26** | **145** |
+| **Paquetes** | | **105** | **193** | **2** | **26** | **145** |
 
 4 paquetes están instalados en versiones que declaran licencias distintas, y se cuentan en cada una: d3-array (Aplicación web: BSD-3-Clause, ISC); d3-path (Aplicación web: BSD-3-Clause, ISC); d3-shape (Aplicación web: BSD-3-Clause, ISC); argparse (Servicio serverless: PSF-2.0, Python-2.0).
 
@@ -182,7 +182,7 @@ Estos archivos son obra de otros, y el repositorio los guarda bajo sus propios t
 
 ## Aplicación web
 
-194 paquetes de `frontend/pnpm-lock.yaml` (`pnpm licenses list --prod`): empaquetados en los archivos que carga el navegador.
+193 paquetes de `frontend/pnpm-lock.yaml` (`pnpm licenses list --prod`): empaquetados en los archivos que carga el navegador.
 
 | Paquete | Licencia |
 | --- | --- |
@@ -336,7 +336,6 @@ Estos archivos son obra de otros, y el repositorio los guarda bajo sus propios t
 | maplibre-gl | BSD-3-Clause |
 | minimist | MIT |
 | mlly | MIT |
-| muggle-string | MIT |
 | murmurhash-js | MIT |
 | nanoid | MIT |
 | nostics | MIT |
