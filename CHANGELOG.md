@@ -31,6 +31,7 @@ The dependencies brought up to date, with every high and critical advisory close
 - The web app's tooling gains one development dependency for `make coverage`: @vitest/coverage-v8 5.1.2, the same version as Vitest. With it, the web app's lock file takes in eight packages, itself included, and no package already there changes its version.
 - The simulator takes fflate 0.8.4, ESLint 10.17.0, typescript-eslint 8.76.0 and @types/node 26.6.12. The CDK app takes aws-cdk 2.1151.0, cdk-nag 3.1.0, ESLint 10.17.0, typescript-eslint 8.76.0 and @types/node 26.6.12.
 - The functions take osls 4.11.0 and the AWS SDK for JavaScript 3.1194.0, and their tooling @types/node 26.6.12.
+- `make cdk-check` runs cfn-lint 1.64.0, in place of 1.61.0. It reports nothing in the templates of either stage.
 - The local mailbox runs Mailpit v1.34.1, and the emulated cloud's proxy runs nginx 1.31.10.
 
 ### Docker images

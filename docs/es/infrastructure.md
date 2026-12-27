@@ -2,7 +2,7 @@
 
 [English](../infrastructure.md) · **Español**
 
-<!-- Traducción de docs/infrastructure.md con SHA-256 e783f9c67217f313f86102a444594a6491805255ff2c4556d6b87991d4cbb0d9. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/infrastructure.md con SHA-256 6fced05d01c49454ae2bb9a5dcc5ab59b1e1bc4157b97e9f10442d372b793ccc. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página describe la arquitectura de nube de producción de la plataforma, escrita como código y probada en local. No hay nada desplegado en una cuenta real de AWS. Los servicios de AWS corren en un emulador local, [Floci](https://github.com/floci-io/floci) (de código abierto, MIT, sin cuenta ni token).
 
@@ -301,7 +301,7 @@ Un mensaje fallido conserva el recorrido de su documento: su id de correlación 
    - la plantilla no tiene nada de IAM.
 3. **Las pruebas corren cdk-nag sobre esa plantilla.** La incluyen en un stack propio, para correr las mismas reglas de cdk-nag que la app de CDK. Hay una excepción por cada función de Node.js. El verificador de origen y el notificador corren Node.js 24, el runtime más nuevo que corre el emulador, mientras que la regla pide el más nuevo de AWS.
 4. **Las pruebas sintetizan la app de CDK.**
-5. **cfn-lint 1.61.0 revisa cada plantilla**, con una excepción, en la plantilla de las funciones: un DependsOn que escribe osls y que una referencia ya implica.
+5. **cfn-lint 1.64.0 revisa cada plantilla**, con una excepción, en la plantilla de las funciones: un DependsOn que escribe osls y que una referencia ya implica.
 6. **actionlint 1.7.12 revisa los flujos de trabajo de GitHub Actions**, incluido el flujo de despliegue.
 
 Las pruebas del stack delivery (`infra/cdk/test/delivery.test.ts`) exigen que el repositorio de imágenes tenga etiquetas inmutables, escaneo y cifrado. Exigen que la confianza del rol de despliegue se limite a un solo entorno de un solo repositorio. Y exigen que sus permisos no den acceso de administrador, ni tengan un comodín sin su razón.

@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 4a98f32b2b12f2627eb11699064ab393086eb90aea86f7c8440e1b46d958b8a4. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 a9d738e56bc8bbea656a14a4b1305d4df467078797733be0650fcb084807d2af. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -33,6 +33,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - Las herramientas de la aplicación web suman una dependencia de desarrollo para `make coverage`: @vitest/coverage-v8 5.1.2, la misma versión que Vitest. Con ella, el archivo de bloqueo de la aplicación web recibe ocho paquetes, ella incluida, y ningún paquete que ya estaba cambia de versión.
 - El simulador pasa a fflate 0.8.4, ESLint 10.17.0, typescript-eslint 8.76.0 y @types/node 26.6.12. La app de CDK pasa a aws-cdk 2.1151.0, cdk-nag 3.1.0, ESLint 10.17.0, typescript-eslint 8.76.0 y @types/node 26.6.12.
 - Las funciones pasan a osls 4.11.0 y al AWS SDK para JavaScript 3.1194.0, y sus herramientas a @types/node 26.6.12.
+- `make cdk-check` corre cfn-lint 1.64.0, en lugar de la 1.61.0. No reporta nada en las plantillas de ninguna de las dos etapas.
 - El buzón local pasa a Mailpit v1.34.1, y el proxy de la nube emulada a nginx 1.31.10.
 
 ### Imágenes de Docker
