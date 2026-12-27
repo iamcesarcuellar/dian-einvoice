@@ -17,8 +17,7 @@ use Tests\Support\Parallel;
 /**
  * Notes that several requests issue or draft at the same time, each request in a process of its own and with an
  * Idempotency-Key, as the web app sends them. Each gets the response it would get alone, and does its work once. A request
- * that locks its rows in the same order as the others runs once; the credit notes of an invoice, which read each other with
- * locks, can end in a deadlock, and the API then runs the request again. Every value enters through the API.
+ * that locks its rows in the same order as the others runs once. Every value enters through the API.
  */
 final class SimultaneousNotesTest extends IntegrationTestCase
 {

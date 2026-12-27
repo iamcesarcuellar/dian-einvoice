@@ -37,17 +37,20 @@ use LogicException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Issues a draft invoice, credit note or debit note in one database transaction. It locks the
- * document row and then the numbering row, so issues of one numbering queue for it. A note also
- * locks the invoice it corrects, after its numbering, as the request that drafts one does. It takes
- * the next number, freezes the copies and stamps the CUFE of an invoice or the CUDE of a note. The
- * lock on the invoice makes the credit ceiling and the limit of its balance hold between notes
- * issued at the same time. Any failure rolls everything back, so a number is never skipped or
- * repeated. Another numbering can make the same full number, and the database lets only one
- * document have it: the other one gets 409. Credit notes of one invoice issued at the same time can
- * still meet in a deadlock, since each one reads the others with locks. A deadlock is retried: this
- * transaction runs again or, when that of an Idempotency-Key wraps it, the whole request does
- * (HandleIdempotency).
+ * Issues a draft invoice, credit note or debit note in one database transaction. An invoice locks
+ * its row and then its numbering's, so issues of one numbering queue for it. A note locks its
+ * numbering, then the invoice it corrects, and only then its own row. The database locks the first
+ * two in that order when a request drafts a note. So notes of one invoice issued at the same time
+ * wait in line, and one that waits holds no note that another one reads.
+ * The issue takes the next number, freezes the copies and stamps the CUFE of an invoice or the CUDE
+ * of a note. The lock on the invoice makes the credit ceiling and the limit of its balance hold
+ * between notes issued at the same time. Any failure rolls everything back, so a number is never
+ * skipped or repeated. Another numbering can make the same full number, and the database lets only
+ * one document have it: the other one gets 409.
+ * The database can still end the transaction for a deadlock: when another note of the invoice is
+ * being accepted or resent, or when another draft of it moves to the numbering of the credit note
+ * being issued. A deadlock is retried: this transaction runs again or, when that of an
+ * Idempotency-Key wraps it, the whole request does (HandleIdempotency).
  * The same transaction records the issued event, which starts the electronic document chain:
  * generating and signing the XML, sending it to the DIAN (the local simulator) and recording the
  * answer all run in the queue.
@@ -97,21 +100,28 @@ final class IssueDocument
     public function __invoke(string $documentId, ?User $actor = null): Document
     {
         $started = hrtime(true);
-        $document = DB::transaction(function () use ($documentId, $actor): Document {
-            // 1. The document. A second click waits here, then finds it issued.
+        [$numberingId, $invoiceId] = $this->lockedFirst($documentId);
+        $document = DB::transaction(function () use ($documentId, $actor, $numberingId, $invoiceId): Document {
+            // 1. A note: its numbering, and then the invoice it corrects. A draft refers to both, and the
+            // database locks them in that order when it is created, and then its place next to the notes
+            // of the invoice, which the checks below also lock.
+            $template = $numberingId === null ? null : $this->lockNumbering($numberingId);
+            $invoice = $invoiceId === null ? null : Document::query()->whereKey($invoiceId)->lockForUpdate()->first();
+
+            // 2. The document. A second click waits for it, or for what a note locks before it, and then
+            // finds it issued. From here on it is what this row says, not what was read before the locks.
             $document = Document::query()->whereKey($documentId)->lockForUpdate()->firstOrFail();
 
             if (! $document->isDraft()) {
                 throw new ConflictHttpException(__("billing::errors.issued.{$document->type->value}"));
             }
 
-            $document->load('contact.municipality.department');
+            if ($document->isNote()) {
+                $template = $this->currentNumbering($document, $template);
+                $invoice = $this->corrected($invoice);
+            }
 
-            // 2. A note: its numbering, and then the invoice it corrects. A draft refers to both, and the
-            // database locks them in that order when it is created, and then its place next to the notes
-            // of the invoice, which the checks below also lock.
-            $template = $document->isNote() ? $this->lockNumbering($document) : null;
-            $invoice = $document->isNote() ? $this->lockInvoice($document) : null;
+            $document->load('contact.municipality.department');
 
             // The system sets the moment of issue: Colombian date and time with its offset, UTC instant.
             $now = Carbon::now();
@@ -139,7 +149,7 @@ final class IssueDocument
 
             // 3. The numbering. An invoice locks it only now, so the other issues of the range wait as
             // little as they can. From here on every write is serialized by these locks.
-            $template = $this->numberingToUse($document, $template ?? $this->lockNumbering($document));
+            $template = $this->numberingToUse($document, $document->isNote() ? $template : $this->currentNumbering($document));
 
             if ($invoice !== null) {
                 $this->balances->assertReceivableFits($document, $invoice, $totals->amountDue);
@@ -376,13 +386,9 @@ final class IssueDocument
         return $errors;
     }
 
-    /** The invoice a note corrects, locked until the transaction ends. */
-    private function lockInvoice(Document $note): Document
+    /** The invoice a note corrects, already locked, which must be an issued one. */
+    private function corrected(?Document $invoice): Document
     {
-        $invoice = $note->related_document_id === null
-            ? null
-            : Document::query()->whereKey($note->related_document_id)->lockForUpdate()->first();
-
         if ($invoice === null || $invoice->type !== DocumentType::Invoice || $invoice->isDraft()) {
             throw ValidationException::withMessages(['related_document_id' => [__('billing::errors.choose_invoice')]]);
         }
@@ -482,12 +488,44 @@ final class IssueDocument
             ->first(['id'])?->id;
     }
 
-    /** The numbering the document will take, locked until the transaction ends. */
-    private function lockNumbering(Document $document): ?NumberTemplate
+    /**
+     * What a note locks before its own row: its numbering and the invoice it corrects, by their ids.
+     * Both are null for an invoice, which locks nothing before its row.
+     *
+     * They are read before the transaction starts, and without a lock. Inside it, this would be its
+     * first plain read, and MySQL shows a transaction the data as it was at that moment: an issue
+     * would then check what it read before it had to wait. The invoice of a note never changes, and
+     * its numbering is compared with the one of the locked row (currentNumbering), in every attempt.
+     *
+     * @return array{string|null, string|null}
+     */
+    private function lockedFirst(string $documentId): array
+    {
+        $document = Document::query()->find($documentId, ['id', 'type', 'number_template_id', 'related_document_id']);
+
+        return $document?->isNote() === true ? [$this->numberingId($document), $document->related_document_id] : [null, null];
+    }
+
+    /** A numbering, locked until the transaction ends. */
+    private function lockNumbering(string $id): ?NumberTemplate
+    {
+        return NumberTemplate::query()->whereKey($id)->lockForUpdate()->first();
+    }
+
+    /**
+     * The numbering that the locked document takes, locked until the transaction ends. A note comes
+     * with the one it locked before its row. A change of the draft can have given it another one
+     * meanwhile: then that one is locked now, and the other gives no number.
+     */
+    private function currentNumbering(Document $document, ?NumberTemplate $locked = null): ?NumberTemplate
     {
         $id = $this->numberingId($document);
 
-        return $id === null ? null : NumberTemplate::query()->whereKey($id)->lockForUpdate()->first();
+        return match (true) {
+            $id === null => null,
+            $id === $locked?->id => $locked,
+            default => $this->lockNumbering($id),
+        };
     }
 
     /** The numbering, already locked, once the document can take its next number. */

@@ -43,9 +43,9 @@ final class InvoiceReceivables
      * lock was granted: a note accepted meanwhile would be missed, and the wrong balance stored.
      *
      * The read waits for a transaction that holds a note of the invoice, such as the delivery's while
-     * it draws the note's PDF. The acceptance, the issue and the resend of a note hold it too, and then
-     * wait for the invoice: that is a deadlock, and the database ends one of the two. Its transaction
-     * runs again, or its whole request when it has an Idempotency-Key.
+     * it draws the note's PDF. The acceptance and the resend of a note hold it too, and then wait for
+     * the invoice: that is a deadlock, and the database ends one of the two. Its transaction runs
+     * again, or its whole request when it has an Idempotency-Key.
      */
     public function calculate(Document $invoice): BigDecimal
     {

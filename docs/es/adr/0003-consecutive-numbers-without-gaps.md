@@ -2,7 +2,7 @@
 
 [English](../../adr/0003-consecutive-numbers-without-gaps.md) · **Español**
 
-<!-- Traducción de docs/adr/0003-consecutive-numbers-without-gaps.md con SHA-256 94616a5944116f8800688022736134d2204e107246146caed865ddc68f99101f. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/adr/0003-consecutive-numbers-without-gaps.md con SHA-256 f912d5a540feb63d9ac40469c0f6bc795ffc84ac8f937b538320748f035c2430. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 - Estado: aceptada
 - Fecha: 2026-12-14
@@ -20,7 +20,7 @@ Un rango de numeración es un tramo de números que autoriza la DIAN. Sus factur
 
 ## Decisión
 
-La opción 1. Un borrador no tiene número. [`IssueDocument.php`](../../../backend/app/Modules/Billing/Services/IssueDocument.php) bloquea la fila del documento y luego la del rango (`SELECT … FOR UPDATE`), así que las emisiones de un mismo rango hacen fila por él. Una nota también bloquea la factura que corrige, después del rango, en el orden en que un borrador nuevo de una nota los nombra. La emisión toma el siguiente número del rango y lo avanza en la misma transacción. Una falla revierte el número junto con todo lo demás. Las notas crédito de una factura que se emiten a la vez todavía pueden caer en un deadlock, y también la emisión de una nota con la aceptación de otra de su factura, o con un pago de la factura que se registra o se anula. Después de uno, la transacción corre otra vez, hasta cinco intentos en total, o la petición entera cuando lleva una `Idempotency-Key`. [Decisiones de diseño](../architecture.md#decisiones-de-diseño) da el detalle.
+La opción 1. Un borrador no tiene número. [`IssueDocument.php`](../../../backend/app/Modules/Billing/Services/IssueDocument.php) bloquea la fila de una factura y luego la de su rango (`SELECT … FOR UPDATE`), así que las emisiones de un mismo rango hacen fila por él. Una nota bloquea su rango, después la factura que corrige y, de última, su propia fila. Un borrador nuevo de una nota nombra los dos primeros en ese orden. Así que las notas de una factura que se emiten a la vez también hacen fila, y la que espera no tiene bloqueada ninguna nota que otra lea. La emisión toma el siguiente número del rango y lo avanza en la misma transacción. Una falla revierte el número junto con todo lo demás. La emisión de una nota crédito todavía puede caer en un deadlock con la aceptación o el reenvío de otra nota de su factura, y con un cambio que pasa otro borrador de la factura a su rango. Después de uno, la transacción corre otra vez, hasta cinco intentos en total, o la petición entera cuando lleva una `Idempotency-Key`. [Decisiones de diseño](../architecture.md#decisiones-de-diseño) da el detalle.
 
 ## Consecuencias
 
