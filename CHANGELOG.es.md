@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 3704e42a404fd9f64e083859adf44b5f6ab12e2689b5007e762a48cfcf1f4002. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 812fe108e85e687bb4c1dda33e9b29cd1373d9b013863ffb2d24597c5bce522a. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -193,6 +193,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - Dos pruebas de la aplicación web abren las listas de clientes y de ítems del editor de facturas, y leen cada nombre entero en su texto emergente (`InvoiceEditor.test.ts`). Antes de este arreglo, las dos fallan: ninguna opción tenía texto emergente. docs/es/limitations.md dice ahora qué listas abre la revisión de la disposición.
 - Cuatro pruebas de la aplicación web hacen fallar la vista previa del editor de facturas (`InvoiceEditor.test.ts`): por la cantidad de una línea, por las líneas en conjunto, por las observaciones, y con un 429, sin conexión o con una respuesta que no da la razón. Mientras no hay nada resaltado, los totales tienen que dar lo que dijo la API, o decir que algo salió mal. Cuando un guardado resalta un valor, piden corregirlo, hasta que su línea se va. Antes de este arreglo, las cuatro fallan: los totales pedían corregir valores resaltados cuando no había ninguno.
 - Doce pruebas de la aplicación web leen el botón de Enviar de nuevo mientras envía (`SendAgainDialog.test.ts`), con el correo con el que abre el diálogo y con otro escrito a mano: para una factura, una nota crédito y una nota débito, en inglés y en español. Antes de este arreglo, las doce fallan: el texto no traía ningún correo. La revisión de la disposición también mide el diálogo mientras envía. Con el texto en una sola línea falla: el botón se salía del diálogo.
+- `make cloud-check` ya no espera 5 segundos fijos en su paso de las rotaciones antes de contar, en los registros de las funciones, las funciones que volvieron a leer su secreto. Lee los registros hasta que aparece la primera de esas líneas, por un máximo de 30 segundos, y su informe dice cuánto esperó. Revisa lo mismo que antes: al menos una función en caliente tiene que haber vuelto a leer su secreto.
 
 ### Prueba de carga
 

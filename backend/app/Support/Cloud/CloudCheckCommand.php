@@ -133,6 +133,9 @@ final class CloudCheckCommand extends Command
      */
     private const int DRAIN_SECONDS = 90;
 
+    /** Seconds rotation waits for a log line of a function that read its secret again. */
+    private const int REFRESH_SECONDS = 30;
+
     private int $failures = 0;
 
     public function handle(EmulatedCloud $cloud): int
@@ -846,14 +849,24 @@ final class CloudCheckCommand extends Command
             $this->line("   Rotation 2: the secret moved from {$from} to {$to}, which got a new password: the warm functions that hold its old one must read their secret again.");
             $this->traffic($temporary, $customer, $key, 'After the second rotation');
 
-            sleep(5);
+            // The functions' log groups may not hold those lines yet when the traffic ends: the step reads them
+            // until the first one shows, for up to REFRESH_SECONDS.
             $refreshes = [];
+            $waitStarted = microtime(true);
 
-            foreach (['api', 'chain', 'webhooks', 'relay', 'scheduler'] as $function) {
-                $refreshes[$function] = $cloud->logEvents("dian-einvoice-local-{$function}", 'they were read again from Secrets Manager', $since);
-            }
+            do {
+                foreach (['api', 'chain', 'webhooks', 'relay', 'scheduler'] as $function) {
+                    $refreshes[$function] = $cloud->logEvents("dian-einvoice-local-{$function}", 'they were read again from Secrets Manager', $since);
+                }
 
-            $this->verify(array_sum($refreshes) > 0, sprintf('The warm functions whose password the rotation replaced read their secret again and retried once: %s (log lines since the second rotation).', implode(', ', array_map(fn (string $function, int $count): string => "{$function} {$count}", array_keys($refreshes), $refreshes))));
+                if (array_sum($refreshes) > 0) {
+                    break;
+                }
+
+                usleep(500_000);
+            } while (microtime(true) - $waitStarted < self::REFRESH_SECONDS);
+
+            $this->verify(array_sum($refreshes) > 0, sprintf('The warm functions whose password the rotation replaced read their secret again and retried once: %s (log lines since the second rotation; the step waited %.1f s for the first).', implode(', ', array_map(fn (string $function, int $count): string => "{$function} {$count}", array_keys($refreshes), $refreshes)), microtime(true) - $waitStarted));
             $this->verify(DB::table('failed_jobs')->count() === $failed, sprintf('No job failed during the rotations (%d failed jobs before and after).', $failed));
 
             foreach (OutboxSubscribers::CHANNELS as $channel) {
