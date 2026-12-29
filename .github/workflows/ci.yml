@@ -186,6 +186,8 @@ jobs:
         run: make test-tools
       - name: CUFE, CUDE, XSD and signatures, the AttachedDocument's included (make dian-check)
         run: make dian-check
+      - name: The AttachedDocument, the PDF and the email of a demo invoice and of the largest one, which goes through the workers (make delivery-check)
+        run: make delivery-check
       - name: Simultaneous payments (make payments-check)
         run: make payments-check
       - name: Public API over HTTP (make api-check)
@@ -214,7 +216,8 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     # With an empty layer cache this job took almost 26 of its first 30 minutes, 17 of them building the images, and the
-    # layout check of make cloud-e2e adds a few more. 40 leaves room for a cold cache; a warm one takes about 10.
+    # layout check of make cloud-e2e adds a few more. 40 leaves room for a cold cache. With a warm one, the four runs of
+    # 2026-12-27 took 15 to 19 minutes, 8 to 10 of them in make cloud-e2e.
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7

@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 9c9a59ae700e730abfcf6e3955504366495261417e4f75557ef289658b1edb0e. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 a4f5ad58af32328173e3fee614c216ce27391e171dfcc20ac02a5d41a361bafb. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -201,6 +201,8 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - Cuatro pruebas de la aplicación web hacen fallar la vista previa del editor de facturas (`InvoiceEditor.test.ts`): por la cantidad de una línea, por las líneas en conjunto, por las observaciones, y con un 429, sin conexión o con una respuesta que no da la razón. Mientras no hay nada resaltado, los totales tienen que dar lo que dijo la API, o decir que algo salió mal. Cuando un guardado resalta un valor, piden corregirlo, hasta que su línea se va. Antes de este arreglo, las cuatro fallan: los totales pedían corregir valores resaltados cuando no había ninguno.
 - Doce pruebas de la aplicación web leen el botón de Enviar de nuevo mientras envía (`SendAgainDialog.test.ts`), con el correo con el que abre el diálogo y con otro escrito a mano: para una factura, una nota crédito y una nota débito, en inglés y en español. Antes de este arreglo, las doce fallan: el texto no traía ningún correo. La revisión de la disposición también mide el diálogo mientras envía. Con el texto en una sola línea falla: el botón se salía del diálogo.
 - `make cloud-check` ya no espera 5 segundos fijos en su paso de las rotaciones antes de contar, en los registros de las funciones, las funciones que volvieron a leer su secreto. Lee los registros hasta que aparece la primera de esas líneas, por un máximo de 30 segundos, y su informe dice cuánto esperó. Revisa lo mismo que antes: al menos una función en caliente tiene que haber vuelto a leer su secreto.
+- El trabajo del stack en la integración continua, End-to-end test and checks, ahora corre `make delivery-check` después de `make dian-check`: el AttachedDocument contra su XSD, el PDF leído con poppler y el correo en el buzón local, de una factura de la demo y de la más grande, que los workers de la cola llevan al correo de su cliente en los dos idiomas. Antes solo corría en `make checks`, en una máquina. docs/es/coverage.md nombra el trabajo en la fila de `delivery:check`.
+- El comentario del tiempo límite del trabajo de la nube emulada decía que una ejecución con la caché de capas tibia tarda unos 10 minutos. Ahora da las cuatro ejecuciones del 27 de diciembre de 2026: de 15 a 19 minutos, de 8 a 10 de ellos en `make cloud-e2e`.
 
 ### Prueba de carga
 
