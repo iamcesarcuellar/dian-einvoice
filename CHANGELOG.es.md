@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 a9d738e56bc8bbea656a14a4b1305d4df467078797733be0650fcb084807d2af. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 e5796b8c6a84297ea9119a645130b8f38929ee1f04f2761027459638c0a2a3a7. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -23,6 +23,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - El backend pasa a aws/aws-sdk-php 3.415.6 y a bref/bref 3.0.18, y sus pruebas a phpunit/phpunit 13.5.5. PHPUnit 13.5.5 pide phpunit/php-code-coverage 14.7.0, sebastian/comparator 8.4.1 y sebastian/diff 9.0.2 o posteriores, y php-code-coverage 14.7.0 pide sebastian/complexity 6.0.1 o posterior. El archivo de bloqueo toma esas cuatro versiones.
 - El formateador del backend pasa a laravel/pint 1.33.0. Su análisis estático pasa a larastan/larastan 3.16.0, que pide PHPStan 2.4.0 o posterior, y con él a phpstan/phpstan 2.4.0. Con ellos, `make analyse` reportó un error, en el seeder de la demo. El seeder ahora lee de otra manera el pago de cada factura, y los datos de ejemplo son los mismos.
 - La imagen de las funciones se construye sobre bref/php-85 3.0.13, que trae PHP 8.5.14 en lugar de la 8.5.13.
+- La imagen de PHP del backend queda fijada. `backend/Dockerfile` nombra dunglas/frankenphp 1.14.3-php8.5.14-alpine, con FrankenPHP 1.14.3 y PHP 8.5.14, y redis 6.4.0. El 28 de diciembre de 2026, esa etiqueta y la móvil que reemplaza, `1-php8.5-alpine`, nombraban la misma imagen, y la imagen instalaba redis 6.4.0 cuando no se le pedía ninguna versión. Construida sin la caché de capas, la imagen del stack local informa esas tres versiones. Una construcción ya no cambia ninguna sin un commit. CONTRIBUTING.md dice cómo subirlas: a mano, juntas, y con una construcción sin la caché primero.
 - cross-spawn 7.1.2 cierra GHSA-ghv9-86vm-4v8m (crítico), GHSA-m6qr-m48x-3xhh y GHSA-w3gc-668g-rf8f (altos) en la aplicación web, el simulador, la app de CDK y las funciones. Lo trae ESLint en los tres primeros, y osls en las funciones.
 - minimatch 11.0.12 cierra GHSA-3924-r96c-gp9w (bajo) en la aplicación web, el simulador y la app de CDK. La app de CDK pasa a aws-cdk-lib 2.279.0, que trae esa versión empaquetada dentro en lugar de la 11.0.9, y `npm audit` no encuentra ahí ningún aviso.
 - dompurify 3.5.1 cierra GHSA-hrxw-jjj6-2g2j (alto) en las herramientas de navegador del repositorio, que lo reciben a través de Mermaid.

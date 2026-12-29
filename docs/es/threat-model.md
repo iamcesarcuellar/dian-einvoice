@@ -2,7 +2,7 @@
 
 [English](../threat-model.md) · **Español**
 
-<!-- Traducción de docs/threat-model.md con SHA-256 a7ecad367bbb190ddd6737e1d638706a1eb8d20e03c04cfb71a1d46d069f1264. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/threat-model.md con SHA-256 0b3bd641d7396ba2b0aac656f332d9f7d9c74f231438224fe681690591b38e7a. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página modela la plataforma tal como corre aquí:
 
@@ -85,7 +85,7 @@ La etapa de producción agrega, como código, una red privada y una base de dato
 | Secretos de la nube en archivos o plantillas | Secrets Manager genera APP_KEY, que nunca está en una plantilla. Al arrancar, se carga en el entorno del proceso, y se guarda hasta 5 minutos en un archivo que solo puede leer el usuario del contenedor. backend/.env.cloud tiene nombres, no secretos. | CloudAdaptersTest, pruebas de CDK, make cloud-check |
 | Un despliegue de alguien que no debería desplegar, o desde un fork, una rama o una llave robada | Ninguna llave de larga duración: OpenID Connect, con credenciales por una hora. La política de confianza nombra exactamente un entorno de un repositorio, con revisores obligatorios. Un despliegue a la vez. El rol solo tiene lo que necesitan los pasos de scripts/deploy.sh, sobre los recursos del proyecto. No cambia ninguna función, rol ni secreto por fuera de CloudFormation, y el pipeline nunca despliega su propio stack. | delivery.test.ts, actionlint |
 | Una migración que rompe la versión que sigue corriendo mientras se despliegan las funciones | La función de consola recibe primero la imagen nueva, y corre las migraciones antes de que las demás funciones tomen la imagen. make migrations-check rechaza una columna o una tabla borrada o renombrada, salvo que la migración nombre la versión desde la cual el cambio es seguro. La base de datos solo avanza. | MigrationSafetyTest, OperationCommandsTest |
-| Una dependencia vulnerable o incompatible, o un secreto en un commit | Archivos de bloqueo; el trabajo de seguridad de la integración continua (avisos altos y críticos, GPL o AGPL en las dependencias de producción, gitleaks sobre el historial); Dependabot; imágenes fijadas | make security |
+| Una dependencia vulnerable o incompatible, o un secreto en un commit | Archivos de bloqueo; el trabajo de seguridad de la integración continua (avisos altos y críticos, GPL o AGPL en las dependencias de producción, gitleaks sobre el historial); Dependabot; imágenes nombradas con una versión exacta, salvo cinco que siguen una línea de versiones (composer:2, node:26-alpine, python:3.15-alpine, redis:8-alpine y mysql:8.4) | make security |
 
 ## Riesgos que quedan
 

@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.md) · **Español**
 
-<!-- Traducción de CONTRIBUTING.md con SHA-256 b5b9002d1b5052ba997ef174daa5fa69d8e8e0600dedd4708f9a773eea1d0697. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CONTRIBUTING.md con SHA-256 7e64230e3f90c8949c8d9bc4a525ba36c4e863b57738153201ce3ce979bc3d7e. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Gracias por tomarte el tiempo. dian-einvoice es un proyecto personal de referencia que mantiene una sola persona. Por eso, a un cambio se le pide que cada afirmación del README siga siendo cierta y cada revisión siga en verde.
 
@@ -24,6 +24,7 @@ Gracias por tomarte el tiempo. dian-einvoice es un proyecto personal de referenc
 - **Sellar una traducción.** Cada traducción escrita a mano lleva el SHA-256 de su original, en un comentario bajo su línea de cambio de idioma (NOTICE.es.txt, en su última línea). Cuando la traducción ya dice lo que dice el original, `make docs-stamp` escribe el nuevo SHA-256 en cada traducción cuyo código, enlaces, cifras y estructura coinciden con los de su original, y en ninguna otra.
 - **La referencia de la API en español.** Un cambio en el código de la API o en su PHPDoc cambia la referencia: `make openapi` vuelve a escribir openapi.json y openapi.es.json, y `make test-backend` falla hasta que los dos coincidan con el código. Un texto en inglés de la referencia que sea nuevo o que cambie necesita su español en `backend/resources/api-reference/es.json`, una entrada por cada párrafo, elemento de lista, fila de tabla o encabezado. `make docs-check` nombra cada bloque que se quede sin la suya.
 - **Playwright se actualiza en bloque.** `@playwright/test` en `e2e/package.json` y la imagen de Playwright en `compose.yaml` deben tener la misma versión, así que Dependabot no propone ninguno de los dos: sube los dos a mano, en un solo cambio.
+- **La imagen de PHP del backend se sube a mano.** `backend/Dockerfile` nombra una etiqueta exacta de FrankenPHP, que trae el parche de PHP, y una versión exacta de la extensión redis. Con una etiqueta así, Dependabot solo propone un FrankenPHP más nuevo para el mismo parche de PHP, y no lee la versión de ninguna extensión. Sube el parche de PHP y la versión de redis a mano, en un solo cambio, y construye primero la imagen sin la caché de capas: `docker compose build --no-cache --pull api`. Una capa en caché esconde una versión de redis que el instalador de la imagen no sabe compilar.
 
 ## Revisiones
 

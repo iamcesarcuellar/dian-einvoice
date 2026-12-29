@@ -17,10 +17,10 @@
 # production: queue:work needs it to enforce --timeout and to stop gracefully on SIGTERM, the outbox relay
 # to stop between batches, and the consumer functions to stop a job that outlives its timeout;
 # billing:stress and payments:check also use it to fork, and are development tools.
-FROM dunglas/frankenphp:1-php8.5-alpine AS production
+FROM dunglas/frankenphp:1.14.3-php8.5.14-alpine AS production
 
 # expose_php off: answers do not name the PHP version (X-Powered-By).
-RUN install-php-extensions pdo_mysql intl zip pcntl redis \
+RUN install-php-extensions pdo_mysql intl zip pcntl redis-6.4.0 \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && printf 'expose_php = Off\n' > "$PHP_INI_DIR/conf.d/zz-security.ini" \
     && chmod -R a+rwX /config /data
