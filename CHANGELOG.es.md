@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 812fe108e85e687bb4c1dda33e9b29cd1373d9b013863ffb2d24597c5bce522a. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 0c2f3d8886ab3a41a1249a480a600aa1cb6dba57d809dc7327eab47128fd323b. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -43,6 +43,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - `make clean-images` lista las imágenes que dejaron las compilaciones anteriores, cada una con lo que libera, luego las borra y dice cuánto liberó. `LIST=1` solo las lista. Conserva las imágenes `:latest` y la imagen de las funciones que está desplegada, nunca hace prune y nunca fuerza: una imagen que usa un contenedor se queda, y el comando lo dice.
 - `make nuke` borra todas las imágenes construidas para este proyecto, como dice. Antes no alcanzaba las imágenes que nombra compose.yaml (la app de CDK, las herramientas de las funciones, las funciones y cfn-lint), la imagen de desarrollo del simulador ni las imágenes subidas al emulador.
 - Una prueba corre `scripts/images.sh` contra un sustituto de Docker: lo que cada comando borra y conserva, una imagen que usa un contenedor, y ningún prune ni force. La corren `make cdk-check` y `make test`.
+- `make cloud-clean` dejaba una etiqueta en Docker: `localhost:8604/000000000000/us-east-1/dian-einvoice-local-functions:<tag>`, el nombre con el que `make cloud-up` subió la imagen de las funciones, sobre la misma imagen que `dian-einvoice-lambda:latest`. No ocupaba disco. Ahora `make cloud-clean` termina quitándole a la imagen esa etiqueta y su digest (`scripts/images.sh after-clean`). No borra ninguna imagen: `dian-einvoice-lambda:latest` se queda. Una imagen de las funciones que solo nombra ese repositorio también se queda, para `make clean-images`, y el comando lo dice. La prueba del script tiene un caso más para esto, así que la app de CDK y las funciones tienen 207 pruebas.
 
 ### Correcciones
 

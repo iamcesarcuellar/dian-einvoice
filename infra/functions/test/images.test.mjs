@@ -1,8 +1,8 @@
 // scripts/images.sh, the removal of the images this project's earlier builds left behind (make clean-images, make
-// nuke, and the functions step of scripts/deploy.sh in the local stage), against a stand-in for the docker command
-// line that keeps its images in a file: what each action removes, what it keeps (the :latest images, the functions
-// image deployed, an image that also carries a reference of something else, every image of another project and every
-// public one), Docker refusing an image a container uses, and that it never prunes and never forces.
+// nuke, make cloud-clean, and the functions step of scripts/deploy.sh in the local stage), against a stand-in for the
+// docker command line that keeps its images in a file: what each action removes, what it keeps (the :latest images, the
+// functions image deployed, an image that also carries a reference of something else, every image of another project
+// and every public one), Docker refusing an image a container uses, and that it never prunes and never forces.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
@@ -117,12 +117,12 @@ const calls = []
 
 /**
  * Runs scripts/images.sh against the stand-in, in a folder of its own that holds infra/functions/.image. With compose
- * null, docker compose fails as it does without backend/.env.
+ * null, docker compose fails as it does without backend/.env. more: images the machine holds besides its own.
  */
-function run(action, image, compose = ['dian-einvoice-api', 'dian-einvoice-cdk:latest', 'dian-einvoice-lambda:latest', 'dian-einvoice-simulator-dev', 'dian-einvoice-web', 'mysql:8.4', 'nginx:1.31.10-alpine-slim']) {
+function run(action, image, compose = ['dian-einvoice-api', 'dian-einvoice-cdk:latest', 'dian-einvoice-lambda:latest', 'dian-einvoice-simulator-dev', 'dian-einvoice-web', 'mysql:8.4', 'nginx:1.31.10-alpine-slim'], more = {}) {
   const folder = mkdtempSync(join(tmpdir(), 'images-'))
   const bin = join(folder, 'bin')
-  const images = machine()
+  const images = { ...machine(), ...more }
   mkdirSync(bin)
   mkdirSync(join(folder, 'infra/functions'), { recursive: true })
   writeFileSync(join(bin, 'docker'), WRAPPER)
@@ -212,8 +212,29 @@ describe('scripts/images.sh', () => {
     assert.deepEqual(result.left, ['used', ...UNTOUCHED])
   })
 
+  it('for make cloud-clean, takes the references to the emulator\'s repository off the image that keeps a name of this project, and deletes no image', () => {
+    const mixed = { id: `sha256:${'14'.repeat(32)}`, created: '2026-12-11T10:00:00Z', tags: [`${PUSHED}:4444`, 'someone/else:2'], digests: [], labels: null, inUse: false, unique: 10e6 }
+    const result = run('after-clean', undefined, undefined, { mixed })
+
+    assert.equal(result.status, 0, result.stderr)
+    assert.deepEqual(result.removals, [`${PUSHED}:2222`, `${PUSHED}@${NEW}`])
+    assert.equal(result.left.length, 14)
+    assert.deepEqual(result.references('lambda'), ['dian-einvoice-lambda:latest'])
+    assert.deepEqual(result.references('previous'), result.images.previous.tags.concat(result.images.previous.digests))
+    assert.deepEqual(result.references('pulled'), result.images.pulled.digests)
+    assert.deepEqual(result.references('mixed'), mixed.tags)
+    assert.deepEqual(result.stdout.trim().split('\n'), [
+      `Removed ${PUSHED}:2222.`,
+      `Removed ${PUSHED}@${NEW}.`,
+      `Kept ${PUSHED}:3333: its image has no other reference. make clean-images removes it.`,
+      `Kept ${PUSHED}@${OLD}: its image has no other reference. make clean-images removes it.`,
+      `Kept ${PUSHED}@${OLDER}: its image has no other reference. make clean-images removes it.`,
+      `Kept ${PUSHED}:4444: its image also carries a reference of something else.`,
+    ])
+  })
+
   it('removes nothing, and says so, when docker compose cannot list the images this project builds', () => {
-    for (const action of ['list', 'remove', 'remove-all']) {
+    for (const action of ['list', 'remove', 'after-clean', 'remove-all']) {
       const result = run(action, undefined, null)
 
       assert.equal(result.status, 1, result.stdout)
@@ -234,12 +255,13 @@ describe('scripts/images.sh', () => {
     assert.doesNotMatch(readFileSync(script, 'utf8'), /docker [^\n]*(\bprune\b|--force|\s-f\b)/)
   })
 
-  it('is what make clean-images and make nuke run, and the functions step of the local stage', () => {
+  it('is what make clean-images, make nuke and make cloud-clean run, and the functions step of the local stage', () => {
     const makefile = readFileSync(join(root, 'Makefile'), 'utf8')
     const deploy = readFileSync(join(root, 'scripts/deploy.sh'), 'utf8')
 
     assert.match(makefile, /^clean-images: ## Clean up \| .*\n\t@sh scripts\/images\.sh \$\(if \$\(LIST\),list,remove\)$/m)
     assert.match(makefile, /^nuke: [^\n]*\n(\t[^\n]*\n)*\t@sh scripts\/images\.sh remove-all$/m)
+    assert.match(makefile, /^cloud-clean: [^\n]*\n(\t[^\n]*\n)*\t@sh scripts\/images\.sh after-clean$/m)
     assert.match(deploy, /functions \| rollback-image\)\n\s+image="\$\{argument:[^\n]*\n\s+osls_deploy "--param=image=\$image"\n\n\s+if \[ "\$stage" = local \]; then\n(\s+#[^\n]*\n)+\s+sh scripts\/images\.sh after-deploy "\$image"/)
   })
 })

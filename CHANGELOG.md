@@ -41,6 +41,7 @@ The dependencies brought up to date, with every high and critical advisory close
 - `make clean-images` lists the images that earlier builds left behind, each with the size it frees, then removes them and says how much it freed. `LIST=1` only lists them. It keeps the `:latest` images and the functions image deployed, never prunes and never forces: an image that a container uses stays, and the target says so.
 - `make nuke` removes every image built for this project, as it says. Before, it missed the images compose.yaml names (the CDK app, the functions' tooling, the functions and cfn-lint), the simulator's development image and the images pushed to the emulator.
 - A test runs `scripts/images.sh` against a stand-in for Docker: what each target removes and keeps, an image that a container uses, and no prune or force. `make cdk-check` and `make test` run it.
+- `make cloud-clean` left a tag behind in Docker: `localhost:8604/000000000000/us-east-1/dian-einvoice-local-functions:<tag>`, the name `make cloud-up` pushed the functions image under, on the same image as `dian-einvoice-lambda:latest`. It took no disk. Now `make cloud-clean` ends by taking that tag and its digest off the image (`scripts/images.sh after-clean`). It deletes no image: `dian-einvoice-lambda:latest` stays. A functions image that only that repository names stays too, for `make clean-images`, and the target says so. The script's test has one more case for it, so the CDK app and the functions have 207 tests.
 
 ### Fixes
 

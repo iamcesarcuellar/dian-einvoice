@@ -492,7 +492,10 @@ cloud-down: ## Emulated cloud | Stop the emulated cloud and keep its state
 
 # Like cloud-down, and also remove the state of the emulated cloud: the volume of the emulator (every resource of the
 # local stage, the documents, the emails, the keys and the secrets), the volume of the registry behind its ECR, its
-# database with its two identities (scripts/cloud/clean.sql), and the settings make cloud-up wrote.
+# database with its two identities (scripts/cloud/clean.sql), and the settings make cloud-up wrote. Docker then lets go
+# of its references to the functions' repository in that registry, the tag make cloud-up pushed the functions image
+# under and its digest (scripts/images.sh after-clean). It deletes no image: dian-einvoice-lambda:latest, the same
+# image, stays.
 cloud-clean: ## Emulated cloud | Stop the emulated cloud and remove its state
 	$(CLOUD) up -d --wait db
 	$(COMPOSE) exec -T db sh -c 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -uroot' < scripts/cloud/clean.sql
@@ -502,6 +505,7 @@ cloud-clean: ## Emulated cloud | Stop the emulated cloud and remove its state
 	docker volume rm --force dian-einvoice_floci-data
 	@sh scripts/cloud/containers.sh remove-volumes
 	rm -f infra/functions/.env.cloud infra/functions/.image
+	@sh scripts/images.sh after-clean
 
 # In the emulated cloud (make cloud-up first), on temporary companies of its own, deleted at the end, every step in
 # the console function: no process of the application running all the time, the bundle of the RDS certificate

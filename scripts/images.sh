@@ -1,6 +1,7 @@
 #!/bin/sh
-# The Docker images this project's earlier builds left behind, and their removal: make clean-images, make nuke, and the
-# functions step of scripts/deploy.sh in the local stage. An image is this project's when one of its references is:
+# The Docker images this project's earlier builds left behind, and their removal: make clean-images, make nuke, make
+# cloud-clean, and the functions step of scripts/deploy.sh in the local stage. An image is this project's when one of its
+# references is:
 #
 #   - a tag of a repository compose.yaml builds, dian-einvoice-<service>;
 #   - the functions' repository in the local emulator, localhost:8604/000000000000/us-east-1/dian-einvoice-local-functions:
@@ -20,6 +21,9 @@
 #   sh scripts/images.sh after-deploy <image>   the same for what make cloud-up builds and pushes: the functions images
 #                                               except <image>, which every function runs now, and the untagged images
 #                                               of cdk, functions and lambda
+#   sh scripts/images.sh after-clean            once make cloud-clean removed the emulator's registry: Docker's references to
+#                                               the functions' repository there, the tag make cloud-up pushed the image under
+#                                               and its digest. It removes references only, never an image
 #   sh scripts/images.sh remove-all             every image of this project, the :latest ones included (make nuke)
 set -eu
 
@@ -31,9 +35,10 @@ pushed="localhost:8604/000000000000/us-east-1/dian-einvoice-local-functions"
 case "$action" in
   list | remove) scope=earlier ;;
   after-deploy) scope=cloud ;;
+  after-clean) scope=pushed ;;
   remove-all) scope=all ;;
   *)
-    echo "usage: sh scripts/images.sh list|remove [<image>]|after-deploy <image>|remove-all" >&2
+    echo "usage: sh scripts/images.sh list|remove [<image>]|after-deploy <image>|after-clean|remove-all" >&2
     exit 2
     ;;
 esac
@@ -108,6 +113,45 @@ fi
 
 # shellcheck disable=SC2086
 details=$(docker image inspect --format '{{.Id}} {{.Created}}{{range .RepoTags}} tag={{.}}{{end}}{{range .RepoDigests}} digest={{.}}{{end}}' $ids)
+# make cloud-clean removed the emulator's registry, so Docker lets go of its references to the functions' repository
+# there: the tag make cloud-up pushed the image under, and its digest. A reference goes only from an image that keeps
+# one of this project's repositories, as dian-einvoice-lambda:latest does, so no image is deleted. An image that only
+# that repository names stays for make clean-images, and the script says so.
+if [ "$scope" = pushed ]; then
+  pushes=$(echo "$details" | awk -v repositories="$repositories" -v pushed="$pushed" "$kinds"'
+    {
+      own = ""; project = 0; foreign = 0
+      for (i = 3; i <= NF; i++) {
+        reference = substr($i, index($i, "=") + 1); k = kind(repository(reference))
+        if (k == "functions") own = own " " reference; else if (k == "project") project++; else foreign++
+      }
+      decision = foreign > 0 ? "foreign" : (project > 0 ? "untag" : "alone")
+      count = split(own, names, " ")
+      for (i = 1; i <= count; i++) print decision, names[i]
+    }')
+
+  if [ -z "$pushes" ]; then
+    echo "Docker holds no reference to the functions' repository in the emulator."
+    exit 0
+  fi
+
+  echo "$pushes" | while read -r decision reference; do
+    if [ "$decision" = foreign ]; then
+      echo "Kept $reference: its image also carries a reference of something else."
+    elif [ "$decision" = alone ]; then
+      echo "Kept $reference: its image has no other reference. make clean-images removes it."
+    elif docker image inspect "$reference" >/dev/null 2>&1; then
+      # Docker drops a repository's digest with its last tag: the reference may be gone already.
+      if reason=$(docker image rm "$reference" 2>&1 >/dev/null); then
+        echo "Removed $reference."
+      else
+        echo "Kept $reference: $reason"
+      fi
+    fi
+  done
+  exit 0
+fi
+
 # The service an image with no reference was built for: those come from compose, with its labels.
 services=$(echo "$details" | awk 'NF == 2 { print $1 }' | while read -r id; do
   docker image inspect --format '{{.Id}} {{index .Config.Labels "com.docker.compose.service"}}' "$id"
