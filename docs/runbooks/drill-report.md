@@ -8,7 +8,7 @@ It was a drill:
 
 - The DIAN was the local simulator, made to fail on purpose with one of its failure modes.
 - The company, its customer and its invoices were synthetic, created for the run and deleted after it.
-- **Every time below is an emulator figure** (Floci 2.5.0 on this machine), not an AWS one.
+- **Every time below is an emulator figure** (Floci 2.5.0 on this machine), not an AWS one. That release stretched each retry to about a minute. Floci 2.7.0 does not, so a run on it is shorter: the README gives the latest one's figures.
 
 The drill rehearses the response in [dead-letters.md](dead-letters.md) and [dian-errors.md](dian-errors.md) end to end, with their own commands. It also measures the time to detect, to notify and to recover.
 
@@ -76,4 +76,4 @@ Of the 168 s, 124 went to the three attempts of each transmission, which the emu
 - **What the company sees.** Once their transmissions gave up, the invoices showed as failed until the redrive, though the platform would retry them. In a long outage, that is hours. A state that says "waiting for the DIAN" would tell the truth. That is a product change, not an infrastructure one.
 - **The local stage's retries** (2 and 5 s) keep the drill short. In prod there are five retries over about three minutes, then the dead letters. Longer outages need an operator each time; an automatic redrive once `dian:probe` passes is a candidate.
 - **The drill itself**, which this run found a gap in. Earlier runs deleted the temporary company as soon as the invoices were delivered, before the incident invoices' `invoice.delivered` webhooks went out. They counted only the webhooks that existed: 24 of 24, where 29 were owed. Following the journey to its last webhook showed the gap. The fix: the drill waits for every webhook an invoice is owed before it deletes the company, and checks one webhook of each event per invoice.
-- **The emulator** gives a scheduled retry back after its queue's 60 s visibility timeout, whatever the retry's delay. So the retry times are not those AWS would show (docs/limitations.md).
+- **The emulator**, Floci 2.5.0, gave a scheduled retry back after its queue's 60 s visibility timeout, whatever the retry's delay. So the retry times are not those AWS would show (docs/limitations.md).

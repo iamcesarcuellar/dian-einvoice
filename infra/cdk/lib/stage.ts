@@ -132,8 +132,9 @@ export interface DeliverySettings {
 
 /**
  * How the saved queries of Logs Insights reach a stage (stack observability): as resources of the stack, or, where
- * the CloudFormation of the emulator cannot create that type (Floci 2.5.0), in the metadata of its template, from
- * which make cloud-up saves them through the API of Logs (infra/functions/scripts/observability.mjs queries).
+ * the CloudFormation of the emulator could not create that type (Floci 2.5.0; not tried on 2.7.0), in the metadata
+ * of its template, from which make cloud-up saves them through the API of Logs
+ * (infra/functions/scripts/observability.mjs queries).
  */
 export type SavedQueries = 'resources' | 'template-metadata'
 

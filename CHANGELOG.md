@@ -33,11 +33,17 @@ The dependencies brought up to date, with every high and critical advisory close
 - The simulator takes fflate 0.8.4, ESLint 10.17.0, typescript-eslint 8.76.0 and @types/node 26.6.12. The CDK app takes aws-cdk 2.1151.0, cdk-nag 3.1.0, ESLint 10.17.0, typescript-eslint 8.76.0 and @types/node 26.6.12.
 - The functions take osls 4.11.0 and the AWS SDK for JavaScript 3.1194.0, and their tooling @types/node 26.6.12.
 - `make cdk-check` runs cfn-lint 1.64.0, in place of 1.61.0. It reports nothing in the templates of either stage.
-- The local mailbox runs Mailpit v1.35.1, and the emulated cloud's proxy runs nginx 1.31.10. Mailpit's notes for v1.35.1 list one security fix, GHSA-9m8h-fcwh-x67p, and say that it no longer keeps a second copy of each email while the email waits to be stored.
+- The local mailbox runs Mailpit v1.35.1, and the emulated cloud's proxy runs nginx 1.31.11. Mailpit's notes for v1.35.1 list one security fix, GHSA-9m8h-fcwh-x67p, and say that it no longer keeps a second copy of each email while the email waits to be stored. nginx's notes for 1.31.11 list six security fixes.
+- The emulated cloud runs on Floci 2.7.0, in place of 2.5.0. `make cloud-demo`, `make cloud-check`, `make cloud-e2e`, `make cloud-alarm-check` and `make cloud-drill` passed on it, deployed to an empty volume: a volume that 2.5.0 wrote was not tried. The registry behind its ECR stays on registry 2.8.3, and its web console on floci-ui 0.7.0: Floci's notes ask for no other. No workaround for the emulator was retired. What changed with it:
+  - It keeps the visibility a function sets on a record it reports as failed, since 2.6.0. `make cloud-check` now waits for its unreadable message in the dead-letter queue, where it arrived in 21.1 s, and the check took 2 min 29 s where the README gave 3 min 1 s. A transmission's retries come when they are due, so `make cloud-drill` took 116 s where the README gave 271 s. The local stage still retries a transmission twice, and its queues still hide a message for 60 s.
+  - Its CloudFormation keeps every setting of the distribution's behaviors. `edge.mjs reconcile` still runs in `make cloud-up`: it found nothing to apply, and said that it can be retired.
+  - It evaluates the ECR repository's lifecycle policy, and records when each image was pushed.
+  - Each stack's events name the properties that it accepts and does not apply. docs/limitations.md says what was seen with 2.7.0, and what with 2.5.0 only.
+  - Its notes add `stats` to Logs Insights and the nodejs26.x runtime. Run as they are saved, the three saved queries that `make cloud-check` does not run ended as Failed, and the two Node.js functions stay on Node.js 24.
 
 ### Docker images
 
-- Each `make cloud-up` after a change to the backend left the previous functions image behind in Docker. A rebuild of the CDK app's or the functions' tooling left the previous one untagged. Now the deployment's `functions` step removes both once every function runs the new image (`scripts/images.sh`). The registry behind the emulator's ECR keeps every image pushed, so a rollback can still take an earlier one.
+- Each `make cloud-up` after a change to the backend left the previous functions image behind in Docker. A rebuild of the CDK app's or the functions' tooling left the previous one untagged. Now the deployment's `functions` step removes both once every function runs the new image (`scripts/images.sh`). The registry behind the emulator's ECR still holds the images pushed, so a rollback can take an earlier one. Floci 2.7.0 evaluates the repository's lifecycle policy, which keeps the 5 most recent.
 - `make clean-images` lists the images that earlier builds left behind, each with the size it frees, then removes them and says how much it freed. `LIST=1` only lists them. It keeps the `:latest` images and the functions image deployed, never prunes and never forces: an image that a container uses stays, and the target says so.
 - `make nuke` removes every image built for this project, as it says. Before, it missed the images compose.yaml names (the CDK app, the functions' tooling, the functions and cfn-lint), the simulator's development image and the images pushed to the emulator.
 - A test runs `scripts/images.sh` against a stand-in for Docker: what each target removes and keeps, an image that a container uses, and no prune or force. `make cdk-check` and `make test` run it.
@@ -217,7 +223,7 @@ The dependencies brought up to date, with every high and critical advisory close
 ### Documentation
 
 - The README and docs/infrastructure.md name osls 4.11.0, the version the functions run.
-- The README and docs/infrastructure.md name `make clean-images`. docs/infrastructure.md and docs/deployment.md say what each `make cloud-up` removes, and docs/limitations.md says that the registry behind the emulator's ECR keeps every image pushed until `make cloud-clean`.
+- The README and docs/infrastructure.md name `make clean-images`. docs/infrastructure.md and docs/deployment.md say what each `make cloud-up` removes, and docs/limitations.md says what the registry behind the emulator's ECR keeps until `make cloud-clean`.
 - The README counts the new tests of the backend, the web app, the CDK app and the functions.
 - The README's row for `make e2e`, and `make help`, name the browser tests of the unsaved changes warning.
 - docs/limitations.md no longer says that the question leaves out switching companies. It counts the second browser test of the warning among the tests that cover what the tour does not do: that test signs out. The README, docs/infrastructure.md and the Makefile's comments name it with the first.

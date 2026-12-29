@@ -39,7 +39,7 @@ const DATABASE_CONNECTIONS = 60
 const API_GATEWAY_TIMEOUT = 30
 
 /** The exceptions of cdk-nag on the template of the functions, the rule and the resource they are acknowledged on. */
-const NODE_24 = 'Node.js 24, the newest runtime the local emulator runs (Floci 2.5.0 has no image of nodejs26.x), and one definition serves every stage; Node.js 24 is a long-term support line until April 2028. A change of one line of serverless.yml moves it once the emulator runs 26.'
+const NODE_24 = 'Node.js 24, a long-term support line until April 2028, and one definition serves every stage. It was the newest runtime the local emulator ran: Floci 2.5.0 had no image of nodejs26.x. The notes of Floci 2.6.0 add that runtime; no function here has run on it, and both stay on Node.js 24.'
 
 const EXCEPTIONS: Readonly<Record<string, string>> = {
   'AwsSolutions-L1 OriginVerifierLambdaFunction': NODE_24,

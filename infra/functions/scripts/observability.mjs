@@ -18,13 +18,14 @@
 //   node scripts/observability.mjs alarms
 //       make cloud-alarms: the state of every alarm, and the last messages the chat (the local receiver) took
 //   node scripts/observability.mjs reconcile
-//       make cloud-up: gives the emulator what its CloudFormation (Floci 2.5.0) drops from the deployed template of the
-//       stack observability: the metric of every alarm on a metric with dimensions (SQS, Lambda, API Gateway) and the
+//       make cloud-up: gives the emulator what its CloudFormation drops from the deployed template of the stack
+//       observability (seen with Floci 2.5.0; Floci 2.7.0 still drops the metrics of the three alarms of metric
+//       math): the metric of every alarm on a metric with dimensions (SQS, Lambda, API Gateway) and the
 //       metrics of every alarm of metric math, which it creates without them, so they could never evaluate; and the
-//       saved queries of Logs Insights the template declares in its metadata, since it cannot create
-//       AWS::Logs::QueryDefinition. A workaround for the emulator: it puts exactly what the template declares, by
-//       name, changes nothing else, says what it gave back and when nothing had to be, and refuses to run anywhere
-//       but against the emulator (docs/limitations.md)
+//       saved queries of Logs Insights the template declares in its metadata, since Floci 2.5.0 could not create
+//       AWS::Logs::QueryDefinition and no later release was tried. A workaround for the emulator: it puts exactly
+//       what the template declares, by name, changes nothing else, says what it gave back and when nothing had to
+//       be, and refuses to run anywhere but against the emulator (docs/limitations.md)
 import { readFileSync } from 'node:fs'
 import { CloudWatchClient, DescribeAlarmsCommand, GetDashboardCommand, GetMetricStatisticsCommand, ListMetricsCommand, PutMetricAlarmCommand, SetAlarmStateCommand } from '@aws-sdk/client-cloudwatch'
 import { CloudFormationClient, DescribeStackResourcesCommand, GetTemplateCommand } from '@aws-sdk/client-cloudformation'

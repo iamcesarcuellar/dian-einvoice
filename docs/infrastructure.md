@@ -262,7 +262,7 @@ In AWS, reserved concurrency needs an account limit of concurrent executions abo
 Lambda refuses a mapping whose queue hides a message for less than its function's timeout. AWS recommends six times that timeout, plus the batching window. That way, a batch that Lambda retries after a throttle is not received twice in the meantime.
 
 - The consumers have a 60 s timeout and no batching window. The prod queues hide a message for 360 s, six times the timeout.
-- The local stage's queues keep the minimum, 60 s, because the emulator gives failed records back late. Floci 2.5.0 holds every record a function reports as failed for its queue's visibility timeout ([limitations.md](limitations.md)). At 360 s, each retry and each receive of an unreadable message would wait six minutes. `make cloud-check` would then take far longer than a few minutes.
+- The local stage's queues keep the minimum, 60 s, because Floci 2.5.0 gave failed records back late: it held every record a function reported as failed for its queue's visibility timeout ([limitations.md](limitations.md)). At 360 s, each retry and each receive of an unreadable message would have waited six minutes. `make cloud-check` would then have taken far longer than a few minutes. Floci 2.7.0 gives a failed record back when the function asks, and the local stage's 60 s have not changed.
 
 `infra/cdk/test/functions.test.ts` ties the two numbers together, reading them from the CDK app and from the template osls packaged. The visibility timeout must be at least the function's timeout in both stages, and six times it in prod.
 
@@ -297,7 +297,7 @@ A dead letter keeps its document's journey: its correlation id is in the body an
    - every parameter the template reads is one the CDK app publishes, including the network and database ones in prod;
    - each function has its own database identity and an encrypted connection;
    - the template holds no IAM.
-3. **The tests run cdk-nag on that template.** They include it in a stack of its own, to run the same cdk-nag rules as the CDK app. There is one exception per Node.js function. The origin verifier and the notifier run Node.js 24, the newest runtime the emulator runs, while the rule asks for the newest one in AWS.
+3. **The tests run cdk-nag on that template.** They include it in a stack of its own, to run the same cdk-nag rules as the CDK app. There is one exception per Node.js function. The origin verifier and the notifier run Node.js 24, the newest runtime Floci 2.5.0 ran, while the rule asks for the newest one in AWS. Floci 2.6.0's notes add nodejs26.x, and neither function has moved to it.
 4. **The tests synthesize the CDK app.**
 5. **cfn-lint 1.64.0 checks every template**, with one exception, on the functions' template: a DependsOn that osls writes, which a reference already implies.
 6. **actionlint 1.7.12 checks the GitHub Actions workflows**, the deployment workflow included.
@@ -702,9 +702,9 @@ The emulator cannot exercise any of it. The secret header gives the same guarant
 
 It then builds the web app for production (`pnpm build`), and uploads it with `panel.mjs`, the script every stage uses.
 
-Every request then goes through the emulator's distribution: its behaviors, the web app's response headers policy, the edge secret, API Gateway with the origin verifier, and the bucket. The origin verifier's first call in the emulator pulls the image of Lambda's Node.js runtime. Two things the emulator does not do are done next to it:
+Every request then goes through the emulator's distribution: its behaviors, the web app's response headers policy, the edge secret, API Gateway with the origin verifier, and the bucket. The origin verifier's first call in the emulator pulls the image of Lambda's Node.js runtime. One thing Floci 2.5.0 did not do, and one the emulator still does not do, are done next to it:
 
-- **Floci 2.5.0's CloudFormation drops part of each behavior**: the methods it allows and caches, its cache and origin request policies, and its functions. The API would then get no query strings, cookies or writes. `infra/functions/scripts/edge.mjs reconcile` gives the distribution those settings, as the deployed template declares them, through the emulator's CloudFront API. It creates nothing, changes nothing the template does not say, and refuses to run against anything other than the emulator. `make cloud-check` checks that the distribution holds the template.
+- **Floci 2.5.0's CloudFormation dropped part of each behavior**: the methods it allows and caches, its cache and origin request policies, and its functions. The API would then have got no query strings, cookies or writes. `infra/functions/scripts/edge.mjs reconcile` gives the distribution those settings, as the deployed template declares them, through the emulator's CloudFront API. It creates nothing, changes nothing the template does not say, and refuses to run against anything other than the emulator. Floci 2.7.0's CloudFormation keeps every setting: the step still runs, and finds nothing to apply. `make cloud-check` checks that the distribution holds the template.
 - **The emulator serves a distribution by its host name, and runs no CloudFront Function.** `cloud-gateway` (nginx, `infra/functions/gateway.conf.template`) gives each request that host name. It rewrites the web app's routes to `/index.html` as the function does, with the same cases. It adds no header of its own, so the distribution sees the client as CloudFront would. Port 8601 serves the web app and the API on one origin; port 8600 serves the same edge.
 
 `make cloud-check` exercises the edge as a browser and a client would (step 3). It checks that:
@@ -771,13 +771,13 @@ The application reaches AWS only through its ports. `backend/config/adapters.php
 
 ## What the emulator does not do
 
-The emulator does not reproduce everything:
+The emulator does not reproduce everything. Some of this was seen with Floci 2.7.0, and some with 2.5.0 only: limitations.md says which.
 
 - **Policies and storage.** It does not evaluate IAM policies, resource policies (TLS only, the topic as the queues' only sender) or key policies. It does not apply the topic's encryption key, the buckets' server access logs or the lifecycle rules' storage classes.
 - **Email.** It delivers no email.
-- **Functions and queues.** It does not freeze a function after it responds, and runs at most one invocation at a time per queue mapping. Release 2.5.0 gives back a record that a function reported as failed after its queue's visibility timeout, rather than after the wait the function set.
+- **Functions and queues.** It does not freeze a function after it responds, and runs at most one invocation at a time per queue mapping. Release 2.5.0 gave back a record that a function reported as failed after its queue's visibility timeout, rather than after the wait the function set. Release 2.7.0 keeps that wait.
 - **Rotation, network and database.** It cannot run the AWS rotation functions; `make cloud-check` stands in for them, step by step. It is given neither the prod network nor the prod database, which are never deployed.
-- **The edge.** It applies no AWS WAF (prod only), caches and compresses nothing, and runs no CloudFront Function (the proxy in front of it rewrites the web app's routes). It serves plain HTTP whatever the viewer protocol policy says, and writes no access logs. Its CloudFormation drops each behavior's methods, policies and functions, which `make cloud-up` gives back to the distribution from its template.
+- **The edge.** It applies no AWS WAF (prod only), caches and compresses nothing, and runs no CloudFront Function (the proxy in front of it rewrites the web app's routes). It serves plain HTTP whatever the viewer protocol policy says, and writes no access logs. Release 2.5.0's CloudFormation dropped each behavior's methods, policies and functions, which `make cloud-up` gave back to the distribution from its template. Release 2.7.0's keeps them.
 - **Observability.** It publishes only the SQS metrics and the log filter metrics. It evaluates no metric math alarm, and runs no composite alarm action. It cannot create saved queries through CloudFormation, and drops the metrics of an alarm written as a metric data query; `make cloud-up` gives both back from the template. It draws no dashboard, and writes no Lambda system logs and no API Gateway access logs.
 
 Those parts are checked only on the synthesized and packaged templates (the CDK app's tests, cdk-nag and cfn-lint). The details are in [limitations.md](limitations.md).

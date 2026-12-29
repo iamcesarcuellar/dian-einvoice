@@ -57,8 +57,7 @@ This page lists what the project does not do, or does only in part, as it stands
   - no PDF/UA or PDF/A
 - PHP has 768 MiB while it draws a PDF, and only then (backend/config/delivery.php), because dompdf holds the whole document in memory. The largest invoice of the checks set that limit: 200 lines, the most a document takes, with every text at its limit. In the widest letter, W, it took 535 to 568 MiB in the backend's tests, which fail unless the limit is at least a quarter above what it takes. make delivery-check sends that invoice in words, in English and in Spanish, and the queue's workers take it to its customer's email. It took a worker's container to 286 MiB of its 896 MiB. After it, PHP still holds more than the 128 MiB it starts with, so it keeps the higher limit until that job ends. Then the worker starts again.
   - An invoice can hold more: each line may have a tax of its own, and the notes may have 1,000 lines. No test draws one with 200 lines and all of that at once. One sent by hand, once, in the widest letter, was delivered: on one machine, a worker drew it in 31 seconds, and its container reached 561 MiB.
-  - A delivery job also has 35 seconds. On that machine, a worker drew the checks' invoice in 7 seconds in words, and in 24 in the widest letter. A slower machine may not draw the longest PDFs in time, and their delivery then fails at the PDF.
-  - No invoice of that size has gone through the emulated cloud. The functions' image sets PHP's limit at 10,240 MB, above the 1,024 MB of the chain function, so the function's memory is the limit there. Those figures are read from the configuration, not measured.
+  - A delivery job also has 35 seconds. On that machine, a worker drew the checks' invoice in 7 seconds in words, and in 24 in the widest letter. A slower machine may not draw the longest PDFs in time, and their delivery then fails at the PDF.  - No invoice of that size has gone through the emulated cloud. The functions' image sets PHP's limit at 10,240 MB, above the 1,024 MB of the chain function, so the function's memory is the limit there. Those figures are read from the configuration, not measured.
 - A backend test measures where each word of the PDF falls (backend/tests/Integration/Delivery/PdfLayoutTest.php). Every long value enters through the API, the local simulator accepts each document, and poppler reads the words, each with its box, in the PDF the delivery stored.
   - The documents, in English and in Spanish: ordinary invoices of 3 and of 30 lines, an ordinary credit note and an ordinary debit note; an invoice, a credit note and a debit note with the longest values; an invoice of 200 lines with ordinary texts, and one with every text at its limit and either the quantity or the unit price of each line at its own; one with notes of 1,000 lines; one with 12 withholdings; and one in the widest letter, W. The invoice of 200 lines with every text at its limit is also drawn in the widest letter, in Spanish only. No credit or debit note is drawn with that many lines, notes or withholdings, or in the widest letter.
   - The longest values: every text a person writes and the PDF shows, as long as the API takes it (a name or an address of 200 characters, an email address of 254, a description of 500, notes of 2,000, a correction's text of 5,000); the longest prefix, number and resolution; and the longest names in the DIAN's tables. Quantities and unit prices go up to 999,999,999,999.999999, and percentages up to 99.9999 %, wider than 100 %. The invoice's total is 9,999,999,999,999,999.99, the most its column holds.
@@ -144,8 +143,9 @@ This page lists what the project does not do, or does only in part, as it stands
 
 ## Emulated cloud
 
-- The local AWS emulator is Floci 2.5.0. It accepts the templates' resources and creates each one for real: an unsupported type fails its stack (FLOCI_SERVICES_CLOUDFORMATION_ALLOW_STUB_UNSUPPORTED_RESOURCE_TYPES=false).
-- The emulator evaluates no IAM policy, resource policy or key policy. So these are checked on the synthesized templates only, by the CDK app's tests and cdk-nag:
+- The local AWS emulator is Floci 2.7.0. It accepts the templates' resources and creates each one for real: an unsupported type fails its stack (FLOCI_SERVICES_CLOUDFORMATION_ALLOW_STUB_UNSUPPORTED_RESOURCE_TYPES=false). Since 2.7.0, each stack's events also name the properties it accepts and does not apply.
+- What this page says of the emulator was seen with Floci 2.7.0: in make cloud-demo, make cloud-check, make cloud-e2e, make cloud-alarm-check and make cloud-drill, or in what the emulator responded right after them. A sentence that names Floci 2.5.0 was seen with that release, and not looked at again.
+- The emulator evaluates no IAM policy, resource policy or key policy: it starts with its policy enforcement off (FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED), and its log says so. It does not apply a managed policy's document either. So these are checked on the synthesized templates only, by the CDK app's tests and cdk-nag:
   - the functions' least-privilege roles
   - the managed policies
   - the TLS-only policies of the topic, the queues and the buckets
@@ -155,10 +155,11 @@ This page lists what the project does not do, or does only in part, as it stands
 - The functions reach the emulator over plain HTTP, which those policies refuse in AWS.
 - The emulator accepts these settings but does not apply them:
   - the topic's encryption key
-  - the buckets' server access logs
-  - the storage classes and expirations of their lifecycle rules
-  - the ECR repository's lifecycle policy and scan on push. So the registry behind it keeps every image pushed, and its volume grows with every new functions image until make cloud-clean removes it.
-- SES keeps every email at /_aws/ses and delivers none. make cloud-check reads that emulator endpoint, and make cloud-demo clears it. The sender address is verified at once, and DKIM, SPF and DMARC are not emulated.
+  - the buckets' server access logs: after the checks, no bucket reported a logging configuration, and the two logs buckets were empty
+  - the ECR repository's scan on push: the repository reports the setting, and its image has no scan status
+  - the storage classes and expirations of the buckets' lifecycle rules, with Floci 2.5.0. Floci 2.7.0 returns the rules, and no run here lasts long enough to see one applied.
+- With Floci 2.5.0, the emulator did not apply the ECR repository's lifecycle policy either: the registry behind it kept every image pushed, and its volume grew with every new functions image. Floci 2.7.0 evaluates the policy, and the repository reports when it last did. The local stage's policy keeps the 5 most recent images. One image was pushed here, so none was seen to expire. The registry's volume held 88 MB after that one deployment, and make cloud-clean removed it.
+- SES keeps every email at /_aws/ses and delivers none. make cloud-check reads that emulator endpoint, and make cloud-demo clears it. The sender address is verified at once. With Floci 2.5.0, DKIM, SPF and DMARC were not emulated.
 - One environment at a time: the local stack and the emulated cloud use the same ports. They share the MySQL server, each with a database of its own. The emulated cloud serves the production build of the web app from its edge instead of the development server, and every make cloud-up builds it again.
 - One DIAN simulator serves both, and keeps each one's records apart: taxpayers, processed documents, failure modes, the activity log and the webhook receiver. The local stack uses its root paths (`http://simulator:8602/...`). The emulated cloud uses the same paths under `/cloud` (`http://simulator:8602/cloud/...`).
   - So switching between make up and make cloud-up never makes the simulator reject a new document with rule 90, and needs no reload of the demo data.
@@ -167,38 +168,37 @@ This page lists what the project does not do, or does only in part, as it stands
 - The DIAN simulator's admin token, random per checkout in backend/.env, reaches the local stage's functions as an environment variable. So it is in their configuration, and in their stack's template in the emulator. The simulator is a development tool, and prod has no such token.
 - The functions get their roles' temporary credentials from the emulator, which takes any.
 - The emulated cloud's functions connect to the compose MySQL server over TLS 1.3, and the identities are refused without TLS. But the server certificate is not verified: the compose MySQL server signs its own, for a name other than db. Prod verifies it against the RDS bundle in the image (DB_SSL_VERIFY_SERVER_CERT), which only a real account can prove.
-- The emulator cannot run the AWS rotation functions, which are Serverless Application Repository applications published from AWS accounts. So the secrets of the local stage's identities have no rotation schedule, which cdk-nag acknowledges.
+- Floci 2.5.0 could not run the AWS rotation functions, which are Serverless Application Repository applications published from AWS accounts. So the secrets of the local stage's identities have no rotation schedule, which cdk-nag acknowledges.
 - make cloud-check stands in for the rotation with alternating users. The console function, with the migrations identity as the superuser, does the rotation's steps:
   - a new password on the user that is not current, which it creates the first time, with the identity's privileges
   - a test of the new credentials
   - a new current version of the secret
 - The console function writes the secret through the emulator, which evaluates no IAM. Its role has no permission to write a secret; in AWS, the rotation functions do it.
-- Floci 2.5.0 does not apply a SecretStringTemplate built with intrinsic functions: it stored the generated password alone. So the secret of the local stage's application identity names no masterarn. Only the AWS rotation function reads that field, and prod keeps it.
+- Floci 2.5.0 did not apply a SecretStringTemplate built with intrinsic functions: it stored the generated password alone. So the secret of the local stage's application identity names no masterarn. Only the AWS rotation function reads that field, and prod keeps it. Such a template was not tried on 2.7.0.
 - The functions run as Lambda functions, in containers the emulator starts through the Docker socket. Only the cloud profile mounts that socket.
 - Everything the emulator creates carries the project's name and the label dian-einvoice=floci, which make cloud-down and make up use to remove it:
   - The function containers are named `dian-einvoice-dian-einvoice-<function>-<id>`: the prefix, then the emulator's namespace, then the function's name.
   - The registry behind its ECR is named floci-aws-dian-einvoice-ecr, and its web console floci-aws-dian-einvoice-console. The registry's volume is floci-aws-dian-einvoice-ecr-registry-data.
   - These names start with floci-aws- because the emulator puts that prefix in front of the containers and volumes it starts besides the functions.
-- The emulator keeps at most 8 idle function containers in all (2 per function), and removes one after 5 minutes without an invocation. Busy ones are not counted.
+- The emulator keeps at most 8 idle function containers in all (2 per function), and removes one after 5 minutes without an invocation. With Floci 2.5.0, busy ones were not counted.
 - The registry has no memory limit from compose, because the emulator starts it.
 - AWS runs a function on a read-only file system, except for /tmp, as a user that owns nothing. The emulator runs it as an unprivileged user (993:990, FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS) on a writable file system. So a write outside /tmp fails for lack of permission, not because the file system is read-only. Root owns every file in the image.
-- AWS freezes an execution environment as soon as the function returns its response; the emulator does not. So work left for after the response would run here, but stop half done in AWS. The application leaves none, and a test refuses the calls that would (docs/infrastructure.md).
-- The emulator's cold starts are not AWS's: AWS also pulls and caches a new version's image first. Here, a cold start of the API takes about 1 s and a warm response about 15 ms. make cloud-check reports both as emulator figures.
-- Before it starts a container, the emulator checks that the Lambda user may enter each directory of the working directory. It does so by copying the directory out of the container through Docker's archive API. For /var/task, the application's directory (about 125 MB), that took 8 to 9 s. So the image works from /, and nothing depends on its working directory.
-- Floci 2.5.0 waits for a queue's visibility timeout (60 s) before it returns a record that a function reported as failed, whatever visibility the function set. AWS keeps the visibility the function set. So, here:
-  - an unreadable message, due again a second later, reaches the dead-letter queue after its 10 receives in about 10 minutes instead of seconds
-  - a record returned before its invocation's deadline comes back after a minute instead of at once
-  - a retry due in 2 to 144 s (DIAN_RETRY_DELAYS and its jitter) runs one to three minutes later, and spends a receive per minute
-- make cloud-check therefore stops at the second receive of its unreadable message, and purges the chain queue.
-- The emulator fixed this on its main branch on 2026-11-19 (floci-io/floci pull request #9003), after 2.5.0, and no release has the fix yet. make cloud-check reads the emulator's version and, on a later release, waits for the dead-letter queue again.
-- The emulator runs one invocation at a time per queue mapping: it keeps MaximumConcurrency but does not apply it. So the make cloud-check chain runs one batch at a time, and the issue-to-delivery time it reports is a single consumer's. Reserved concurrency is applied.
+- AWS freezes an execution environment as soon as the function returns its response; Floci 2.5.0 did not. So work left for after the response would run here, but stop half done in AWS. The application leaves none, and a test refuses the calls that would (docs/infrastructure.md).
+- The emulator's cold starts are not AWS's: AWS also pulls and caches a new version's image first. Here, a cold start of the API takes about 1 s and a warm response about 20 ms. make cloud-check reports both as emulator figures.
+- Before it started a container, Floci 2.5.0 checked that the Lambda user may enter each directory of the working directory. It did so by copying the directory out of the container through Docker's archive API. For /var/task, the application's directory (about 125 MB), that took 8 to 9 s. So the image works from /, and nothing depends on its working directory. Floci 2.6.0's notes say that the check no longer copies the directory. The image still works from /, so the check was not timed again.
+- Floci 2.5.0 waited for a queue's visibility timeout (60 s) before it returned a record that a function reported as failed, whatever visibility the function set. AWS keeps the visibility the function set, and so does Floci 2.7.0: the fix came in 2.6.0 (floci-io/floci pull request #9003). With 2.5.0:
+  - an unreadable message, due again a second later, reached the dead-letter queue after its 10 receives in about 10 minutes instead of seconds
+  - a record returned before its invocation's deadline came back after a minute instead of at once
+  - a retry due in 2 to 144 s (DIAN_RETRY_DELAYS and its jitter) ran one to three minutes later, and spent a receive per minute
+- make cloud-check reads the emulator's version. On 2.5.0 or an earlier release, it stops at the second receive of its unreadable message, and purges the chain queue. On a later one, it waits for the dead-letter queue: with 2.7.0, the message reached it in 21 s.
+- With Floci 2.5.0, the emulator ran one invocation at a time per queue mapping: it kept MaximumConcurrency but did not apply it, and it applied reserved concurrency. With 2.7.0, each mapping still reports its MaximumConcurrency, and whether it is applied was not looked at again. So the make cloud-check chain is taken to run one batch at a time, and the issue-to-delivery time it reports to be a single consumer's.
 - Behind API Gateway and Lambda, a request carries at most 6 MB, the limit of a synchronous invocation (API Gateway takes 10). So does a response, in base64 for binary ones.
   - The largest file the application serves, a zip of at most 2 MB (the annex's section 9.1), fits.
   - Uploads of larger files would need S3 presigned URLs, which the application does not use.
 - The emulator serves API Gateway and CloudFront by host name only (`<id>.execute-api.localhost.floci.io`, `<id>.cloudfront.localhost.floci.io`). So the web app's and the API's ports (8601 and 8600) belong to a minimal reverse proxy in front of the distribution: the compose service cloud-gateway (nginx). make cloud-up points it at the distribution it deployed (infra/functions/.env.cloud). In AWS there is no such proxy.
-- The local stage's queues hide a message for 60 s: their consumers' timeout, and the least Lambda takes. The emulator returns failed records after their queue's visibility timeout (docs/infrastructure.md).
+- The local stage's queues hide a message for 60 s: their consumers' timeout, and the least Lambda takes. Floci 2.5.0 returned failed records after their queue's visibility timeout, which is why the stage keeps the minimum (docs/infrastructure.md). Floci 2.7.0 no longer does, and the 60 s have not changed.
 - The prod stage's queues hide a message for 360 s, six times their consumers' timeout, as AWS recommends against duplicates after a throttle.
-- A message that a killed function held comes back after that time. In the emulator, when the invocation fails outright instead of returning an error, the message comes back after 120 s. That is how long the emulator hides every message it hands a function: the function's timeout, the 30 s of FLOCI_SERVICES_LAMBDA_INIT_TIMEOUT_SECONDS, and 30 s more.
+- A message that a killed function held comes back after that time. With Floci 2.5.0, when the invocation failed outright instead of returning an error, the message came back after 120 s. That is how long the emulator hid every message it handed a function: the function's timeout, the 30 s of FLOCI_SERVICES_LAMBDA_INIT_TIMEOUT_SECONDS, and 30 s more.
 - A message scheduled for later (a transmission or webhook retry) spends one of its queue's receives while it waits, invisible. After such a wait, its job has up to 9 attempts left of the 10 that maxReceiveCount allows.
 - A message SNS cannot deliver ends in the same dead-letter queue.
 - A record that a consumer could not finish before its invocation's deadline goes back to the queue at once, and also spends a receive.
@@ -225,8 +225,8 @@ The edge is the CloudFront distribution in front of the web app and the API (doc
 - No AWS WAF. The firewall exists in the prod stage only, and is checked on the synthesized template: the rules, the overrides that count, the limits and the association. Only a real account would show that its rules block what they should and let the API through (multi-line bodies, the certificate, clients without a User-Agent).
 - No cache and no compression: every request reaches the bucket or API Gateway. So the files' Cache-Control, the cache policy's TTLs, gzip and Brotli, and an invalidation are checked on the template and on the files' headers, not on a cache. panel.mjs skips the invalidation in the local stage.
 - No CloudFront Functions, even when associated with the distribution. The proxy in front of it (cloud-gateway) rewrites the web app's routes instead, with the same cases as the function. The function's code runs in the CDK app's tests the way CloudFront runs it (a plain script with a handler), not in the CloudFront runtime.
-- The emulator's CloudFormation (Floci 2.5.0) keeps only part of each behavior: its path, origin, viewer protocol policy, response headers policy and compression. It drops the methods the behavior allows and caches, its cache and origin request policies, and its functions. Through it, the API would get only GET and HEAD, without query strings or cookies.
-- make cloud-up gives the distribution those settings as its deployed template declares them, through the emulator's CloudFront API (infra/functions/scripts/edge.mjs reconcile). This workaround for the emulator:
+- Floci 2.5.0's CloudFormation kept only part of each behavior: its path, origin, viewer protocol policy, response headers policy and compression. It dropped the methods the behavior allows and caches, its cache and origin request policies, and its functions. Through it, the API would have got only GET and HEAD, without query strings or cookies. Floci 2.7.0's CloudFormation keeps them all.
+- make cloud-up still runs the step written for 2.5.0, which gives the distribution those settings as its deployed template declares them, through the emulator's CloudFront API (infra/functions/scripts/edge.mjs reconcile). With 2.7.0, the step found nothing to apply, and said that it can be retired. This workaround for the emulator:
   - creates nothing, and changes nothing the template does not declare
   - refuses to run against anything but the emulator
   - is idempotent
@@ -235,19 +235,19 @@ The edge is the CloudFront distribution in front of the web app and the API (doc
   - when the distribution, as CloudFormation deployed it, already holds every setting, says that nothing had to be applied and that the step can be retired
 - make cloud-check checks that the distribution holds its template. AWS applies the template as it is.
 - Plain HTTP: the emulator serves the distribution over HTTP, whatever its viewer protocol policy says. So the redirect to HTTPS, HTTP/2 and HTTP/3, TLS 1.2 and the domain's certificate are checked on the template only. HSTS reaches the browser over HTTP on localhost, where the browser ignores it.
-- The emulator replaces a request's User-Agent with CloudFront's when the origin request policy does not name it.
+- Floci 2.5.0 replaced a request's User-Agent with CloudFront's when the origin request policy did not name it.
 - The emulator writes no access logs to the logs bucket, and applies no lifecycle to them.
 - The emulator evaluates no bucket policy, so origin access control (only the distribution reads the bucket) is checked on the template.
-- The edge secret's value reaches the local stage's distribution as a deployment parameter, because the emulator expands dynamic references to Secrets Manager only in RDS credentials.
+- The edge secret's value reaches the local stage's distribution as a deployment parameter, because Floci 2.5.0 expanded dynamic references to Secrets Manager only in RDS credentials.
   - make cloud-up pipes it to the CDK CLI, so it is in the stack's parameters in the emulator (NoEcho hides it from DescribeStacks).
   - As in AWS, it is also in the distribution's configuration, which shows custom headers as they are.
   - Prod resolves it from Secrets Manager.
 - Rotating the edge secret is a procedure (docs/infrastructure.md) that make cloud-check does not run.
-- The origin verifier runs Node.js 24, the newest Lambda runtime the emulator has an image for. Its first call pulls the Lambda Node.js runtime image (public.ecr.aws/lambda/nodejs). It uses that runtime's AWS SDK, which AWS updates on its own.
+- The origin verifier runs Node.js 24, the newest Lambda runtime Floci 2.5.0 had an image for. Floci 2.6.0's notes add nodejs26.x. No function here has run on it, and the verifier stays on Node.js 24. Its first call pulls the Lambda Node.js runtime image (public.ecr.aws/lambda/nodejs). It uses that runtime's AWS SDK, which AWS updates on its own.
 
 What only a real account would show:
 
-- that CloudFront replaces an X-Origin-Verify header a viewer sends (documented for an origin's custom headers; the emulator does replace it)
+- that CloudFront replaces an X-Origin-Verify header a viewer sends (documented for an origin's custom headers; Floci 2.5.0 did replace it)
 - the South American edge locations in the price class
 - the TLS policy TLSv1.2_2021, with the ACM certificate
 - HTTP/3
@@ -272,31 +272,31 @@ make cloud-alarm-check has the emulator evaluate alarms for real, in three to fo
 - a message in the chain's dead-letter queue turns its alarm to ALARM and back to OK, and each change reaches the chat
 - a notification the chat refuses goes to the notifier's dead-letter queue, whose alarm reaches the chat
 
-What the emulator (Floci 2.5.0) does not reproduce, or reproduces only with help:
+What the emulator (Floci 2.7.0) does not reproduce, or reproduces only with help:
 
-- **Alarms written as metric data queries.** The emulator's CloudFormation creates an alarm whose metric is a metric data query without its metrics, so the alarm could never evaluate. Such queries are the Metrics of a metric math alarm, or of a metric with a label. Alarms on one metric are written with the metric itself, which the emulator keeps.
+- **Alarms written as metric data queries.** The emulator's CloudFormation creates an alarm whose metric is a metric data query without its metrics, so the alarm could never evaluate. Such queries are the Metrics of a metric math alarm, or of a metric with a label. Alarms on one metric are written with the metric itself, which the emulator keeps. Floci 2.7.0 says so itself: the stack's events name Metrics among the properties it does not apply.
   - make cloud-up gives the three metric math alarms (function-errors, function-throttles, dian-error-rate) the metrics their template declares, through the CloudWatch API (infra/functions/scripts/observability.mjs reconcile).
   - This reconciliation works under the same conditions as the edge one. It refuses to run against anything but the emulator. It is idempotent: it gives back only what is missing, and leaves alone an alarm that holds its metrics.
   - It says what it gave back, and which alarms keep what it gave before (their configuration changed after CloudFormation last created or updated them).
   - When every alarm holds its metrics as CloudFormation deployed them, it says that the emulator has stopped dropping them and that the step can be retired.
   - AWS applies the template as it is.
-- **No metric math evaluation, no composite alarm actions.** The three metric math alarms are kept but never evaluated. They stay in INSUFFICIENT_DATA, as their notifications would show. The service-degraded composite alarm exists in prod only, since the emulator runs none of its actions. Both are checked on the templates (the CDK app's tests, cdk-nag, cfn-lint).
+- **No metric math evaluation, no composite alarm actions.** The three metric math alarms are kept but never evaluated. They stay in INSUFFICIENT_DATA, as their notifications would show. The service-degraded composite alarm exists in prod only, since Floci 2.5.0 ran none of its actions. Both are checked on the templates (the CDK app's tests, cdk-nag, cfn-lint).
 - **No native metrics for Lambda, API Gateway, CloudFront, AWS WAF, Aurora or the NAT gateway.** The emulator publishes the SQS metrics every minute and the metrics of the log metric filters, and no others. So the alarms on errors, throttles, 5xx and latency are deployed but stay without data (missing data does not breach), and their widgets are empty. Only a real account would show that they fire on real traffic.
-- **No saved queries through CloudFormation.** The emulator's CloudFormation cannot create AWS::Logs::QueryDefinition. So the local stage declares the four queries in the metadata of the observability stack's template (lib/stage.ts, SavedQueries), and make cloud-up saves them from there through the Logs API. Prod declares them as resources.
+- **No saved queries through CloudFormation.** Floci 2.5.0's CloudFormation could not create AWS::Logs::QueryDefinition. So the local stage declares the four queries in the metadata of the observability stack's template (lib/stage.ts, SavedQueries), and make cloud-up saves them from there through the Logs API. Prod declares them as resources.
   - Saving them is part of the same step, under the same conditions. It saves only a query that is missing or differs from the template, by its name, and says which.
-  - The emulator validates any template, so only a deployment tells whether a later release creates the queries. On a release later than 2.5.0, the step says so, and says that this part can be retired once the stage declares the queries as resources.
-- **Logs Insights evaluates fields, filter, sort, dedup and limit only.** The follow-a-journey query is written with those, and make cloud-check runs it. The errors-by-function and dian-rejections-by-rule queries use stats, and could not be exercised. The slow-requests query is saved but not run.
-- **Dashboards are stored, not drawn.** The dashboard is checked on its template, and a test holds the limits it draws to the functions' reserved concurrency.
+  - The emulator validates any template, so only a deployment tells whether a later release creates the queries. On a release later than 2.5.0, the step says so, and says that this part can be retired once the stage declares the queries as resources. With 2.7.0, it says so on every make cloud-up: that deployment has not been tried.
+- **Logs Insights runs one of the four saved queries.** Floci 2.5.0 evaluated fields, filter, sort, dedup and limit only. The follow-a-journey query is written with those, and make cloud-check runs it. Floci 2.7.0's notes add stats, ispresent and like. Run against it as they are saved, the errors-by-function, dian-rejections-by-rule and slow-requests queries each ended as Failed, so none of the three could be exercised.
+- **Dashboards are stored, not drawn.** The dashboard is checked on its template, and a test holds the limits it draws to the functions' reserved concurrency. make cloud-check finds it stored. That the emulator draws none was seen with Floci 2.5.0.
 - **No Lambda system logs and no API Gateway access logs.** The emulator writes each container's output to its log group, and nothing of its own. There is no record of an invocation's start, end or report, in JSON or otherwise. API Gateway's access log group stays empty. LogFormat JSON, the access log format and the AWS WAF logs (prod) are checked on the templates.
 - **A container's runtime prints its own lines when the emulator removes the container.** The emulator removes an idle container after 5 minutes without an invocation, or on a redeployment. The function's runtime then loses its invocation endpoint. It prints the error in its own format as the last lines of its stream (the Node.js runtime's format, and Bref's for PHP).
   - make cloud-check sets those lines aside, from the first of them to the end of their stream, and says how many. Every other line must be JSON in the schema.
   - AWS freezes and removes a sandbox without such lines.
 - **Accepted, not applied:**
-  - the alarm topics' KMS key and its policy (the emulator does not even report it)
-  - the policies of the topics and of the notifier's dead-letter queue
+  - the alarm topics' KMS key and its policy (the emulator does not even report the key)
+  - the policies of the topics and of the notifier's dead-letter queue: Floci 2.7.0 stores and returns them, and evaluates none
   - the fallback topic's email subscription, which sends no email and stays unconfirmed
 - Lambda's asynchronous retries and the notifier's failure destination (for an invocation that fails outright) are not exercised. make cloud-alarm-check takes a notification the chat refuses to its dead-letter queue the way the notifier itself does.
-- **The embedded metric format** is not documented by the emulator, and is not used (docs/observability.md).
+- **The embedded metric format** was not documented by Floci 2.5.0, and is not used (docs/observability.md).
 - No endpoint receives Content-Security-Policy violation reports, so a violation in a browser reaches no log. make cloud-e2e fails on the first one it sees.
 - The service objectives are written, and the alarms defend them against a fast burn. Nothing measures each one over its 30 days yet.
 
@@ -309,14 +309,15 @@ Limits of the runbooks, the incident drill and the deployment pipeline (docs/run
   - All of these are checked offline (synthesis, assertions, cdk-nag, cfn-lint), and never exercised with real credentials. docs/deployment.md lists what was never verified.
   - The execution policy CloudFormation gets from the CDK bootstrap is the account owner's choice: AdministratorAccess, unless they give another. This repository writes no narrower one.
   - The workflow's actions are pinned to their major versions, as in CI, not to a commit.
-- **The drill's times are the emulator's** (Floci 2.5.0 on this machine) and the local stage's.
+- **The drill's times are the emulator's** (Floci 2.7.0 on this machine) and the local stage's.
   - The local stage's transmissions retry twice (2 and 5 s) instead of five times (2, 5, 15, 45 and 120 s).
-  - The reason: the emulator returns a scheduled retry after its queue's 60 s visibility timeout, whatever its delay. So five retries would take six minutes, and the drill more than ten.
+  - The reason was Floci 2.5.0: it returned a scheduled retry after its queue's 60 s visibility timeout, whatever its delay. So five retries would have taken six minutes, and the drill more than ten. Floci 2.7.0 returns a retry when it is due: in the drill, the three calls of a transmission came 3 and 6 s apart. The two retries have not changed.
   - In AWS, a transmission gives up after about three minutes, so the dead letters arrive first. The DIAN alarm, a metric math alarm that the emulator never evaluates, needs 10 minutes of failures and would fire after them.
-  - The report (docs/runbooks/drill-report.md) covers one run.
+  - The report (docs/runbooks/drill-report.md) covers one run, on Floci 2.5.0.
 - **The real-account commands** that the runbooks and the deployment guide give were checked offline, against the AWS SDK models, to be AWS CLI operations. They never ran. In the emulator, only the make targets ran.
-- The emulator runs StartMessageMoveTask and ListMessageMoveTasks. Without a destination, it moves only the messages its redrive policy moved, and keeps the task active for the others, which refuses the queue's next task. So the runbooks and make cloud-redrive always name the channel's queue as the destination, which AWS also accepts.
-- The emulator's ECR lists every image as pushed at the moment it is listed. So the recent images of make cloud-deploy STEP=versions come in no meaningful order there.
+- The emulator runs StartMessageMoveTask and ListMessageMoveTasks. Without a destination, Floci 2.5.0 moved only the messages its redrive policy moved, and kept the task active for the others, which refused the queue's next task. So the runbooks and make cloud-redrive always name the channel's queue as the destination, which AWS also accepts.
+- Floci 2.5.0's ECR listed every image as pushed at the moment it was listed. So the recent images of make cloud-deploy STEP=versions came in no meaningful order there. Floci 2.7.0 records the push: listed 18 minutes after make cloud-up, the functions image still carried the time of its push. With one image pushed, the order was not seen.
+- Floci 2.7.0 ran make cloud-demo, the four checks of the emulated cloud and the commands they run. These were not run on it: make cloud-errors, make cloud-functions, make cloud-rotate for the edge secret, the chat webhook and the migrations identity, make cloud-dead-letters-purge, the versions, rollback-image, rollback-panel and diff steps of make cloud-deploy, and the emulator's web console.
 - A step that gave up shows as failed to its company until an operator moves its dead letter back or the company presses Retry now. No state says that it waits for the DIAN, and there is no automatic redrive when the DIAN returns.
 - The DIAN's contingency procedure for long outages (invoices issued without its validation and sent later) is not built.
 - A step that gave up starts again when its message comes back, for a document still failed at that step in its run. SQS delivers at least once, so a rare duplicate of such a message, delivered right after the step gave up, starts the step once more. The transmission asks GetStatus first, and a repeated number gets a rule 90 response, so nothing is validated twice.

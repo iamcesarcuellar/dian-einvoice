@@ -74,8 +74,9 @@ use Throwable;
  *    for make cloud-check to follow it in the logs of the functions with the saved query; an id the client
  *    sends is kept when it has the form of one and replaced otherwise;
  *  - partial: sends the chain queue, in one batch, a message no handler can read with a few valid ones:
- *    the valid ones run once and the unreadable one ends in the dead-letter queue (on Floci 2.5.0, which
- *    holds a failed record for the visibility timeout of its queue, it is received again and purged);
+ *    the valid ones run once and the unreadable one ends in the dead-letter queue (on Floci 2.5.0 and
+ *    earlier, which hold a failed record for the visibility timeout of its queue, it is received again and
+ *    purged);
  *  - chaos: issues more invoices, leaves one outbox event unpublished as if its writer died right after
  *    its commit, and returns once a few are accepted, so the script kills the containers of the functions;
  *  - finish: waits until everything is accepted, delivered and notified, then checks the topic, both
@@ -486,9 +487,9 @@ final class CloudCheckCommand extends Command
 
         array_splice($messages, 2, 0, [['body' => '{"marker": "'.$marker.'", not an event', 'type' => 'electronic_document.sign_due']]);
         // AWS keeps the visibility the function sets on a failed record, so the unreadable message comes back a
-        // second later and reaches the dead-letter queue after its 10 receives. Floci 2.5.0 holds it for the
-        // visibility timeout of the queue instead, 60 s per receive: there the step waits for its second
-        // receive only (docs/limitations.md).
+        // second later and reaches the dead-letter queue after its 10 receives. So does Floci 2.7.0. Floci 2.5.0
+        // and earlier hold it for the visibility timeout of the queue instead, 60 s per receive: there the step
+        // waits for its second receive only (docs/limitations.md).
         $keeps = $cloud->keepsVisibilityOfFailedRecords();
         $ids = $cloud->sendMessages($url, $messages);
         $poison = $ids[2];

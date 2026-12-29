@@ -2,7 +2,7 @@
 
 [English](../infrastructure.md) · **Español**
 
-<!-- Traducción de docs/infrastructure.md con SHA-256 6fced05d01c49454ae2bb9a5dcc5ab59b1e1bc4157b97e9f10442d372b793ccc. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/infrastructure.md con SHA-256 7afad39e66ace3baca106f163f80d93b750529fdd3c3ba26b002d30701e47ff7. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página describe la arquitectura de nube de producción de la plataforma, escrita como código y probada en local. No hay nada desplegado en una cuenta real de AWS. Los servicios de AWS corren en un emulador local, [Floci](https://github.com/floci-io/floci) (de código abierto, MIT, sin cuenta ni token).
 
@@ -264,7 +264,7 @@ En AWS, la concurrencia reservada necesita que el límite de ejecuciones simult�
 Lambda rechaza un mapeo cuya cola oculte un mensaje menos tiempo que el tiempo de espera de su función. AWS recomienda seis veces ese tiempo de espera, más la ventana de agrupación. Así, un lote que Lambda reintenta después de un throttling no se recibe dos veces mientras tanto.
 
 - Los consumidores tienen un tiempo de espera de 60 s y ninguna ventana de agrupación. Las colas de producción ocultan un mensaje durante 360 s, seis veces el tiempo de espera.
-- Las colas de la etapa local se quedan en el mínimo, 60 s, porque el emulador devuelve tarde los registros fallidos. Floci 2.5.0 retiene cada registro que una función reporta como fallido durante el tiempo de visibilidad de su cola ([limitations.md](limitations.md)). Con 360 s, cada reintento y cada recepción de un mensaje ilegible esperarían seis minutos. `make cloud-check` tardaría entonces mucho más de unos pocos minutos.
+- Las colas de la etapa local se quedan en el mínimo, 60 s, porque Floci 2.5.0 devolvía tarde los registros fallidos: retenía cada registro que una función reportaba como fallido durante el tiempo de visibilidad de su cola ([limitations.md](limitations.md)). Con 360 s, cada reintento y cada recepción de un mensaje ilegible habrían esperado seis minutos. `make cloud-check` habría tardado entonces mucho más de unos pocos minutos. Floci 2.7.0 devuelve un registro fallido cuando la función lo pide, y los 60 s de la etapa local no han cambiado.
 
 `infra/cdk/test/functions.test.ts` amarra las dos cifras, que lee de la app de CDK y de la plantilla que empaquetó osls. El tiempo de visibilidad debe ser por lo menos el tiempo de espera de la función en las dos etapas, y seis veces ese tiempo en producción.
 
@@ -299,7 +299,7 @@ Un mensaje fallido conserva el recorrido de su documento: su id de correlación 
    - cada parámetro que lee la plantilla es uno que publica la app de CDK, incluidos los de la red y la base de datos en producción;
    - cada función tiene su propia identidad de la base de datos y una conexión cifrada;
    - la plantilla no tiene nada de IAM.
-3. **Las pruebas corren cdk-nag sobre esa plantilla.** La incluyen en un stack propio, para correr las mismas reglas de cdk-nag que la app de CDK. Hay una excepción por cada función de Node.js. El verificador de origen y el notificador corren Node.js 24, el runtime más nuevo que corre el emulador, mientras que la regla pide el más nuevo de AWS.
+3. **Las pruebas corren cdk-nag sobre esa plantilla.** La incluyen en un stack propio, para correr las mismas reglas de cdk-nag que la app de CDK. Hay una excepción por cada función de Node.js. El verificador de origen y el notificador corren Node.js 24, el runtime más nuevo que corría Floci 2.5.0, mientras que la regla pide el más nuevo de AWS. Las notas de Floci 2.6.0 agregan nodejs26.x, y ninguna de las dos funciones se ha pasado a él.
 4. **Las pruebas sintetizan la app de CDK.**
 5. **cfn-lint 1.64.0 revisa cada plantilla**, con una excepción, en la plantilla de las funciones: un DependsOn que escribe osls y que una referencia ya implica.
 6. **actionlint 1.7.12 revisa los flujos de trabajo de GitHub Actions**, incluido el flujo de despliegue.
@@ -704,9 +704,9 @@ El emulador no puede probar nada de eso. La cabecera secreta da la misma garant�
 
 Luego compila la aplicación web para producción (`pnpm build`), y la sube con `panel.mjs`, el script que usan todas las etapas.
 
-Desde ahí, cada petición pasa por la distribución del emulador: sus comportamientos, la política de cabeceras de respuesta de la aplicación web, el secreto del borde, API Gateway con el verificador de origen, y el bucket. La primera llamada al verificador de origen en el emulador descarga la imagen del runtime de Node.js de Lambda. Dos cosas que el emulador no hace se hacen a su lado:
+Desde ahí, cada petición pasa por la distribución del emulador: sus comportamientos, la política de cabeceras de respuesta de la aplicación web, el secreto del borde, API Gateway con el verificador de origen, y el bucket. La primera llamada al verificador de origen en el emulador descarga la imagen del runtime de Node.js de Lambda. Una cosa que Floci 2.5.0 no hacía, y una que el emulador todavía no hace, se hacen a su lado:
 
-- **El CloudFormation de Floci 2.5.0 descarta parte de cada comportamiento**: los métodos que permite y guarda en caché, sus políticas de caché y de petición al origen, y sus funciones. La API no recibiría entonces cadenas de consulta, cookies ni escrituras. `infra/functions/scripts/edge.mjs reconcile` le da a la distribución esos ajustes, como los declara la plantilla desplegada, a través de la API de CloudFront del emulador. No crea nada, no cambia nada que la plantilla no diga, y se niega a correr contra cualquier cosa que no sea el emulador. `make cloud-check` comprueba que la distribución tenga lo que dice la plantilla.
+- **El CloudFormation de Floci 2.5.0 descartaba parte de cada comportamiento**: los métodos que permite y guarda en caché, sus políticas de caché y de petición al origen, y sus funciones. La API no habría recibido entonces cadenas de consulta, cookies ni escrituras. `infra/functions/scripts/edge.mjs reconcile` le da a la distribución esos ajustes, como los declara la plantilla desplegada, a través de la API de CloudFront del emulador. No crea nada, no cambia nada que la plantilla no diga, y se niega a correr contra cualquier cosa que no sea el emulador. El CloudFormation de Floci 2.7.0 conserva todos los ajustes: el paso sigue corriendo, y no encuentra nada que aplicar. `make cloud-check` comprueba que la distribución tenga lo que dice la plantilla.
 - **El emulador sirve una distribución por su nombre de host, y no corre ninguna CloudFront Function.** `cloud-gateway` (nginx, `infra/functions/gateway.conf.template`) le pone ese nombre de host a cada petición. Reescribe a `/index.html` las rutas de la aplicación web como lo hace la función, con los mismos casos. No agrega ninguna cabecera propia, así que la distribución ve al cliente como lo vería CloudFront. El puerto 8601 sirve la aplicación web y la API en un mismo origen; el puerto 8600 sirve el mismo borde.
 
 `make cloud-check` pone a prueba el borde como lo harían un navegador y un cliente (paso 3). Comprueba que:
@@ -773,13 +773,13 @@ La aplicación llega a AWS solo a través de sus puertos. `backend/config/adapte
 
 ## Lo que el emulador no hace
 
-El emulador no lo reproduce todo:
+El emulador no lo reproduce todo. Una parte de esto se vio con Floci 2.7.0, y otra solo con la 2.5.0: limitations.md dice cuál.
 
 - **Políticas y almacenamiento.** No evalúa políticas de IAM, políticas de recursos (solo TLS, el tema como único remitente de las colas) ni políticas de llaves. No aplica la llave de cifrado del tema, los registros de acceso del servidor de los buckets ni las clases de almacenamiento de las reglas del ciclo de vida.
 - **Correo.** No entrega ningún correo.
-- **Funciones y colas.** No congela una función después de que responde, y corre como máximo una invocación a la vez por mapeo de cola. La versión 2.5.0 devuelve un registro que una función reportó como fallido cuando vence el tiempo de visibilidad de su cola, y no cuando termina la espera que fijó la función.
+- **Funciones y colas.** No congela una función después de que responde, y corre como máximo una invocación a la vez por mapeo de cola. La versión 2.5.0 devolvía un registro que una función reportó como fallido cuando vencía el tiempo de visibilidad de su cola, y no cuando terminaba la espera que fijó la función. La versión 2.7.0 respeta esa espera.
 - **Rotación, red y base de datos.** No puede correr las funciones de rotación de AWS; `make cloud-check` las reemplaza, paso a paso. No recibe ni la red ni la base de datos de producción, que nunca se despliegan.
-- **El borde.** No aplica AWS WAF (solo producción), no guarda nada en caché ni comprime nada, y no corre ninguna CloudFront Function (el proxy que tiene delante reescribe las rutas de la aplicación web). Sirve HTTP plano diga lo que diga la política de protocolo del visitante, y no escribe registros de acceso. Su CloudFormation descarta los métodos, las políticas y las funciones de cada comportamiento, que `make cloud-up` le devuelve a la distribución a partir de su plantilla.
+- **El borde.** No aplica AWS WAF (solo producción), no guarda nada en caché ni comprime nada, y no corre ninguna CloudFront Function (el proxy que tiene delante reescribe las rutas de la aplicación web). Sirve HTTP plano diga lo que diga la política de protocolo del visitante, y no escribe registros de acceso. El CloudFormation de la versión 2.5.0 descartaba los métodos, las políticas y las funciones de cada comportamiento, que `make cloud-up` le devolvía a la distribución a partir de su plantilla. El de la versión 2.7.0 los conserva.
 - **Observabilidad.** Solo publica las métricas de SQS y las de los filtros de métricas. No evalúa ninguna alarma con métricas calculadas, ni ejecuta ninguna acción de una alarma compuesta. No puede crear consultas guardadas con CloudFormation, y descarta las métricas de una alarma escrita como consulta de datos de métricas; `make cloud-up` devuelve las dos cosas a partir de la plantilla. No dibuja ningún tablero, y no escribe registros de sistema de Lambda ni registros de acceso de API Gateway.
 
 Esas partes solo se revisan sobre las plantillas sintetizadas y empaquetadas (las pruebas de la app de CDK, cdk-nag y cfn-lint). Los detalles están en [limitations.md](limitations.md).

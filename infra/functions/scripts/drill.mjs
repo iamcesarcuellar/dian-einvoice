@@ -226,7 +226,7 @@ function timeline(pairs) {
     ['ok', 'chain-dead-letters back to OK'],
   ]
 
-  process.stdout.write("The drill's timeline (UTC; the emulator's times, Floci 2.5.0 on this machine, not AWS's):\n")
+  process.stdout.write("The drill's timeline (UTC; the emulator's times, Floci 2.7.0 on this machine, not AWS's):\n")
 
   for (const [name, what] of rows) {
     process.stdout.write(`  ${at(name)}  ${since(name).padEnd(13)} ${what}\n`)

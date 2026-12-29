@@ -2,7 +2,7 @@
 
 [English](CHANGELOG.md) · **Español**
 
-<!-- Traducción de CHANGELOG.md con SHA-256 0c2f3d8886ab3a41a1249a480a600aa1cb6dba57d809dc7327eab47128fd323b. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de CHANGELOG.md con SHA-256 9c9a59ae700e730abfcf6e3955504366495261417e4f75557ef289658b1edb0e. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Aquí se registran todos los cambios notables de dian-einvoice. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones siguen el [Versionado Semántico](https://semver.org/lang/es/spec/v2.0.0.html).
 
@@ -35,11 +35,17 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 - El simulador pasa a fflate 0.8.4, ESLint 10.17.0, typescript-eslint 8.76.0 y @types/node 26.6.12. La app de CDK pasa a aws-cdk 2.1151.0, cdk-nag 3.1.0, ESLint 10.17.0, typescript-eslint 8.76.0 y @types/node 26.6.12.
 - Las funciones pasan a osls 4.11.0 y al AWS SDK para JavaScript 3.1194.0, y sus herramientas a @types/node 26.6.12.
 - `make cdk-check` corre cfn-lint 1.64.0, en lugar de la 1.61.0. No reporta nada en las plantillas de ninguna de las dos etapas.
-- El buzón local pasa a Mailpit v1.35.1, y el proxy de la nube emulada a nginx 1.31.10. Las notas de Mailpit para la v1.35.1 traen una corrección de seguridad, GHSA-9m8h-fcwh-x67p, y dicen que ya no guarda una segunda copia de cada correo mientras el correo espera a ser almacenado.
+- El buzón local pasa a Mailpit v1.35.1, y el proxy de la nube emulada a nginx 1.31.11. Las notas de Mailpit para la v1.35.1 traen una corrección de seguridad, GHSA-9m8h-fcwh-x67p, y dicen que ya no guarda una segunda copia de cada correo mientras el correo espera a ser almacenado. Las notas de nginx para la 1.31.11 traen seis correcciones de seguridad.
+- La nube emulada corre sobre Floci 2.7.0, en lugar de la 2.5.0. `make cloud-demo`, `make cloud-check`, `make cloud-e2e`, `make cloud-alarm-check` y `make cloud-drill` pasaron con él, desplegado en un volumen vacío: un volumen escrito por la 2.5.0 no se probó. El registro de imágenes detrás de su ECR sigue en registry 2.8.3, y su consola web en floci-ui 0.7.0: las notas de Floci no piden otros. No se retiró ningún arreglo para el emulador. Lo que cambió con él:
+  - Respeta la visibilidad que una función le fija a un registro que reporta como fallido, desde la 2.6.0. `make cloud-check` ahora espera su mensaje ilegible en la cola de mensajes fallidos, a la que llegó en 21,1 s, y la revisión tardó 2 min 29 s donde el README daba 3 min 1 s. Los reintentos de una transmisión salen cuando les toca, así que `make cloud-drill` tardó 116 s donde el README daba 271 s. La etapa local sigue reintentando una transmisión dos veces, y sus colas siguen escondiendo un mensaje durante 60 s.
+  - Su CloudFormation conserva todos los ajustes de los comportamientos de la distribución. `edge.mjs reconcile` sigue corriendo en `make cloud-up`: no encontró nada que aplicar, y dijo que se puede retirar.
+  - Evalúa la política de ciclo de vida del repositorio de ECR, y registra cuándo se subió cada imagen.
+  - Los eventos de cada stack nombran las propiedades que acepta y no aplica. docs/es/limitations.md dice qué se vio con la 2.7.0, y qué solo con la 2.5.0.
+  - Sus notas agregan `stats` a Logs Insights y el runtime nodejs26.x. Corridas como están guardadas, las tres consultas guardadas que `make cloud-check` no corre terminaron como Failed, y las dos funciones de Node.js siguen en Node.js 24.
 
 ### Imágenes de Docker
 
-- Cada `make cloud-up` después de un cambio en el backend dejaba en Docker la imagen anterior de las funciones. Una nueva compilación de las herramientas de la app de CDK o de las funciones dejaba la anterior sin etiqueta. Ahora el paso `functions` del despliegue borra las dos cuando todas las funciones ya corren la imagen nueva (`scripts/images.sh`). El registro de imágenes detrás del ECR del emulador guarda cada imagen subida, así que una reversión todavía puede tomar una anterior.
+- Cada `make cloud-up` después de un cambio en el backend dejaba en Docker la imagen anterior de las funciones. Una nueva compilación de las herramientas de la app de CDK o de las funciones dejaba la anterior sin etiqueta. Ahora el paso `functions` del despliegue borra las dos cuando todas las funciones ya corren la imagen nueva (`scripts/images.sh`). El registro de imágenes detrás del ECR del emulador todavía tiene las imágenes subidas, así que una reversión puede tomar una anterior. Floci 2.7.0 evalúa la política de ciclo de vida del repositorio, que conserva las 5 más recientes.
 - `make clean-images` lista las imágenes que dejaron las compilaciones anteriores, cada una con lo que libera, luego las borra y dice cuánto liberó. `LIST=1` solo las lista. Conserva las imágenes `:latest` y la imagen de las funciones que está desplegada, nunca hace prune y nunca fuerza: una imagen que usa un contenedor se queda, y el comando lo dice.
 - `make nuke` borra todas las imágenes construidas para este proyecto, como dice. Antes no alcanzaba las imágenes que nombra compose.yaml (la app de CDK, las herramientas de las funciones, las funciones y cfn-lint), la imagen de desarrollo del simulador ni las imágenes subidas al emulador.
 - Una prueba corre `scripts/images.sh` contra un sustituto de Docker: lo que cada comando borra y conserva, una imagen que usa un contenedor, y ningún prune ni force. La corren `make cdk-check` y `make test`.
@@ -219,7 +225,7 @@ Las dependencias al día, con todos los avisos altos y críticos cerrados. La au
 ### Documentación
 
 - El README y docs/es/infrastructure.md nombran osls 4.11.0, la versión que corren las funciones.
-- El README y docs/es/infrastructure.md nombran `make clean-images`. docs/es/infrastructure.md y docs/es/deployment.md dicen lo que borra cada `make cloud-up`, y docs/es/limitations.md dice que el registro de imágenes detrás del ECR del emulador guarda cada imagen subida hasta `make cloud-clean`.
+- El README y docs/es/infrastructure.md nombran `make clean-images`. docs/es/infrastructure.md y docs/es/deployment.md dicen lo que borra cada `make cloud-up`, y docs/es/limitations.md dice qué guarda el registro de imágenes detrás del ECR del emulador hasta `make cloud-clean`.
 - El README cuenta las pruebas nuevas del backend, de la aplicación web, de la app de CDK y de las funciones.
 - La fila de `make e2e` del README, y `make help`, nombran las pruebas en el navegador del aviso de cambios sin guardar.
 - docs/es/limitations.md ya no dice que la pregunta deja por fuera el cambio de empresa. Cuenta la segunda prueba del aviso en el navegador entre las pruebas que cubren lo que la visita no hace: esa prueba cierra la sesión. El README, docs/es/infrastructure.md y los comentarios del Makefile la nombran junto con la primera.

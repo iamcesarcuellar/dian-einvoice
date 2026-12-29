@@ -153,16 +153,19 @@ case "$step" in
     if [ "$stage" = local ]; then
       # EMULATOR ONLY: every function runs this image now, so Docker lets go of the functions images earlier deployments
       # left behind, and of the untagged images earlier builds of cdk, functions and lambda left (scripts/images.sh). The
-      # registry behind the emulator's ECR keeps every image pushed, for a rollback. A runner of the workflow starts empty.
+      # registry behind the emulator's ECR keeps the images pushed, for a rollback: Floci 2.5.0 kept every one, and
+      # Floci 2.7.0 evaluates the repository's lifecycle policy, which keeps the 5 most recent. A runner of the workflow
+      # starts empty.
       sh scripts/images.sh after-deploy "$image" || echo "The images earlier deployments left behind stay: make clean-images lists them." >&2
     fi
     ;;
 
   edge)
     if [ "$stage" = local ]; then
-      # EMULATOR ONLY: the value of the secret of the edge as a parameter of the deployment, piped and never printed (the
-      # emulator expands no dynamic reference outside RDS; prod resolves it from Secrets Manager), then the settings of
-      # the behaviours the CloudFormation of the emulator drops (docs/limitations.md).
+      # EMULATOR ONLY: the value of the secret of the edge as a parameter of the deployment, piped and never printed
+      # (Floci 2.5.0 expanded no dynamic reference outside RDS; prod resolves it from Secrets Manager), then the settings
+      # of the behaviours the CloudFormation of Floci 2.5.0 dropped: with 2.7.0 the step finds nothing to apply
+      # (docs/limitations.md).
       # shellcheck disable=SC2016
       $tools node scripts/edge.mjs origin-secret | $cdk sh -c 'origin="$(cat)" && exec cdk deploy local/edge --require-approval never --parameters "OriginVerifyValue=$origin"'
       echo "The edge stack, with the edge secret as its parameter."

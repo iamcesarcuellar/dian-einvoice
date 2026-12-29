@@ -47,10 +47,10 @@ params:
     dianSimulatorToken: ${param:simulatorToken, ''}
     webhookPrivateTargets: 'true'
     webhookReceiverUrl: http://simulator:8602/cloud/webhook-receiver
-    # Two retries of a transmission (2 and 5 s) instead of the five of prod: Floci 2.5.0 gives a scheduled retry
+    # Two retries of a transmission (2 and 5 s) instead of the five of prod: Floci 2.5.0 gave a scheduled retry
     # back after the 60 s visibility timeout of its queue whatever its delay (docs/limitations.md), so five retries
-    # would take six minutes in the emulator and make cloud-drill, which waits for a transmission to give up, would
-    # last more than ten.
+    # would have taken six minutes in the emulator and make cloud-drill, which waits for a transmission to give up,
+    # would have lasted more than ten. Floci 2.7.0 gives a retry back when it is due, and the two retries stay.
     dianRetryDelays: '2,5'
     # make cloud-check signs in and downloads through the edge, as a browser does: the proxy in front of the
     # distribution, on the network of compose (its alias api).

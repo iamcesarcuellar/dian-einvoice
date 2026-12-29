@@ -248,10 +248,10 @@ The CloudWatch Logs Insights saved queries, under `dian-einvoice/<stage>/`:
 
 | Query | What it finds | In the emulator |
 | --- | --- | --- |
-| `follow-a-journey` | Every line of one journey, in order, across the application's functions | Run by `make cloud-check`. It uses only `fields`, `filter`, `sort` and `limit`, the commands the emulator evaluates. |
-| `errors-by-function` | How many error lines each function wrote, worst first | Saved, not run: it needs `stats` |
-| `slow-requests` | API requests that took more than a second, slowest first | Saved, not run |
-| `dian-rejections-by-rule` | Which DIAN rules reject documents, most frequent first | Saved, not run: it needs `stats` |
+| `follow-a-journey` | Every line of one journey, in order, across the application's functions | Run by `make cloud-check`. It uses only `fields`, `filter`, `sort` and `limit`, which the emulator evaluates. |
+| `errors-by-function` | How many error lines each function wrote, worst first | Saved. It needs `stats`, which Floci 2.7.0's notes add; run against 2.7.0, it ended as Failed |
+| `slow-requests` | API requests that took more than a second, slowest first | Saved. Run against Floci 2.7.0, it ended as Failed |
+| `dian-rejections-by-rule` | Which DIAN rules reject documents, most frequent first | Saved. It needs `stats` too, and ended as Failed in the same way |
 
 ## How to follow an invoice
 
@@ -296,7 +296,7 @@ The whole check takes about three minutes.
 More commands:
 
 - `make cloud-alarms` prints every alarm's state with its runbook, and the last messages the chat received. `make cloud-follow ID=<correlation-id>` prints a journey's lines. The emulator's web console (`http://localhost:8604/_floci/ui`) shows the functions' log groups and runs Logs Insights queries.
-- `make cloud-drill` runs on its own, in about four and a half minutes. The DIAN simulator responds with HTTP 500 to every call. The transmissions of the invoices issued meanwhile give up into the chain's dead-letter queue. The emulator turns `chain-dead-letters` to `ALARM` for real, and the chat receives it with its runbook. That runbook's commands move the dead letters back. Every invoice ends accepted and delivered once, and the alarm returns to `OK`. The drill prints the time to detect, to notify and to recover, as measured on the emulator ([runbooks/drill-report.md](runbooks/drill-report.md)).
+- `make cloud-drill` runs on its own, in about two minutes. The DIAN simulator responds with HTTP 500 to every call. The transmissions of the invoices issued meanwhile give up into the chain's dead-letter queue. The emulator turns `chain-dead-letters` to `ALARM` for real, and the chat receives it with its runbook. That runbook's commands move the dead letters back. Every invoice ends accepted and delivered once, and the alarm returns to `OK`. The drill prints the time to detect, to notify and to recover, as measured on the emulator ([runbooks/drill-report.md](runbooks/drill-report.md)).
 - `make cloud-alarm-check` also runs on its own, since it takes three to four minutes. The emulator evaluates `chain-dead-letters` for real. A message in its dead-letter queue turns it to `ALARM` within a minute, and taking the message out turns it back to `OK`; each change reaches the chat. A notification the chat refuses (the receiver's error mode) goes to the notifier's dead-letter queue. That queue's alarm, `notifier-failures`, reaches the chat once the chat accepts messages again.
 
 What stays code only, or runs without data, is in [limitations.md](limitations.md#observability):

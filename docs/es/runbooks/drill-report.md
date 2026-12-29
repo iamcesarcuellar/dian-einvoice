@@ -2,7 +2,7 @@
 
 [English](../../runbooks/drill-report.md) · **Español**
 
-<!-- Traducción de docs/runbooks/drill-report.md con SHA-256 b31452611a2145ab05e900baa2c9f0617cdd3b02aa72e1b1a233373720577ebf. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/runbooks/drill-report.md con SHA-256 d8296c2a41d2291c2a0e237eb4aedd35b93df1544eeddf61ef066daa0d8f8f9a. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Una revisión sin culpables de una ejecución de `make cloud-drill`, el simulacro de incidente de la nube emulada (scripts/cloud-drill.sh). Corrió en la noche del 20 de noviembre de 2026, de 04:22 a 04:26 UTC del 21 de noviembre de 2026.
 
@@ -10,7 +10,7 @@ Fue un simulacro:
 
 - La DIAN era el simulador local, al que se hizo fallar a propósito con uno de sus modos de falla.
 - La empresa, su cliente y sus facturas eran sintéticos, creados para la ejecución y borrados después.
-- **Todos los tiempos que siguen son cifras del emulador** (Floci 2.5.0 en esta máquina), no de AWS.
+- **Todos los tiempos que siguen son cifras del emulador** (Floci 2.5.0 en esta máquina), no de AWS. Esa versión estiraba cada reintento a cerca de un minuto. Floci 2.7.0 no lo hace, así que una ejecución con él es más corta: el README da las cifras de la última.
 
 El simulacro ensaya de punta a punta la respuesta de [dead-letters.md](dead-letters.md) y de [dian-errors.md](dian-errors.md), con sus propios comandos. También mide el tiempo de detección, de notificación y de recuperación.
 
@@ -78,4 +78,4 @@ De los 168 s, 124 se fueron en los tres intentos de cada transmisión, que el em
 - **Lo que ve la empresa.** Una vez se rindieron sus transmisiones, las facturas aparecieron como fallidas hasta el redrive, aunque la plataforma las iba a reintentar. En una caída larga, eso son horas. Un estado que diga "esperando a la DIAN" diría la verdad. Ese es un cambio del producto, no de la infraestructura.
 - **Los reintentos de la etapa local** (2 y 5 s) mantienen corto el simulacro. En producción son cinco reintentos en unos tres minutos, y luego los mensajes fallidos. Las caídas más largas necesitan a un operador cada vez; un redrive automático en cuanto pase `dian:probe` es una mejora posible.
 - **El propio simulacro**, en el que esta ejecución encontró un vacío. Las ejecuciones anteriores borraban la empresa temporal apenas se entregaban las facturas, antes de que salieran los webhooks `invoice.delivered` de las facturas del incidente. Contaban solo los webhooks que existían: 24 de 24, cuando se debían 29. Seguir el recorrido hasta su último webhook mostró el vacío. La corrección: el simulacro espera cada webhook que se le debe a una factura antes de borrar la empresa, y comprueba un webhook de cada evento por factura.
-- **El emulador** devuelve un reintento programado después del tiempo de visibilidad de 60 s de su cola, sea cual sea la demora del reintento. Así que los tiempos de los reintentos no son los que mostraría AWS (docs/es/limitations.md).
+- **El emulador**, Floci 2.5.0, devolvía un reintento programado después del tiempo de visibilidad de 60 s de su cola, fuera cual fuera la demora del reintento. Así que los tiempos de los reintentos no son los que mostraría AWS (docs/es/limitations.md).
