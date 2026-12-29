@@ -1036,7 +1036,7 @@ export default {
     },
     delete: {
       title: 'Delete numbering',
-      description: 'Delete this numbering range? Ranges used by documents cannot be deleted; deactivate them instead.',
+      description: 'Delete this numbering range? Ranges used by documents or payments cannot be deleted; deactivate them instead.',
     },
     created: 'Numbering created.',
     saved: 'Numbering saved.',

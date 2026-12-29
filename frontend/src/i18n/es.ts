@@ -1040,7 +1040,7 @@ export default {
     },
     delete: {
       title: 'Eliminar numeración',
-      description: '¿Eliminar este rango de numeración? Los rangos usados en documentos no se pueden eliminar: desactívalos en su lugar.',
+      description: '¿Eliminar este rango de numeración? Los rangos usados en documentos o pagos no se pueden eliminar: desactívalos en su lugar.',
     },
     created: 'Numeración creada.',
     saved: 'Numeración guardada.',
