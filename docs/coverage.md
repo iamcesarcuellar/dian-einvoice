@@ -26,10 +26,10 @@ Which lines of the backend's code its tests run, module by module, and which lin
 | Payments | 479 | 494 | 97.0 % | 95 % |
 | Reference | 83 | 194 | 42.8 % | — |
 | Workspace | 317 | 473 | 67.0 % | — |
-| Common code: Http, Providers, Rules, Support | 1,552 | 1,904 | 81.5 % | — |
+| Common code: Http, Providers, Rules, Support | 1,551 | 1,904 | 81.5 % | — |
 | Check commands | 21 | 1,897 | 1.1 % | — |
 | Demo data | 116 | 405 | 28.6 % | — |
-| Total | 11,046 | 14,377 | 76.8 % | — |
+| Total | 11,045 | 14,377 | 76.8 % | — |
 
 The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 6,299 of 6,568 lines, 95.9 %.
 
