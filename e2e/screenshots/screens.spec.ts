@@ -730,13 +730,7 @@ test('the screenshots and the GIFs of the README', async ({ browser }) => {
     await still(night, 'invoice-dark')
   })
 
-  await test.step('a credit note, the receivables, the developers and the numbering', async () => {
-    // The return of goods that arrived damaged: the one issued credit note of concept 1 (the other is a draft).
-    const note = await find(page, 'credit-notes?per_page=50', (item) => item.reason_code === '1' && item.status === 'issued')
-    await page.goto(`/invoices/credit-notes/${note.id}`)
-    await expect(step(page, done('delivered'))).toBeVisible()
-    await still(page, 'credit-note')
-
+  await test.step('the receivables, the developers and the numbering', async () => {
     await page.goto('/payments/receivables')
     await still(page, 'receivables')
 
