@@ -149,7 +149,7 @@ To get the API's messages in Spanish, add `-H 'Accept-Language: es-CO'` to any r
 | CloudWatch | Logs, metric filters and alarms on one metric | Observability; metric math and composite alarms are not evaluated |
 | Aurora MySQL, VPC, AWS WAF | Not emulated: the prod stage only, validated offline | Compose's MySQL stands in for the database |
 
-The results of the runs for this commit, with the figures of the emulator, Floci 2.7.0, on this machine, not AWS's:
+The results of release 1.2.0's runs, measured on its code, with the figures of the emulator, Floci 2.7.0, on this machine, not AWS's:
 
 - `make cloud-check` passed in 2 min 24 s. Thirty invoices went from issue to delivery in a median of 24.4 s through the outbox's fast path, and one more, issued through the edge, was followed by its correlation id. An unreadable message sent with four valid ones reached the dead-letter queue in 21.1 s. Ten more, with the functions' containers killed mid-process and an outbox event left for the relay, ended like the rest: 41 of 41 accepted and delivered once, numbered without a gap. Two rotations of the application's database identity, with the functions warm, broke no request. Every log line was JSON that matched the schema, none held a secret, and an alarm forced to ALARM reached the chat. A cold start of the API took 0.92 s, and a warm response a median of 19 ms.
 - `make cloud-drill` passed in 150 s. With the DIAN down, five transmissions gave up into the dead-letter queue, and the alarm reached the chat with its runbook 75 s after the outage began. The runbook's commands brought every invoice back, accepted and delivered once, at 89 s ([drill-report.md](docs/runbooks/drill-report.md) reviews an earlier run, on Floci 2.5.0, which stretched each retry to about a minute).
@@ -228,7 +228,7 @@ The details: [docs/architecture.md](docs/architecture.md) for the modules, the d
 
 ## Quality
 
-The results of the runs for this commit, on the quick start's machine. Continuous integration (`.github/workflows/ci.yml`) runs these targets too, except for the drill, the load test's steps and sustained load, and part of `make checks`. It runs on every push to `main`, on every pull request and by hand, and leaves the emulated cloud out of pull requests:
+The results of release 1.2.0's runs, measured on its code, on the quick start's machine. Continuous integration (`.github/workflows/ci.yml`) runs these targets too, except for the drill, the load test's steps and sustained load, and part of `make checks`. It runs on every push to `main`, on every pull request and by hand, and leaves the emulated cloud out of pull requests:
 
 | What | Command | Result |
 | --- | --- | --- |

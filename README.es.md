@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<!-- Traducción de README.md con SHA-256 00103c1d966d516961191bc4fc9bbcac64bc9c0d757491e7737cfd871b0c9786. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de README.md con SHA-256 b8a66cced97bd69b0576817c7bd7b7283355bf9d2761b2ede9cf3f83024b4587. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Facturación electrónica para pequeñas y medianas empresas colombianas, con la API primero.
 
@@ -151,7 +151,7 @@ Para recibir los mensajes de la API en español, agrega `-H 'Accept-Language: es
 | CloudWatch | Registros, filtros de métricas y alarmas sobre una métrica | La observabilidad; las alarmas con métricas calculadas y las compuestas no se evalúan |
 | Aurora MySQL, VPC, AWS WAF | No se emulan: solo la etapa de producción, validada sin conexión | El MySQL de Compose hace las veces de la base de datos |
 
-Los resultados de las ejecuciones de este commit, con las cifras del emulador, Floci 2.7.0, en esta máquina, no las de AWS:
+Los resultados de las ejecuciones de la versión 1.2.0, medidos sobre su código, con las cifras del emulador, Floci 2.7.0, en esta máquina, no las de AWS:
 
 - `make cloud-check` pasó en 2 min 24 s. Treinta facturas fueron de la emisión a la entrega en una mediana de 24,4 s por el camino rápido del outbox, y una más, emitida a través del borde, se siguió por su id de correlación. Un mensaje ilegible enviado con cuatro válidos llegó a la cola de mensajes fallidos en 21,1 s. Otras diez, con los contenedores de las funciones matados a mitad del proceso y un evento del outbox dejado para el relay, terminaron como las demás: 41 de 41 aceptadas y entregadas una sola vez, numeradas sin saltos. Dos rotaciones de la identidad de la aplicación en la base de datos, con las funciones calientes, no rompieron ninguna petición. Cada línea de registro fue un JSON que cumplía el esquema, ninguna tenía un secreto, y una alarma forzada a ALARM llegó al chat. Un arranque en frío de la API tardó 0,92 s, y una respuesta en caliente una mediana de 19 ms.
 - `make cloud-drill` pasó en 150 s. Con la DIAN caída, cinco transmisiones se rindieron y fueron a la cola de mensajes fallidos, y la alarma llegó al chat con su runbook 75 s después de empezar la caída. Los comandos del runbook trajeron de vuelta cada factura, aceptada y entregada una sola vez, a los 89 s ([drill-report.md](docs/es/runbooks/drill-report.md) revisa una ejecución anterior, con Floci 2.5.0, que estiraba cada reintento a cerca de un minuto).
@@ -230,7 +230,7 @@ Más detalles: [docs/es/architecture.md](docs/es/architecture.md) para los módu
 
 ## Calidad
 
-Los resultados de las ejecuciones de este commit, en la máquina de la sección para empezar. La integración continua (`.github/workflows/ci.yml`) también corre estos comandos, menos el simulacro, los pasos y la carga sostenida de la prueba de carga, y parte de `make checks`. Corre en cada push a `main`, en cada pull request y a mano, y deja la nube emulada fuera de los pull requests:
+Los resultados de las ejecuciones de la versión 1.2.0, medidos sobre su código, en la máquina de la sección para empezar. La integración continua (`.github/workflows/ci.yml`) también corre estos comandos, menos el simulacro, los pasos y la carga sostenida de la prueba de carga, y parte de `make checks`. Corre en cada push a `main`, en cada pull request y a mano, y deja la nube emulada fuera de los pull requests:
 
 | Qué | Comando | Resultado |
 | --- | --- | --- |
