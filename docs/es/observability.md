@@ -2,7 +2,7 @@
 
 [English](../observability.md) · **Español**
 
-<!-- Traducción de docs/observability.md con SHA-256 0f4ff1b0df6fd7c44db0995d2112b377a6f5f13b6568a6941d365d4501d0c0c2. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/observability.md con SHA-256 2a2a693354f3377327e2051d06f65afd122f498a6c05c2952d829de23d3f8814. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página describe cómo la plataforma informa lo que le pasa:
 
@@ -293,12 +293,12 @@ Allí corre cada pieza: los grupos de registros y sus líneas, los filtros de m�
 - Ningún registro contiene un valor de los secretos de la etapa, un correo, una llave ni un token.
 - `DocumentsIssued` cuenta los documentos emitidos.
 
-La revisión completa tarda unos tres minutos.
+La revisión completa tarda unos dos minutos y medio.
 
 Más comandos:
 
 - `make cloud-alarms` imprime el estado de cada alarma con su runbook, y los últimos mensajes que recibió el chat. `make cloud-follow ID=<correlation-id>` imprime las líneas de un recorrido. La consola web del emulador (`http://localhost:8604/_floci/ui`) muestra los grupos de registros de las funciones y corre consultas de Logs Insights (visto con Floci 2.5.0; con la 2.7.0 no se abrió).
-- `make cloud-drill` corre por separado, en unos dos minutos. El simulador de la DIAN responde con HTTP 500 a cada llamada. Las transmisiones de las facturas emitidas mientras tanto se rinden y van a la cola de mensajes fallidos de la cadena. El emulador pone `chain-dead-letters` en `ALARM` de verdad, y el chat la recibe con su runbook. Los comandos de ese runbook devuelven los mensajes fallidos a su cola. Cada factura termina aceptada y entregada una sola vez, y la alarma vuelve a `OK`. El simulacro imprime cuánto se tardó en detectar, en notificar y en recuperarse, medido en el emulador ([runbooks/drill-report.md](runbooks/drill-report.md)).
+- `make cloud-drill` corre por separado, en unos dos minutos y medio. El simulador de la DIAN responde con HTTP 500 a cada llamada. Las transmisiones de las facturas emitidas mientras tanto se rinden y van a la cola de mensajes fallidos de la cadena. El emulador pone `chain-dead-letters` en `ALARM` de verdad, y el chat la recibe con su runbook. Los comandos de ese runbook devuelven los mensajes fallidos a su cola. Cada factura termina aceptada y entregada una sola vez, y la alarma vuelve a `OK`. El simulacro imprime cuánto se tardó en detectar, en notificar y en recuperarse, medido en el emulador ([runbooks/drill-report.md](runbooks/drill-report.md)).
 - `make cloud-alarm-check` también corre por separado, porque tarda de tres a cuatro minutos. El emulador evalúa `chain-dead-letters` de verdad. Un mensaje en su cola de mensajes fallidos la pone en `ALARM` en menos de un minuto, y sacar el mensaje la devuelve a `OK`; cada cambio llega al chat. Una notificación que el chat rechaza (el modo de error del receptor) va a la cola de mensajes fallidos del notificador. La alarma de esa cola, `notifier-failures`, llega al chat cuando el chat vuelve a aceptar mensajes.
 
 Lo que se queda solo en código, o corre sin datos, está en [limitations.md](limitations.md#observabilidad):

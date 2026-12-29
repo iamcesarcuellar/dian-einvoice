@@ -317,8 +317,8 @@ export const STAGES: Readonly<Record<StageName, StageConfig>> = {
       migrationsUser: 'dian_migrations',
       applicationUser: 'dian_app',
       managed: {
-        // 8.4.10 (2026-10-26) and 8.4.12 (2026-11-20) came out after this release. Of the offline validators, the
-        // CloudFormation schema of CDK knows up to 8.4.10, and cfn-lint up to 8.4.12. The stage stays on 8.4.8.
+        // AWS has published 8.4.10 (2026-10-26) and 8.4.12 (2026-11-20) since 8.4.8. Of the offline validators, CDK's
+        // schema validation knows up to 8.4.10, and cfn-lint up to 8.4.12. The stage stays on 8.4.8.
         engineVersion: '8.4.mysql_aurora.8.4.8',
         minCapacity: 0.5,
         maxCapacity: 4,

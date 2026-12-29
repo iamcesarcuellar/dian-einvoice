@@ -291,12 +291,12 @@ Every piece runs there: the log groups and their lines, the metric filters and t
 - No log holds a value of the stage's secrets, an email, a key or a token.
 - `DocumentsIssued` counts the documents issued.
 
-The whole check takes about three minutes.
+The whole check takes about two and a half minutes.
 
 More commands:
 
 - `make cloud-alarms` prints every alarm's state with its runbook, and the last messages the chat received. `make cloud-follow ID=<correlation-id>` prints a journey's lines. The emulator's web console (`http://localhost:8604/_floci/ui`) shows the functions' log groups and runs Logs Insights queries (seen with Floci 2.5.0; not opened with 2.7.0).
-- `make cloud-drill` runs on its own, in about two minutes. The DIAN simulator responds with HTTP 500 to every call. The transmissions of the invoices issued meanwhile give up into the chain's dead-letter queue. The emulator turns `chain-dead-letters` to `ALARM` for real, and the chat receives it with its runbook. That runbook's commands move the dead letters back. Every invoice ends accepted and delivered once, and the alarm returns to `OK`. The drill prints the time to detect, to notify and to recover, as measured on the emulator ([runbooks/drill-report.md](runbooks/drill-report.md)).
+- `make cloud-drill` runs on its own, in about two and a half minutes. The DIAN simulator responds with HTTP 500 to every call. The transmissions of the invoices issued meanwhile give up into the chain's dead-letter queue. The emulator turns `chain-dead-letters` to `ALARM` for real, and the chat receives it with its runbook. That runbook's commands move the dead letters back. Every invoice ends accepted and delivered once, and the alarm returns to `OK`. The drill prints the time to detect, to notify and to recover, as measured on the emulator ([runbooks/drill-report.md](runbooks/drill-report.md)).
 - `make cloud-alarm-check` also runs on its own, since it takes three to four minutes. The emulator evaluates `chain-dead-letters` for real. A message in its dead-letter queue turns it to `ALARM` within a minute, and taking the message out turns it back to `OK`; each change reaches the chat. A notification the chat refuses (the receiver's error mode) goes to the notifier's dead-letter queue. That queue's alarm, `notifier-failures`, reaches the chat once the chat accepts messages again.
 
 What stays code only, or runs without data, is in [limitations.md](limitations.md#observability):
