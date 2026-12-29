@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-<!-- Traducción de README.md con SHA-256 268f1a6fe6dd54ca654d48e77e8edc78d2cb30ca0e09c81a1f3190fe616817ef. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de README.md con SHA-256 9170499b2c69de74dbf54d9581510f37b5fbef8649ab9157a16a03a00a63b7ce. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Facturación electrónica para pequeñas y medianas empresas colombianas, con la API primero.
 

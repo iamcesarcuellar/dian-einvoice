@@ -313,7 +313,7 @@ Limits of the runbooks, the incident drill and the deployment pipeline (docs/run
 - **The drill's times are the emulator's** (Floci 2.7.0 on this machine) and the local stage's.
   - The local stage's transmissions retry twice (2 and 5 s) instead of five times (2, 5, 15, 45 and 120 s).
   - The reason was Floci 2.5.0: it returned a scheduled retry after its queue's 60 s visibility timeout, whatever its delay. So five retries would have taken six minutes, and the drill more than ten. Floci 2.7.0 returns a retry when it is due: in the drill, the three calls of a transmission came 3 and 6 s apart. The two retries have not changed.
-  - In AWS, a transmission gives up after about three minutes, so the dead letters arrive first. The DIAN alarm, a metric math alarm that the emulator never evaluates, needs 10 minutes of failures and would fire after them.
+  - The prod stage is set to five retries, whose waits add up to about three minutes, and the DIAN alarm to 10 minutes of failures. That alarm is a metric math alarm, which the emulator never evaluates. In the drill, the alarm that reaches the chat is the dead letters'.
   - The report (docs/runbooks/drill-report.md) covers one run, on Floci 2.5.0.
 - **The real-account commands** that the runbooks and the deployment guide give were checked offline, against the AWS SDK models, to be AWS CLI operations. They never ran. In the emulator, only the make targets ran.
 - The emulator runs StartMessageMoveTask and ListMessageMoveTasks. Without a destination, Floci 2.5.0 moved only the messages its redrive policy moved, and kept the task active for the others, which refused the queue's next task. So the runbooks and make cloud-redrive always name the channel's queue as the destination, which AWS also accepts.
@@ -331,7 +331,7 @@ Limits of the runbooks, the incident drill and the deployment pipeline (docs/run
 The network and database stacks exist in the prod stage only, and are never deployed, not even to the emulator. They are proven on what synthesis produces (docs/infrastructure.md). What only a real account could show:
 
 - That AWS takes the templates as written:
-  - Aurora MySQL 8.4.8 Serverless v2, with a reader in promotion tier 1. CDK's schema validation and cfn-lint know Aurora MySQL 8.4 up to 8.4.8; 8.4.10 (2026-10-26) is newer than what they know.
+  - Aurora MySQL 8.4.8 Serverless v2, with a reader in promotion tier 1. The stage stays on 8.4.8, though AWS has published 8.4.10 (2026-10-26) and 8.4.12 (2026-11-20) since. Of the offline validators, CDK's schema validation knows up to 8.4.10, and cfn-lint up to 8.4.12.
   - The cluster parameters (require_secure_transport, tls_version, slow_query_log, server_audit_*).
   - The exports to log groups created beforehand.
   - The instances' CA.

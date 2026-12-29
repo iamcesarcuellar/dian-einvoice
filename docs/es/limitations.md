@@ -2,7 +2,7 @@
 
 [English](../limitations.md) · **Español**
 
-<!-- Traducción de docs/limitations.md con SHA-256 8a3c824e3f1ce6439ec449a82cb92d98415996febfad9c7639ef6db774c76423. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/limitations.md con SHA-256 bef1a98c854ed9155a076027804ce3913d4e4edcdeb2bcd1bf03b4573bae8cfa. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página lista lo que el proyecto no hace, o solo hace en parte, en su estado actual. El proyecto es una implementación de referencia que corre contra un simulador local de la DIAN, con datos sintéticos. No se usa en producción.
 
@@ -315,7 +315,7 @@ Los límites de los runbooks, del simulacro de incidentes y del pipeline de desp
 - **Los tiempos del simulacro son los del emulador** (Floci 2.7.0 en esta máquina) y los de la etapa local.
   - Las transmisiones de la etapa local se reintentan dos veces (2 y 5 s) en vez de cinco (2, 5, 15, 45 y 120 s).
   - La razón era Floci 2.5.0: devolvía un reintento programado después del tiempo de visibilidad de 60 s de su cola, fuera cual fuera su demora. Así, cinco reintentos habrían tardado seis minutos, y el simulacro más de diez. Floci 2.7.0 devuelve un reintento cuando le toca: en el simulacro, las tres llamadas de una transmisión salieron con 3 y 6 s de diferencia. Los dos reintentos no han cambiado.
-  - En AWS, una transmisión se rinde después de unos tres minutos, así que los mensajes fallidos llegan primero. La alarma de la DIAN, una alarma de métricas calculadas que el emulador nunca evalúa, necesita 10 minutos de fallas y se dispararía después de ellos.
+  - La etapa de producción está configurada con cinco reintentos, cuyas esperas suman unos tres minutos, y la alarma de la DIAN, con 10 minutos de fallas. Esa alarma es de métricas calculadas, y el emulador nunca las evalúa. En el simulacro, la alarma que llega al chat es la de los mensajes fallidos.
   - El reporte (docs/es/runbooks/drill-report.md) cubre una sola ejecución, con Floci 2.5.0.
 - **Los comandos para una cuenta real** que dan los runbooks y la guía de despliegue se revisaron sin conexión, contra los modelos del AWS SDK, para confirmar que son operaciones de la AWS CLI. Nunca se corrieron. En el emulador, solo corrieron los objetivos de make.
 - El emulador corre StartMessageMoveTask y ListMessageMoveTasks. Sin un destino, Floci 2.5.0 solo movía los mensajes que movió su política de redrive, y dejaba la tarea activa por los demás mensajes, lo que hacía que se rechazara la siguiente tarea de la cola. Por eso los runbooks y make cloud-redrive siempre nombran la cola del canal como destino, algo que AWS también acepta.
@@ -333,7 +333,7 @@ Los límites de los runbooks, del simulacro de incidentes y del pipeline de desp
 Los stacks network y database solo existen en la etapa de producción, y nunca se despliegan, ni siquiera en el emulador. Se prueban sobre lo que produce la síntesis (docs/es/infrastructure.md). Lo que solo una cuenta real podría mostrar:
 
 - Que AWS acepta las plantillas tal como están escritas:
-  - Aurora MySQL 8.4.8 Serverless v2, con una instancia de lectura en el nivel de promoción 1. La validación de esquemas de CDK y cfn-lint conocen Aurora MySQL 8.4 hasta la 8.4.8; la 8.4.10 (del 26 de octubre de 2026) es más nueva que esas dos herramientas.
+  - Aurora MySQL 8.4.8 Serverless v2, con una instancia de lectura en el nivel de promoción 1. La etapa sigue en la 8.4.8, aunque AWS ya publicó la 8.4.10 (del 26 de octubre de 2026) y la 8.4.12 (del 20 de noviembre de 2026). De los validadores sin conexión, la validación de esquemas de CDK conoce hasta la 8.4.10, y cfn-lint hasta la 8.4.12.
   - Los parámetros del clúster (require_secure_transport, tls_version, slow_query_log, server_audit_*).
   - Las exportaciones a grupos de registros creados de antemano.
   - La CA de las instancias.

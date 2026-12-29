@@ -180,7 +180,7 @@ head -c 5 invoice.pdf; echo
 
 Any `POST` that names its company, through its API key or `X-Company-Id`, may carry an `Idempotency-Key` header: 1 to 255 visible ASCII characters, kept 24 hours, and shared by all of the company's keys and sessions. The first request runs, and its response is stored with the key in the same database transaction as its effect. Sending it again replays that response, with `Idempotent-Replayed: true`, and runs nothing.
 
-- **The same key with another request** (another method, path or body) returns 422: use a new key for a new request. Two bodies with the same JSON written another way are the same request.
+- **The same key with another request** (another method, path or body) returns 422: use a new key for a new request. Two bodies with the same JSON written another way are the same request. A form sent as `multipart/form-data` without a file is the exception: PHP leaves its body empty, so its fields do not count, and the same key with other fields replays the first response.
 - **The same key while the first request still runs** returns 409. Wait and send it again.
 - **A response of 500 or more** is not stored: the effect is rolled back and the key is free again. When the cause is a deadlock in the database, the API first runs the request again itself, up to five attempts in all.
 - **Any other response is stored, a 422 included.** After correcting a request, send it with a new key.

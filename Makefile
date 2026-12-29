@@ -599,7 +599,7 @@ cloud-rotate: ## Emulated cloud operations | Rotate a secret off schedule: SECRE
 	  *) echo "usage: make cloud-rotate SECRET=edge|chat-webhook|database-application|database-migrations [URL=<chat webhook address>]" >&2; exit 2 ;; \
 	esac
 
-# In the emulated cloud (make cloud-up first), apart from make cloud-check since it takes about four minutes: the
+# In the emulated cloud (make cloud-up first), apart from make cloud-check since it takes about two and a half minutes: the
 # incident drill of a DIAN that goes down, on a temporary company of its own deleted at the end (scripts/cloud-drill.sh):
 # DRILL_INVOICES invoices of the baseline, then DRILL_INCIDENT_INVOICES issued through the edge while the DIAN answers
 # HTTP 500; their transmissions give up into the dead-letter queue of the chain, its alarm reaches the chat, the commands
