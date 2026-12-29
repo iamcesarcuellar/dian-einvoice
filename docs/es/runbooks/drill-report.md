@@ -2,7 +2,7 @@
 
 [English](../../runbooks/drill-report.md) · **Español**
 
-<!-- Traducción de docs/runbooks/drill-report.md con SHA-256 d8296c2a41d2291c2a0e237eb4aedd35b93df1544eeddf61ef066daa0d8f8f9a. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/runbooks/drill-report.md con SHA-256 d9b9533f7a6de119edc4ba070db08283cf4ef13a008a0837abc7735e3952f326. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Una revisión sin culpables de una ejecución de `make cloud-drill`, el simulacro de incidente de la nube emulada (scripts/cloud-drill.sh). Corrió en la noche del 20 de noviembre de 2026, de 04:22 a 04:26 UTC del 21 de noviembre de 2026.
 
@@ -20,7 +20,7 @@ Primero, la línea base. Una empresa emitió tres facturas. La DIAN las aceptó,
 
 Luego se cayó la DIAN: el simulador respondió con HTTP 500 a cada llamada de cada empresa. La empresa siguió emitiendo: cinco facturas a través del borde con una llave de API, como las emite una integración. La API numeró cada una, le dio su CUFE y respondió de inmediato, con su `X-Correlation-Id`. La cadena generó y firmó su XML e intentó transmitirlas.
 
-Cada transmisión falló, reintentó dos veces y se rindió. La etapa local reintenta a los 2 y a los 5 s, y el emulador estira cada espera a cerca de un minuto. Cada documento quedó fallido en `transmit`, y la empresa lo vio así en la aplicación web y en el webhook `invoice.failed`. Una copia del mensaje de cada transmisión fue a la cola de mensajes fallidos de la cadena, con su motivo y el id de correlación de su factura.
+Cada transmisión falló, reintentó dos veces y se rindió. La etapa local reintenta a los 2 y a los 5 s, y Floci 2.5.0 estiraba cada espera a cerca de un minuto. Cada documento quedó fallido en `transmit`, y la empresa lo vio así en la aplicación web y en el webhook `invoice.failed`. Una copia del mensaje de cada transmisión fue a la cola de mensajes fallidos de la cadena, con su motivo y el id de correlación de su factura.
 
 El emulador evaluó la alarma `chain-dead-letters` sobre la cantidad de mensajes de esa cola y la pasó a `ALARM`. El notificador la publicó en el chat, con su runbook.
 
@@ -55,7 +55,7 @@ Desde el inicio del incidente:
 - **Tiempo de notificación**: 168 s.
 - **Tiempo de recuperación**: 180 s (la alarma volvió a `OK` a los 228 s).
 
-De los 168 s, 124 se fueron en los tres intentos de cada transmisión, que el emulador estira a cerca de un minuto por reintento. Otros 41 se fueron en esperar la siguiente evaluación de la alarma, que en el emulador es una vez por minuto. Con la alarma ya en el chat, la respuesta tomó 12 s. Todo el simulacro tomó 245 s, incluidas la línea base y las revisiones.
+De los 168 s, 124 se fueron en los tres intentos de cada transmisión, que Floci 2.5.0 estiraba a cerca de un minuto por reintento. Otros 41 se fueron en esperar la siguiente evaluación de la alarma, que en el emulador es una vez por minuto. Con la alarma ya en el chat, la respuesta tomó 12 s. Todo el simulacro tomó 245 s, incluidas la línea base y las revisiones.
 
 ## Impacto
 

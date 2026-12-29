@@ -2,7 +2,7 @@
 
 [English](../coverage.md) · **Español**
 
-<!-- Traducción de docs/coverage.md con SHA-256 d7231371b7f9a9fcaf6d1dc5982c0d8a7b5e48bc28e008e85e257a488a22aff1. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/coverage.md con SHA-256 d879dcabaeeed976eb0570b25e35280625d2cee9273f1ee5f467b5d5edf337de. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo, y qué líneas del código de la aplicación web ejecutan sus pruebas unitarias, carpeta por carpeta. `make coverage` mide las dos, escribe las dos tablas de abajo y la cifra del README, y revisa los umbrales del núcleo. Una línea cubierta es una línea que una prueba ejecutó, no una línea que una prueba revisó: una prueba puede ejecutar una línea sin hacer ninguna aserción sobre lo que hizo.
 
@@ -11,7 +11,7 @@ Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo, 
 - **Las pruebas:** todas las pruebas del backend, las mismas que corre `make test-backend`, con la misma configuración: las unitarias, y las de integración contra MySQL, Redis y el simulador.
 - **El código:** los archivos PHP de `backend/app`, salvo las plantillas de Blade. Cada archivo cae en una fila: uno de los nueve módulos de `backend/app/Modules`, el código común de `backend/app/Http`, `backend/app/Providers`, `backend/app/Rules` y `backend/app/Support`, o una de dos filas propias, la de los comandos de revisión y la de los datos de ejemplo. Las filas suman el total, y `make coverage` falla cuando un archivo no cae en ninguna fila. La fila de un módulo, como la del código común, lleva todo lo de su carpeta, también sus rutas, sus migraciones y sus traducciones, salvo los archivos de las filas propias. Las líneas de un archivo de traducciones cuentan como ejecutadas en cuanto el archivo se carga. Los archivos sin líneas ejecutables, como las interfaces, y los enums y las excepciones sin métodos, no cuentan líneas.
 - **La medida:** solo líneas. Una línea cuenta como cubierta cuando una prueba la ejecutó, sin importar qué camino tomaron sus condiciones.
-- **El driver:** PCOV 1.0.12, la extensión de PHP que registra las líneas que ejecuta un proceso, sobre PHP 8.5 (8.5.12 en las ejecuciones que midieron estas cifras). Solo está en la imagen del target `coverage` de `backend/Dockerfile`, que corre el servicio `api-coverage` de compose, y solo `make coverage` corre ese servicio. Las imágenes del stack local, de `make test-backend` y de las funciones no lo llevan.
+- **El driver:** PCOV 1.0.12, la extensión de PHP que registra las líneas que ejecuta un proceso, sobre PHP 8.5 (8.5.14 en las ejecuciones que midieron estas cifras). Solo está en la imagen del target `coverage` de `backend/Dockerfile`, que corre el servicio `api-coverage` de compose, y solo `make coverage` corre ese servicio. Las imágenes del stack local, de `make test-backend` y de las funciones no lo llevan.
 
 ## Por módulo
 
@@ -29,9 +29,9 @@ Qué líneas del código del backend ejecutan sus pruebas, módulo por módulo, 
 | Reference | 83 | 194 | 42,8 % | — |
 | Workspace | 317 | 473 | 67,0 % | — |
 | Código común: Http, Providers, Rules, Support | 1.552 | 1.904 | 81,5 % | — |
-| Comandos de revisión | 21 | 1.893 | 1,1 % | — |
+| Comandos de revisión | 21 | 1.897 | 1,1 % | — |
 | Datos de ejemplo | 116 | 405 | 28,6 % | — |
-| Total | 11.046 | 14.373 | 76,9 % | — |
+| Total | 11.046 | 14.377 | 76,8 % | — |
 
 El núcleo, los módulos por los que pasa un documento (Billing, Dian, Delivery y Payments): 6.299 de 6.568 líneas, 95,9 %.
 

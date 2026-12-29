@@ -2,7 +2,7 @@
 
 [English](../infrastructure.md) · **Español**
 
-<!-- Traducción de docs/infrastructure.md con SHA-256 7afad39e66ace3baca106f163f80d93b750529fdd3c3ba26b002d30701e47ff7. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
+<!-- Traducción de docs/infrastructure.md con SHA-256 60dba4cd85afc3562f12ccd455f9400e96f1762285101d8076b653cba43b2cdc. make docs-stamp actualiza esta línea cuando la traducción ya sigue al original. -->
 
 Esta página describe la arquitectura de nube de producción de la plataforma, escrita como código y probada en local. No hay nada desplegado en una cuenta real de AWS. Los servicios de AWS corren en un emulador local, [Floci](https://github.com/floci-io/floci) (de código abierto, MIT, sin cuenta ni token).
 
@@ -42,13 +42,13 @@ La aplicación llega a AWS solo a través de sus adaptadores, y la configuració
 | --- | --- | --- |
 | Arrancar | `make up`, `make demo` | `make cloud-up`, `make cloud-demo` |
 | Detener | `make down` | `make cloud-down`; `make cloud-clean` también borra su estado |
-| Imágenes | `make clean-images` borra las imágenes que dejaron las compilaciones anteriores, en los dos entornos | cada `make cloud-up` borra de Docker las imágenes de las funciones que dejaron los despliegues anteriores, y las imágenes sin etiqueta que dejaron sus compilaciones anteriores. El registro de imágenes detrás del ECR del emulador guarda cada imagen subida, para una reversión, hasta `make cloud-clean` |
+| Imágenes | `make clean-images` borra las imágenes que dejaron las compilaciones anteriores, en los dos entornos | cada `make cloud-up` borra de Docker las imágenes de las funciones que dejaron los despliegues anteriores, y las imágenes sin etiqueta que dejaron sus compilaciones anteriores. El registro de imágenes detrás del ECR del emulador guarda las imágenes subidas, para una reversión, hasta `make cloud-clean`. Floci 2.7.0 evalúa la política de ciclo de vida del repositorio, que conserva las 5 más recientes |
 | Revisar | `make test`, `make checks`, `make e2e` | `make cloud-check`, `make cloud-e2e`, `make cloud-alarm-check` (la evaluación real de una alarma, [observability.md](observability.md)), `make cloud-drill` (un simulacro de incidente, [runbooks](runbooks/README.md)) |
 | Desplegar | `make up` | `make cloud-up`, a través de `scripts/deploy.sh`, el script de todas las etapas ([deployment.md](deployment.md)); `make cloud-deploy STEP=<step>` corre un solo paso |
 | Registros | el formato de línea de Laravel, en la salida de cada contenedor | un objeto JSON por línea con el esquema de registros de la plataforma, en un grupo de registros por función; `make cloud-follow ID=<correlation-id>` imprime un recorrido |
 | La aplicación | contenedores que corren todo el tiempo: `api`, `worker` ×2, `relay` | funciones Lambda en el emulador, que arrancan con cada entorno de ejecución; ninguna parte de la aplicación corre todo el tiempo |
 | La aplicación web | el servidor de desarrollo de Vite (`web`), que reenvía `/api` y `/sanctum` a la API | la compilación de producción, en el bucket del borde, servida por la distribución de CloudFront del emulador, con la API en el mismo origen |
-| Servicios de AWS | ninguno | Floci en 127.0.0.1:8604 (perfil `cloud` de Compose), con el socket de Docker. Su consola web no pide cuenta y corre en 127.0.0.1:8605. Arranca la primera vez que abres `http://localhost:8604/_floci/ui`. Muestra las funciones y sus registros, las colas, los buckets, las tablas, los secretos, las llaves, los correos que aceptó SES y los stacks |
+| Servicios de AWS | ninguno | Floci en 127.0.0.1:8604 (perfil `cloud` de Compose), con el socket de Docker. Su consola web no pide cuenta y corre en 127.0.0.1:8605. Arranca la primera vez que abres `http://localhost:8604/_floci/ui`. Muestra las funciones y sus registros, las colas, los buckets, las tablas, los secretos, las llaves, los correos que aceptó SES y los stacks (visto con Floci 2.5.0; con la 2.7.0 no se abrió) |
 | Configuración | `backend/.env` | el entorno de cada función, que sale del servicio serverless y de los parámetros de SSM de la app de CDK; los secretos, de Secrets Manager |
 | Base de datos | MySQL, base de datos `dian_einvoice`, un solo usuario | el mismo MySQL, base de datos `dian_einvoice_cloud`, con sus dos identidades, cada una con su propio secreto: migraciones (la función de consola) y aplicación (todas las demás funciones) |
 

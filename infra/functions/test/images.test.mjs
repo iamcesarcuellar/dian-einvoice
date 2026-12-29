@@ -119,7 +119,7 @@ const calls = []
  * Runs scripts/images.sh against the stand-in, in a folder of its own that holds infra/functions/.image. With compose
  * null, docker compose fails as it does without backend/.env. more: images the machine holds besides its own.
  */
-function run(action, image, compose = ['dian-einvoice-api', 'dian-einvoice-cdk:latest', 'dian-einvoice-lambda:latest', 'dian-einvoice-simulator-dev', 'dian-einvoice-web', 'mysql:8.4', 'nginx:1.31.10-alpine-slim'], more = {}) {
+function run(action, image, compose = ['dian-einvoice-api', 'dian-einvoice-cdk:latest', 'dian-einvoice-lambda:latest', 'dian-einvoice-simulator-dev', 'dian-einvoice-web', 'mysql:8.4', 'nginx:1.31.11-alpine-slim'], more = {}) {
   const folder = mkdtempSync(join(tmpdir(), 'images-'))
   const bin = join(folder, 'bin')
   const images = { ...machine(), ...more }

@@ -86,8 +86,9 @@ export interface EdgeSettings {
   // null: the domain CloudFront gives the distribution, with its default certificate.
   readonly domain: EdgeDomain | null
   // How the value of the secret of the edge reaches the distribution, which sends it to API Gateway: a
-  // parameter of the deployment, which make cloud-up reads from the secret (the emulator expands no dynamic
-  // reference outside RDS), or a dynamic reference to Secrets Manager that CloudFormation resolves.
+  // parameter of the deployment, which make cloud-up reads from the secret (Floci 2.5.0 expanded no dynamic
+  // reference outside RDS; not tried on 2.7.0), or a dynamic reference to Secrets Manager that CloudFormation
+  // resolves.
   readonly originSecret: 'parameter' | 'dynamic-reference'
   // The access logs of the distribution, and the server access logs of the bucket of the web app, kept this long.
   readonly logsExpireAfter: Duration

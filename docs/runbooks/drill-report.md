@@ -18,7 +18,7 @@ First, the baseline. A company issued three invoices. The DIAN accepted them, an
 
 Then the DIAN went down: the simulator responded with HTTP 500 to every call from every company. The company kept issuing: five invoices through the edge with an API key, as an integration issues them. The API numbered each one, gave it its CUFE and responded at once, with its `X-Correlation-Id`. The chain generated and signed their XML and tried to transmit them.
 
-Each transmission failed, retried twice and gave up. The local stage retries after 2 and 5 s, which the emulator stretches to about a minute each. Each document was left failed at `transmit`, and the company saw it that way in the web app and in the `invoice.failed` webhook. A copy of each transmission's message went to the chain's dead-letter queue, with its reason and its invoice's correlation id.
+Each transmission failed, retried twice and gave up. The local stage retries after 2 and 5 s, which Floci 2.5.0 stretched to about a minute each. Each document was left failed at `transmit`, and the company saw it that way in the web app and in the `invoice.failed` webhook. A copy of each transmission's message went to the chain's dead-letter queue, with its reason and its invoice's correlation id.
 
 The emulator evaluated the `chain-dead-letters` alarm on that queue's depth and turned it to `ALARM`. The notifier posted it to the chat, with its runbook.
 
@@ -53,7 +53,7 @@ From the start of the incident:
 - **Time to notify**: 168 s.
 - **Time to recover**: 180 s (the alarm was back to `OK` at 228 s).
 
-Of the 168 s, 124 went to the three attempts of each transmission, which the emulator stretches to about a minute per retry. Another 41 went to waiting for the alarm's next evaluation, once a minute in the emulator. Once the alarm was in the chat, the response took 12 s. The whole drill took 245 s, including the baseline and the checks.
+Of the 168 s, 124 went to the three attempts of each transmission, which Floci 2.5.0 stretched to about a minute per retry. Another 41 went to waiting for the alarm's next evaluation, once a minute in the emulator. Once the alarm was in the chat, the response took 12 s. The whole drill took 245 s, including the baseline and the checks.
 
 ## Impact
 

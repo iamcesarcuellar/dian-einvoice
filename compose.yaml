@@ -209,10 +209,11 @@ services:
   # Local development mailbox (Mailpit): it keeps the last 2,000 emails the app sends over SMTP
   # (MP_MAX_MESSAGES; every so often it deletes the older ones) and relays none, so nothing leaves
   # this machine. Filled with 6,000 copies of a delivery email, Mailpit v1.35.1 peaked at 47 MiB of
-  # anonymous memory, which the kernel cannot reclaim, and that memory did not grow as the emails
-  # came in. The limit of 384 MiB comes from v1.34.1, which peaked at 253 MiB in the same measure,
-  # and it has not changed. Its database's page cache takes the rest, and the kernel reclaims it as
-  # needed. Web interface and API on 127.0.0.1:8603; SMTP (1025) only on the internal network.
+  # anonymous memory, which the kernel cannot reclaim: 41 MiB before the first copy, 46 MiB after
+  # 100, and about 1 MiB more for the other 5,900. The limit of 384 MiB comes from v1.34.1, which
+  # peaked at 253 MiB in the same measure, and it has not changed. Its database's page cache takes
+  # the rest, and the kernel reclaims it as needed. Web interface and API on 127.0.0.1:8603; SMTP
+  # (1025) only on the internal network.
   mail:
     image: axllent/mailpit:v1.35.1
     restart: "no"

@@ -667,7 +667,7 @@ async function reconcileQueries(template) {
 
   process.stdout.write(saved.length + updated.length === 0
     ? `Nothing new to save: the ${declared.length} Logs Insights queries the template declares in its metadata are saved as it declares them.\n`
-    : `Saved the Logs Insights queries the template declares in its metadata, which the emulator's CloudFormation cannot create (docs/limitations.md): ${[...saved.map((name) => `${name} (new)`), ...updated.map((name) => `${name} (changed)`)].join(', ')}${kept > 0 ? `; ${kept} kept as saved before` : ''}.\n`)
+    : `Saved the Logs Insights queries the template declares in its metadata, which the CloudFormation of Floci ${WORKAROUND_RELEASE} could not create (docs/limitations.md): ${[...saved.map((name) => `${name} (new)`), ...updated.map((name) => `${name} (changed)`)].join(', ')}${kept > 0 ? `; ${kept} kept as saved before` : ''}.\n`)
 }
 
 async function reconcile() {

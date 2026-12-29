@@ -4,16 +4,16 @@
 //                                         parameter of the deployment of the stack edge (the emulator expands no
 //                                         dynamic reference outside RDS); make cloud-up pipes it, never prints it
 //   node scripts/edge.mjs reconcile       gives the distribution of the local stage the settings of its behaviours as
-//                                         the deployed template declares them, which the CloudFormation of the
-//                                         emulator drops (docs/limitations.md): the methods each behaviour allows and
-//                                         caches, its cache and origin request policies and its functions. A
-//                                         workaround for the emulator: it creates nothing, changes nothing the template
-//                                         does not declare, refuses to run anywhere but against the emulator, and is
-//                                         idempotent. It prints what it had to give back, behaviour by behaviour; run
-//                                         again, that it keeps what it gave (the distribution changed after
-//                                         CloudFormation last deployed it); and when a distribution as CloudFormation
-//                                         deployed it already holds everything, that nothing had to be applied and the
-//                                         step can be retired
+//                                         the deployed template declares them, which the CloudFormation of Floci 2.5.0
+//                                         dropped and Floci 2.7.0 keeps (docs/limitations.md): the methods each
+//                                         behaviour allows and caches, its cache and origin request policies and its
+//                                         functions. A workaround for the emulator: it creates nothing, changes nothing
+//                                         the template does not declare, refuses to run anywhere but against the
+//                                         emulator, and is idempotent. It prints what it had to give back, behaviour by
+//                                         behaviour; run again, that it keeps what it gave (the distribution changed
+//                                         after CloudFormation last deployed it); and when a distribution as
+//                                         CloudFormation deployed it already holds everything, that nothing had to be
+//                                         applied and the step can be retired
 //   node scripts/edge.mjs check           whether the distribution holds those settings as the template declares them
 import { CloudFormationClient, DescribeStackResourcesCommand, GetTemplateCommand } from '@aws-sdk/client-cloudformation'
 import { CloudFrontClient, GetDistributionCommand, GetDistributionConfigCommand, UpdateDistributionCommand } from '@aws-sdk/client-cloudfront'

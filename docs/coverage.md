@@ -9,7 +9,7 @@ Which lines of the backend's code its tests run, module by module, and which lin
 - **The tests:** every backend test, the same ones `make test-backend` runs, with the same settings: the unit tests, and the integration tests against MySQL, Redis and the simulator.
 - **The code:** the PHP files of `backend/app`, except for the Blade templates. Each file falls in one row: one of the nine modules of `backend/app/Modules`, the common code of `backend/app/Http`, `backend/app/Providers`, `backend/app/Rules` and `backend/app/Support`, or one of two rows of their own, for the check commands and the demo data. The rows add up to the total, and `make coverage` fails when a file falls in no row. A module's row, like the common code's, holds everything in its folder, its routes, migrations and translations included, except for the files of the rows of their own. A translation file's lines count as run as soon as the file loads. Files without executable lines, such as interfaces, and enums and exceptions without methods, count no lines.
 - **The measure:** lines only. A line counts as covered when a test ran it, whichever way its conditions went.
-- **The driver:** PCOV 1.0.12, the PHP extension that records the lines a process runs, on PHP 8.5 (8.5.12 in the runs that measured these figures). It is only in the image of the `coverage` target of `backend/Dockerfile`, which the compose service `api-coverage` runs, and only `make coverage` runs that service. The images of the local stack, of `make test-backend` and of the functions do not carry it.
+- **The driver:** PCOV 1.0.12, the PHP extension that records the lines a process runs, on PHP 8.5 (8.5.14 in the runs that measured these figures). It is only in the image of the `coverage` target of `backend/Dockerfile`, which the compose service `api-coverage` runs, and only `make coverage` runs that service. The images of the local stack, of `make test-backend` and of the functions do not carry it.
 
 ## By module
 
@@ -27,9 +27,9 @@ Which lines of the backend's code its tests run, module by module, and which lin
 | Reference | 83 | 194 | 42.8 % | — |
 | Workspace | 317 | 473 | 67.0 % | — |
 | Common code: Http, Providers, Rules, Support | 1,552 | 1,904 | 81.5 % | — |
-| Check commands | 21 | 1,893 | 1.1 % | — |
+| Check commands | 21 | 1,897 | 1.1 % | — |
 | Demo data | 116 | 405 | 28.6 % | — |
-| Total | 11,046 | 14,373 | 76.9 % | — |
+| Total | 11,046 | 14,377 | 76.8 % | — |
 
 The core, the modules a document goes through (Billing, Dian, Delivery and Payments): 6,299 of 6,568 lines, 95.9 %.
 

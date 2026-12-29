@@ -86,11 +86,11 @@ use Throwable;
  *    holds its schema; the application identity, which every other function connects as, reads and writes
  *    data, is refused every change of the schema, and is refused without TLS;
  *  - rotation: on a company of its own, with the functions warm, rotates the application identity twice the
- *    way the rotation function of AWS does with alternating users (the emulator cannot run it): the first
- *    rotation moves the secret to the other user, and the warm functions keep the old one, still valid; the
- *    second sets a new password on the user they hold, so they must read their secret again. Requests through
- *    API Gateway and invoices through the chain and the webhooks must work, before and after each, without
- *    an error anyone would see;
+ *    way the rotation function of AWS does with alternating users (Floci 2.5.0 could not run it, and no later
+ *    release was tried): the first rotation moves the secret to the other user, and the warm functions keep the
+ *    old one, still valid; the second sets a new password on the user they hold, so they must read their secret
+ *    again. Requests through API Gateway and invoices through the chain and the webhooks must work, before and
+ *    after each, without an error anyone would see;
  *  - cleanup: deletes the company when the script stopped before finish;
  *  - demo: what make cloud-e2e needs before its browser opens (it changes nothing): the demo data of make
  *    cloud-demo, and the emulated cloud's records in the DIAN simulator (its paths under /cloud, apart from the
@@ -487,9 +487,10 @@ final class CloudCheckCommand extends Command
 
         array_splice($messages, 2, 0, [['body' => '{"marker": "'.$marker.'", not an event', 'type' => 'electronic_document.sign_due']]);
         // AWS keeps the visibility the function sets on a failed record, so the unreadable message comes back a
-        // second later and reaches the dead-letter queue after its 10 receives. So does Floci 2.7.0. Floci 2.5.0
-        // and earlier hold it for the visibility timeout of the queue instead, 60 s per receive: there the step
-        // waits for its second receive only (docs/limitations.md).
+        // second later and reaches the dead-letter queue after its 10 receives. Floci 2.7.0 keeps that visibility
+        // too: there the step waits for the message in the dead-letter queue, and prints the receive count it
+        // reads on it. Floci 2.5.0 and earlier hold it for the visibility timeout of the queue instead, 60 s per
+        // receive: there the step waits for its second receive only (docs/limitations.md).
         $keeps = $cloud->keepsVisibilityOfFailedRecords();
         $ids = $cloud->sendMessages($url, $messages);
         $poison = $ids[2];
